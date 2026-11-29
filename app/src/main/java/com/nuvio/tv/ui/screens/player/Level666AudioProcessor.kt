@@ -44,7 +44,10 @@ internal class Level666AudioProcessor : BaseAudioProcessor() {
     override fun onFlush() {}
     override fun onReset() { resetState() }
 
-    private fun resetState() { meanSquare = 0.0; gainDb = 0.0; framesSeen = 0; hasMeasure = false }
+    private var shortSquare = 0.0         // 29/11 : niveau des dernières fractions de seconde (explosions)
+    private var duckDb = 0.0              // 29/11 : baisse passagère pendant un gros bruit
+
+    private fun resetState() { meanSquare = 0.0; gainDb = 0.0; framesSeen = 0; hasMeasure = false; shortSquare = 0.0; duckDb = 0.0 }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
@@ -72,9 +75,17 @@ internal class Level666AudioProcessor : BaseAudioProcessor() {
             val tau = if (warm) MEASURE_FAST_S else MEASURE_SLOW_S
             if (sq > GATE_POWER || !hasMeasure) {
                 val a = exp(-1.0 / (tau * sampleRate))
-                meanSquare = a * meanSquare + (1 - a) * sq
+                // 29/11 (David : « après une explosion, tout reste bas quelques secondes, les voix très bas ») :
+                // un gros bruit ne compte presque plus dans le niveau moyen du film (plafonné à +3 dB au-dessus) ;
+                // c'est la baisse passagère ci-dessous qui s'en occupe, et elle se relève en moins d'une seconde.
+                val counted = if (hasMeasure && !warm) clampBurst(sq, meanSquare) else sq
+                meanSquare = a * meanSquare + (1 - a) * counted
                 if (meanSquare > GATE_POWER) hasMeasure = true
             }
+            // Niveau immédiat : monte tout de suite (explosion), redescend en ~0,25 s
+            val st = if (sq > shortSquare) DUCK_ATTACK_S else DUCK_RELEASE_S
+            val sa = exp(-1.0 / (st * sampleRate))
+            shortSquare = sa * shortSquare + (1 - sa) * sq
             if (hasMeasure) {
                 val levelDb = 10.0 * log10(meanSquare.coerceAtLeast(1e-12))
                 val target = targetGainDb(levelDb)
@@ -83,7 +94,11 @@ internal class Level666AudioProcessor : BaseAudioProcessor() {
                 val g = exp(-1.0 / (t * sampleRate))
                 gainDb = g * gainDb + (1 - g) * target
             }
-            val gain = 10.0.pow(gainDb / 20.0)
+            val wantDuck = if (hasMeasure) duckFor(10.0 * log10(shortSquare.coerceAtLeast(1e-12)) + gainDb) else 0.0
+            val dt = if (wantDuck < duckDb) DUCK_ATTACK_S else DUCK_RELEASE_S
+            val dg = exp(-1.0 / (dt * sampleRate))
+            duckDb = dg * duckDb + (1 - dg) * wantDuck
+            val gain = 10.0.pow((gainDb + duckDb) / 20.0)
             for (c in 0 until channels) {
                 val s = softLimit(frame[c] * gain)
                 if (isFloat) outputBuffer.putFloat(s.toFloat())
@@ -102,13 +117,31 @@ internal class Level666AudioProcessor : BaseAudioProcessor() {
         const val WARMUP_S = 2.5
         const val MEASURE_FAST_S = 0.6
         const val MEASURE_SLOW_S = 4.0
-        const val GAIN_UP_S = 4.0
+        // 29/11 : 2 s au lieu de 4 (le volume remontait trop lentement après un passage fort)
+        const val GAIN_UP_S = 2.0
+        /** 29/11 : baisse passagère sur un gros bruit (explosion) : vite, et relevée en moins d'une seconde. */
+        const val DUCK_ATTACK_S = 0.010
+        const val DUCK_RELEASE_S = 0.25
+        /** Au-delà de ce niveau en sortie (dB au-dessus du niveau visé), on baisse de moitié de l'excès. */
+        const val DUCK_ABOVE_DB = 9.0
+        const val DUCK_MAX_DB = -12.0
+        /** Un gros bruit ne compte que jusqu'à +3 dB au-dessus du niveau moyen (×2 en puissance). */
+        const val BURST_CLAMP = 2.0
         const val GAIN_DOWN_S = 1.0
         val GATE_POWER = 10.0.pow(-55.0 / 10.0)
         const val KNEE = 0.85
 
         /** Règle pure (testée) : gain à viser pour un niveau moyen mesuré. */
         fun targetGainDb(levelDb: Double): Double = (TARGET_DB - levelDb).coerceIn(MAX_CUT_DB, MAX_BOOST_DB)
+
+        /** Règle pure (testée) — 29/11 : part d'un gros bruit qui compte dans le niveau moyen. */
+        fun clampBurst(sq: Double, mean: Double): Double = if (mean > 0.0) minOf(sq, mean * BURST_CLAMP) else sq
+
+        /** Règle pure (testée) — 29/11 : baisse passagère (dB, ≤ 0) pour un niveau immédiat en sortie. */
+        fun duckFor(outputLevelDb: Double): Double {
+            val over = outputLevelDb - (TARGET_DB + DUCK_ABOVE_DB)
+            return if (over <= 0.0) 0.0 else (-over * 0.5).coerceAtLeast(DUCK_MAX_DB)
+        }
 
         fun softLimit(x: Double): Double {
             val a = abs(x)
