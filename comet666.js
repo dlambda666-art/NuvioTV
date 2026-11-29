@@ -264,7 +264,10 @@ function setting(name) {
 // Trackers français avec ta clé (collée sur la Shield, jamais dans ce fichier)
 var TRACKERS = [
     { key: 'c411', label: 'C411', base: 'https://c411.org/api' },
-    { key: 'tr4ker', label: 'Tr4ker', base: 'https://tr4ker.net/torznab' }   // Torr9 a fusionné avec Tr4ker
+    // 29/11 (David, Reddit) : Tr4ker est mort. Comet666 interroge ses sources l'une après l'autre : un tracker
+    // qui ne répond plus faisait attendre YggReborn, ton TorBox et le reste à chaque recherche. Retiré.
+    // S'il revient : remettre la ligne ci-dessous (la clé reste collée sur la Shield).
+    // { key: 'tr4ker', label: 'Tr4ker', base: 'https://tr4ker.net/torznab' }   // Torr9 a fusionné avec Tr4ker
 ];
 
 async function fromTrackers(ids, isTv, season, episode) {
