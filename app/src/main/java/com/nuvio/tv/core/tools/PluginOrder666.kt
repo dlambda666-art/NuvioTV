@@ -10,7 +10,7 @@ import android.content.Context
 object PluginOrder666 {
     private const val PREFS = "666tv_plugin_order"
 
-    /** Ordre par défaut : Comet666 d'abord (rapide, trackers C411/Tr4ker), puis les autres. */
+    /** Ordre par défaut : Comet666 d'abord (rapide, trackers C411 / YggReborn), puis les autres. */
     // 20/11 : + les cases 4 et 5 (cases de cavalier sans nom, voir CavalierSlots666)
     val DEFAULT = listOf("Comet666", "StreamFusion666", "Lumio666", "Wastream666", "Case4666", "Case5666")
 

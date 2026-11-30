@@ -72,7 +72,6 @@ val PRIVATE_SOURCES = listOf(
     PrivateSource("case5666", "Case 5"),
     // 666TVF : trackers français lus directement par Comet666 (repris de Frenchio)
     PrivateSource("comet666", "C411 · clé API", settingKey = "c411", isUrl = false),
-    PrivateSource("comet666", "Tr4ker · clé API", settingKey = "tr4ker", isUrl = false),   // Torr9 a fusionné avec Tr4ker
     PrivateSource("comet666", "YggReborn · passkey", settingKey = "yggreborn", isUrl = false)   // 06/11
 )
 
@@ -116,7 +115,7 @@ internal fun PrivateSourcesCard(
             Text(
                 text = "Une case par cavalier : colle l'adresse de config (ou du manifest) de n'importe quel addon, Frank affiche son nom tout seul. " +
                     "Un cavalier tombe ? Colle un autre lien dans sa case, sans mise à jour. Une case vide dort. " +
-                    "Et tes clés de trackers pour Comet666 (C411, Tr4ker, YggReborn) si tu en as. " +
+                    "Et tes clés de trackers pour Comet666 (C411, YggReborn) si tu en as. " +
                     "Tout reste sur cet appareil uniquement et n'est jamais affiché.",
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.TextSecondary
