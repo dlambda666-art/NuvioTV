@@ -632,6 +632,20 @@ const cases = [
         if (q[0] !== 'WWE survivor series 2026' || q[1] !== 'survivor series 2026') { fails++; console.log('✗ recherches PLE : ' + q.slice(0, 3).join(' | ')); }
         console.log('✓ PLE de la WWE : nom de l\'événement + bonne année');
     }
+    // 01/12 : test du jour, source par source (C411, YggReborn, compte TorBox, AllDebrid)
+    {
+        const h = comet._sourceHealth([
+            { name: 'Trackers', calls: 1, fails: 1, last: 'HTTP 502', items: 0 },
+            { name: 'YggReborn', calls: 3, fails: 0, items: 30 },
+            { name: 'TorBox', calls: 1, fails: 0, items: 0 },
+            { name: 'AllDebrid', calls: 0, fails: 0, items: 0, skipped: true }
+        ], k => k !== 'nope');
+        const want = { C411: 'panne (HTTP 502)', YggReborn: 'ok 30', TorBox: 'vide', AllDebrid: 'pas interrogé' };
+        if (JSON.stringify(h) !== JSON.stringify(want)) { fails++; console.log('✗ santé des sources : ' + JSON.stringify(h)); }
+        const n = comet._sourceHealth([], k => k === 'yggreborn');
+        if (n.C411 !== 'sans clé' || n.YggReborn !== 'pas interrogé') { fails++; console.log('✗ santé sans clé : ' + JSON.stringify(n)); }
+        console.log('✓ Santé des sources : panne / vide / ok / sans clé');
+    }
     console.log(fails ? `\n${fails} cas piège(s) cassé(s)` : '\nTous les cas pièges passent');
     process.exit(fails ? 1 : 0);
 })();

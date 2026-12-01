@@ -73,9 +73,41 @@ function formatSize(bytes) {
     return bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' Go' : Math.round(bytes / 1e6) + ' Mo';
 }
 
+// 01/12 — règle pure (testée) : l'état des 4 sources que David surveille, pour le test du jour.
+// ok N = N liens · vide = répond mais rien pour Matrix · panne = aucun appel n'a abouti · sans clé · pas interrogé
+var WATCHED = [['C411', 'Trackers', 'c411'], ['YggReborn', 'YggReborn', 'yggreborn'], ['TorBox', 'TorBox', 'torbox_auto'], ['AllDebrid', 'AllDebrid', 'alldebrid_auto']];
+function sourceHealth(health, hasKey) {
+    var has = hasKey || function (k) { return !!setting(k); };
+    var out = {};
+    WATCHED.forEach(function (w) {
+        var h = (health || []).filter(function (x) { return x.name === w[1]; })[0];
+        var st;
+        if (!has(w[2])) st = 'sans clé';
+        else if (!h || h.skipped) st = 'pas interrogé';
+        else if (h.items > 0) st = 'ok ' + h.items;
+        else if (h.calls > 0 && h.fails >= h.calls) st = 'panne (' + (h.last || 'pas de réponse') + ')';
+        else if (h.calls === 0) st = 'panne (rien demandé)';
+        else st = 'vide';
+        out[w[0]] = st;
+    });
+    return out;
+}
+// 01/12 : chaque source compte ses appels réseau et ses échecs (test du jour : source en panne ou vide ?)
+var NET = null;
+async function netFetch(url, opts) {
+    if (NET) NET.calls++;
+    try {
+        var res = await fetch(url, opts || {});
+        if (NET && (!res || !res.ok)) { NET.fails++; NET.last = res ? 'HTTP ' + res.status : 'pas de réponse'; }
+        return res;
+    } catch (e) {
+        if (NET) { NET.fails++; NET.last = 'pas de réponse'; }
+        throw e;
+    }
+}
 async function getJson(url) {
     try {
-        var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        var res = await netFetch(url, { headers: { 'Accept': 'application/json' } });
         if (!res || !res.ok) return null;
         return await res.json();
     } catch (e) {
@@ -210,7 +242,7 @@ function dateMismatch(text, airDate) {
 
 async function getText(url) {
     try {
-        var res = await fetch(url, {});
+        var res = await netFetch(url, {});
         if (!res || !res.ok) return '';
         return await res.text();
     } catch (e) {
@@ -616,7 +648,7 @@ async function fromAllDebridAccount(imdbId, isTv, season, episode) {
     var titles = (meta && meta.titles) || [];
     if (!titles.length) return [];
     try {
-        var res = await fetch('https://api.alldebrid.com/v4.1/magnet/status?agent=666TVF&status=ready',
+        var res = await netFetch('https://api.alldebrid.com/v4.1/magnet/status?agent=666TVF&status=ready',
             { headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key } });
         if (!res || !res.ok) return [];
         return parseAllDebridAccount(await res.json(), titles, meta && meta.year ? Number(meta.year) : 0, isTv, season, episode);
@@ -672,7 +704,7 @@ async function fromTorboxAccount(imdbId, isTv, season, episode) {
     try {
         var out = [], agg = { total: 0, ready: 0, title: 0, episode: 0, near: '', pages: 0 };
         for (var off = 0; off < 1200; off += 40) {
-            var res = await fetch('https://api.torbox.app/v1/api/torrents/mylist?bypass_cache=true&limit=40&offset=' + off,
+            var res = await netFetch('https://api.torbox.app/v1/api/torrents/mylist?bypass_cache=true&limit=40&offset=' + off,
                 { headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key } });
             if (!res || !res.ok) { if (!agg.pages) { TB_STATS = { http: res ? res.status : 0 }; return []; } break; }
             var data = null;
@@ -717,7 +749,7 @@ async function fromTorboxSearch(imdbId, isTv, season, episode) {
     var url = TORBOX_SEARCH_URL + '/torrents/imdb_id:' + imdbId + '?check_cache=true&check_owned=false&metadata=false&search_user_engines=false' +
         (isTv ? '&season=' + season + '&episode=' + episode : '');
     try {
-        var res = await fetch(url, { headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key } });
+        var res = await netFetch(url, { headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key } });
         if (!res || !res.ok) return [];
         return parseTorboxSearch(await res.json(), isTv, season, episode);
     } catch (e) {
@@ -745,7 +777,7 @@ async function torboxCached(hashes) {
         try {
             // (pas de minuterie dans le moteur des plugins : une seule demande, et seulement s'il reste du temps)
             if (late()) break;
-            var res = await fetch('https://api.torbox.app/v1/api/torrents/checkcached?format=list&list_files=false&hash=' + hashes.slice(i, i + 80).join(','),
+            var res = await netFetch('https://api.torbox.app/v1/api/torrents/checkcached?format=list&list_files=false&hash=' + hashes.slice(i, i + 80).join(','),
                 { headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key } });
             if (res && res.ok) { var got = parseTorboxCached(await res.json()); Object.keys(got).forEach(function (h) { out[h] = true; }); }
         } catch (e) { console.log('Comet666 cache TorBox : ' + (e && e.message)); }
@@ -844,7 +876,7 @@ async function pushToTorbox(t) {
     if (!key || !t) return null;
     var boundary = '----comet666' + Date.now();
     try {
-        var res = await fetch('https://api.torbox.app/v1/api/torrents/createtorrent', {
+        var res = await netFetch('https://api.torbox.app/v1/api/torrents/createtorrent', {
             method: 'POST',
             headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key, 'Content-Type': 'multipart/form-data; boundary=' + boundary },
             body: multipartBody({ magnet: t.magnet, seed: '3', allow_zip: 'false', name: String(t.release).slice(0, 200) }, boundary)
@@ -955,7 +987,8 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
         ['Trackers', function () { return fromTrackers({ imdbId: ids.imdbId, tmdbId: /^\d+$/.test(tmdbNum) ? tmdbNum : null }, isTv, season, episode); }],
         ['YggReborn', function () { return fromYggReborn(ids.imdbId, isTv, season, episode); }],
         // 26/11 : ton compte TorBox d'abord (ce que tu as ajouté toi-même), puis son moteur de recherche
-        ['TorBox', async function () { return (await fromTorboxAccount(ids.imdbId, isTv, season, episode)).concat(await fromTorboxSearch(ids.imdbId, isTv, season, episode)); }],
+        ['TorBox', function () { return fromTorboxAccount(ids.imdbId, isTv, season, episode); }],
+        ['TorBox recherche', function () { return fromTorboxSearch(ids.imdbId, isTv, season, episode); }],
         ['AllDebrid', function () { return fromAllDebridAccount(ids.imdbId, isTv, season, episode); }],
         ['StremThru', function () { return fromStremThru(ids.imdbId, isTv, season, episode); }],
         ['Torrentio', function () { return fromTorrentio(ids.imdbId, isTv, season, episode); }],
@@ -969,10 +1002,14 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     AIR_DATE = isTv ? (frankAirDate(season, episode) || await episodeAirDate(tmdbId, season, episode)) : null;
     var lists = [];
     TIMING = { skipped: [], slow: [] };
+    var health = [];
     for (var si = 0; si < sources.length; si++) {
-        if (late()) { TIMING.skipped.push(sources[si][0]); lists.push([]); continue; }
+        if (late()) { TIMING.skipped.push(sources[si][0]); lists.push([]); health.push({ name: sources[si][0], calls: 0, fails: 0, items: 0, skipped: true }); continue; }
         var t1 = Date.now(), got = [];
-        try { got = (await sources[si][1]()) || []; } catch (e) { got = []; }
+        NET = { calls: 0, fails: 0, last: '' };
+        try { got = (await sources[si][1]()) || []; } catch (e) { got = []; NET.fails++; NET.last = NET.last || 'plantage'; }
+        health.push({ name: sources[si][0], calls: NET.calls, fails: NET.fails, last: NET.last, items: got.length });
+        NET = null;
         var dt = Date.now() - t1;
         if (dt > SLOW_MS) TIMING.slow.push(sources[si][0] + ' ' + Math.round(dt / 1000) + ' s');
         lists.push(got);
@@ -1094,6 +1131,11 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
             title: noDates(PUSHED.ok ? '📤 Envoyé à ton TorBox : ' + String(PUSHED.release).slice(0, 60) + ' — prêt dans quelques minutes, refais ↻'
                 : '📤 Envoi à TorBox refusé (' + PUSHED.detail + ') : ' + String(PUSHED.release).slice(0, 50)) });
     }
+    // 01/12 : test du jour (666TVF ≥ 2.0.39) : l'état de chaque source surveillée, lu par la Shield
+    if (typeof SCRAPER_SETTINGS !== 'undefined' && SCRAPER_SETTINGS && SCRAPER_SETTINGS.__health) {
+        shown.push({ name: 'Comet666 santé', url: 'https://diagnostic.invalid/comet-sante', provider: 'Comet666', type: 'direct',
+            title: 'santé666:' + JSON.stringify(sourceHealth(health)) });
+    }
     // Bouton « Tester » (Matrix) : d'où viennent les liens (gardés / trouvés), en 1re ligne.
     if (String(tmdbId).replace(/^tmdb:/i, '') === '603') {
         var raw = {}, kept = {};
@@ -1111,4 +1153,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody };
