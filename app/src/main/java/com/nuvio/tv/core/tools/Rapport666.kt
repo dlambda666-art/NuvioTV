@@ -138,6 +138,12 @@ object Rapport666 {
         if (son.isEmpty()) line("(rien de noté)") else son.forEach { line(it) }
         line()
 
+        // 01/12 (David : démarrer plus vite) : le chronomètre des derniers démarrages, étape par étape
+        line("== Démarrage (secondes depuis le lancement) ==")
+        val starts = runCatching { Start666.lines(context) }.getOrDefault(emptyList())
+        if (starts.isEmpty()) line("(rien de noté depuis la mise à jour)") else starts.forEach { line(it) }
+        line()
+
         line("== Coupures réseau / redémarrages ==")
         val net = runCatching { Net666.entries(context) }.getOrDefault(emptyList()).sortedByDescending { it.start }.take(25)
         if (net.isEmpty()) line("(aucune)")

@@ -378,9 +378,15 @@ open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        com.nuvio.tv.core.tools.Start666.mark("écran")
         com.nuvio.tv.ui.components.Tomb666.init(this)
         // 20/11 : pourquoi Frank s'est fermé la dernière fois (mémoire, plantage…) → journal des annonces
-        runCatching { com.nuvio.tv.core.wake.ExitReason666.logLastExit(this) }
+        // 01/12 (démarrage plus rapide) : en arrière-plan (demande au système + lecture d'un rapport de blocage :
+        // rien d'urgent pour afficher l'accueil)
+        run {
+            val appCtx666 = applicationContext
+            Thread { runCatching { com.nuvio.tv.core.wake.ExitReason666.logLastExit(appCtx666) } }.apply { priority = Thread.MIN_PRIORITY }.start()
+        }
         runCatching { com.nuvio.tv.core.wake.ExitReason666.installCrashCatcher(this) }
         com.nuvio.tv.core.tools.Light666.init(this)
         com.nuvio.tv.core.tools.Clock666.init(this)
@@ -465,6 +471,7 @@ open class MainActivity : ComponentActivity() {
         val launchEpisodeTitle = intent?.getStringExtra("episodeTitle")
         captureDeepLinkIntent(intent)
 
+        com.nuvio.tv.core.tools.Start666.mark("écran prêt")
         setContent {
             var hasSelectedProfileThisSession by rememberSaveable { mutableStateOf(false) }
             var startupSession by remember { mutableIntStateOf(0) }
@@ -1705,7 +1712,7 @@ open class MainActivity : ComponentActivity() {
                             skipGradient = splashBackground.skipGradient,
                             brandWordmarkRes = splashBackground.brandWordmarkRes,
                             closing = !showSplash,
-                            onClosed = { splashDoorDone666 = true }
+                            onClosed = { splashDoorDone666 = true; com.nuvio.tv.core.tools.Start666.finish(applicationContext) }
                         )
                     }
                     }

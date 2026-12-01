@@ -175,6 +175,7 @@ jobs:
             --tests 'com.nuvio.tv.ui.screens.home.Drawers666Test' \
             --tests 'com.nuvio.tv.core.tools.PluginHealthSources666Test' \
             --tests 'com.nuvio.tv.ui.screens.livetv.Necro666Test' \
+            --tests 'com.nuvio.tv.core.tools.Start666Test' \
             --tests 'com.nuvio.tv.ui.screens.player.Forced666Level666Test.29-11*' \
             :app:assembleFullRelease \
             --stacktrace 2>&1 | tee build.log

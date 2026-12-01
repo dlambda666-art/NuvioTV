@@ -81,6 +81,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 15/11 : le petit processus des images d'aperçu (FFmpeg) ne lance rien d'autre
         val proc666 = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else null
         if (proc666?.endsWith(":thumbs666") == true) return
+        // 01/12 : chronomètre du démarrage (Rapport pour Claude)
+        com.nuvio.tv.core.tools.Start666.processStarted()
         SentryInitializer.start(this, sentrySettingsDataStore)
         PluginRuntimeHooks.onApplicationCreate(this)
         // 666TVF (09/11) : ce que Frank tenait, maintenant gardé sur la Shield
@@ -98,6 +100,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
             .getString("locale_tag", null)
         LocaleCache.localeTag = tag ?: ""
+        com.nuvio.tv.core.tools.Start666.mark("appli prête")
     }
 
     override fun newImageLoader(context: android.content.Context): ImageLoader {

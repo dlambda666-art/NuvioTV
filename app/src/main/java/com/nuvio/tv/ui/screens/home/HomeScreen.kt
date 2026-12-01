@@ -254,8 +254,15 @@ fun HomeScreen(
     LaunchedEffect(showStartupLoader, startupLoadingState) {
         if (!showStartupLoader) {
             startupLoadingState?.complete = true
+            com.nuvio.tv.core.tools.Start666.mark("accueil prêt")
         }
     }
+    // 01/12 : chronomètre du démarrage, étape par étape (Rapport pour Claude)
+    LaunchedEffect(uiState.layoutPreferencesReady) { if (uiState.layoutPreferencesReady) com.nuvio.tv.core.tools.Start666.mark("réglages accueil") }
+    LaunchedEffect(uiState.catalogRows.isNotEmpty()) { if (uiState.catalogRows.isNotEmpty()) com.nuvio.tv.core.tools.Start666.mark("1re rangée") }
+    LaunchedEffect(uiState.heroItems.isNotEmpty()) { if (uiState.heroItems.isNotEmpty()) com.nuvio.tv.core.tools.Start666.mark("grande affiche") }
+    LaunchedEffect(homeStableGateReleased) { if (homeStableGateReleased) com.nuvio.tv.core.tools.Start666.mark("accueil stable") }
+    LaunchedEffect(modernPresentationReady) { if (modernPresentationReady) com.nuvio.tv.core.tools.Start666.mark("présentation") }
 
     Box(
         modifier = Modifier.fillMaxSize()
