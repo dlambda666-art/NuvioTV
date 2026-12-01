@@ -64,11 +64,18 @@ object Bobine666 {
     // Head ne démarre qu'une fois les portes ouvertes (DOORS_MS) : jamais les deux en même temps.
     // 25/11 (David : « MH une seconde plus tôt ») : Machine Head part 1 s avant la fin de l'ouverture,
     // la bobine est éteinte pile à ce moment-là (jamais sa fin sur Machine Head)
-    const val CROSSFADE_MS = 3_900L
-    /** Durée de l'ouverture : fondu vers la porte 0,7 s + 0,4 s + battants / avancée 3,8 s. */
-    const val DOORS_MS = 700L + 400L + 1_100L + 2_700L
-    /** Départ de Machine Head (depuis le début de la fermeture du cinéma). */
-    const val MH_AT_MS = DOORS_MS - 1_000L
+    // 01/12 (David : « les portes, par quoi les remplacer ? » → « la brûlure, si c'est bien fait ») : plus de
+    // portes (4,9 s). La bobine se bloque, l'image tremble et surchauffe, puis la pellicule BRÛLE : des trous
+    // qui fondent et s'agrandissent, bord blanc-jaune, braise orange, bordure carbonisée ; l'Abattoir est derrière.
+    const val CROSSFADE_MS = 700L
+    /** La bobine se bloque (l'image tremble et surchauffe). */
+    const val STALL_MS = 320L
+    /** La pellicule brûle jusqu'à ce qu'il n'en reste rien. */
+    const val BURN_MS = 1_650L
+    /** Durée totale de la fin du cinéma (avant : portes, 4,9 s). */
+    const val DOORS_MS = STALL_MS + BURN_MS
+    /** Départ de Machine Head (depuis le début de la fermeture du cinéma) : quand la pellicule cède. */
+    const val MH_AT_MS = STALL_MS + 900L
 
     /**
      * 27/11 (David, Rapport : Machine Head prêt en 1-13 ms, mais en bas il ne s'entend que ~2 s plus tard ;
@@ -79,7 +86,7 @@ object Bobine666 {
 
     /** Règle pure (testée) : départ de Machine Head selon la Shield (« Bas » = avec la barre de son). */
     fun mhAtMs(where: String): Long =
-        if (where == "Bas") (MH_AT_MS - SOUNDBAR_LEAD_MS).coerceAtLeast(700L + 400L) else MH_AT_MS
+        if (where == "Bas") (MH_AT_MS - SOUNDBAR_LEAD_MS).coerceAtLeast(0L) else MH_AT_MS
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var player: android.media.MediaPlayer? = null
     private var vol = VOLUME
@@ -162,11 +169,6 @@ private val DRIPS = listOf(
     Drip666(0.6543f, 0.4928f, false, 0.4f), Drip666(0.7012f, 0.4911f, false, 0.75f), Drip666(0.6226f, 0.4898f, false, 0.2f)
 )
 // Portes (image de la porte, 16:9) : bord gauche, milieu, bord droit, haut, bas.
-private const val DOOR_X0 = 0.2485f
-private const val DOOR_XM = 0.505f
-private const val DOOR_X1 = 0.7625f
-private const val DOOR_Y0 = 0.1227f
-private const val DOOR_Y1 = 0.929f
 
 /**
  * 666TVF (10/11) : l'ouverture « cinéma ». Une salle abandonnée aux sièges mauves ; sur l'écran, le
@@ -224,34 +226,24 @@ fun StartupSplashScreen(
         }
     }
 
-    // --- Fermeture : fondu vers la porte, ouverture lente, fondu sur la boucherie ---
-    val toDoor = remember { Animatable(0f) }
-    val open = remember { Animatable(0f) }
+    // --- Fermeture : la bobine se bloque, puis la pellicule brûle (01/12, à la place des portes) ---
+    val stall = remember { Animatable(0f) }
+    val burn = remember { Animatable(0f) }
     val finalFade = remember { Animatable(0f) }
-    val push = remember { Animatable(0f) }
-    // 13/11 : les flaques sous les gouttes grandissent doucement pendant l'ouverture (comme dans l'abattoir)
+    // 13/11 : les flaques sous les gouttes grandissent doucement (comme dans l'abattoir)
     val pool = remember { Animatable(0f) }
     LaunchedEffect(Unit) { pool.animateTo(1f, tween(12_000, easing = LinearEasing)) }
     LaunchedEffect(closing) {
         if (!closing) return@LaunchedEffect
-        // 25/11 (David) : la bobine s'éteint pendant l'ouverture ; Machine Head attend que les portes soient ouvertes
+        // la bobine s'arrête avec la pellicule (traîne inaudible : la barre de son reste éveillée pour Machine Head)
         Bobine666.fadeOut(Bobine666.CROSSFADE_MS, tailMs = Bobine666.DOORS_TAIL_MS)
-        // Machine Head : 1 s avant la fin de l'ouverture (bobine éteinte à ce moment-là) ;
-        // 27/11 : en bas, 2 s plus tôt (la barre de son met ~2 s à le sortir) — compté depuis le début de la fermeture
         launch {
             kotlinx.coroutines.delay(Bobine666.mhAtMs(com.nuvio.tv.core.tools.Net666.whereAmI()))
             runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.onDoorsOpening(context) }
         }
-        toDoor.animateTo(1f, tween(700))
-        kotlinx.coroutines.delay(400)
-        // 12/11 : les portes s'ouvrent et on avance sans s'arrêter, jusqu'à ce que les montants sortent
-        // de l'écran : on est dans l'abattoir. Plus de fondu (rien ne reste à effacer).
-        kotlinx.coroutines.coroutineScope {
-            // 24/11 (David : « léger sursaut à l'ouverture ») : démarrage et arrivée tout en douceur
-            launch { open.animateTo(1f, tween(3_400, easing = androidx.compose.animation.core.CubicBezierEasing(0.42f, 0f, 0.3f, 1f))) }
-            kotlinx.coroutines.delay(1_100)
-            push.animateTo(1f, tween(2_700, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.55f, 1f)))
-        }
+        stall.animateTo(1f, tween(Bobine666.STALL_MS.toInt(), easing = LinearEasing))
+        // lente au début (une bulle qui fond), puis tout part d'un coup, comme une vraie pellicule
+        burn.animateTo(1f, tween(Bobine666.BURN_MS.toInt(), easing = androidx.compose.animation.core.CubicBezierEasing(0.55f, 0f, 0.85f, 0.6f)))
         finalFade.snapTo(1f)
         onClosedNow()
     }
@@ -276,10 +268,18 @@ fun StartupSplashScreen(
     // Tout s'efface à la fin de l'ouverture des portes : l'accueil (la boucherie) est dessous.
     val fadeOut = finalFade.value
     // 11/11 : une fois la porte affichée, plus de fond plein : l'embrasure laisse voir le VRAI accueil
-    Box(modifier = modifier.fillMaxSize().graphicsLayer { alpha = 1f - fadeOut }
-        .background(if (toDoor.value < 1f) Splash666Bg else Color.Transparent)) {
+    Box(modifier = modifier.fillMaxSize().graphicsLayer {
+        alpha = 1f - fadeOut
+        // 01/12 : pour percer la pellicule (les trous laissent voir l'Abattoir, juste dessous)
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+    }.background(Splash666Bg)) {
         // ---------------- La salle ----------------
-        if (toDoor.value < 1f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - toDoor.value }) {
+        // 01/12 : la bobine se bloque : l'image saute (cadre qui glisse) et surchauffe
+        val st = stall.value
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            val jam = if (burn.value > 0f) 1f else st
+            translationY = size.height * 0.018f * jam * kotlin.math.sin(jam * 7f * Math.PI.toFloat())
+        }) {
             Image(
                 painter = painterResource(R.drawable.cinema_bg_666),
                 contentDescription = null,
@@ -359,88 +359,70 @@ fun StartupSplashScreen(
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = flicker)))
         }
 
-        // ---------------- La porte ----------------
-        // 25/11 (David : « sursaut à l'ouverture ») : les images de la porte étaient chargées au moment même où le
-        // fondu vers la porte commençait (à-coup). Elles sont maintenant prêtes dès le début du cinéma
-        // (invisibles tant que toDoor = 0) : le passage à la porte est fluide.
-        run {
-            // ×2,05 autour du centre de l'embrasure : les montants sont alors hors de l'écran
-            val zoom = 1f + push.value * 1.05f
-            Box(Modifier.fillMaxSize().graphicsLayer {
-                alpha = toDoor.value; scaleX = zoom; scaleY = zoom
-                transformOrigin = TransformOrigin((DOOR_X0 + DOOR_X1) / 2f, (DOOR_Y0 + DOOR_Y1) / 2f)
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen   // pour percer l'embrasure
-            }) {
-                Image(
-                    painter = painterResource(R.drawable.porte_666),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val w = maxWidth
-                    val h = maxHeight
-                    val leafW = w * (DOOR_XM - DOOR_X0)
-                    val leafWR = w * (DOOR_X1 - DOOR_XM)
-                    val leafH = h * (DOOR_Y1 - DOOR_Y0)
-                    // Derrière les portes : l'embrasure est percée, on voit l'accueil lui-même (une seule image, pas de saut)
-                    if (open.value > 0f) Canvas(
-                        Modifier
-                            .size(width = w * (DOOR_X1 - DOOR_X0), height = leafH)
-                            .offset(x = w * DOOR_X0, y = h * DOOR_Y0)
-                    ) { drawRect(Color.Black, blendMode = androidx.compose.ui.graphics.BlendMode.Clear) }
-                    val angle = 100f * open.value
-                    // les battants s'assombrissent en tournant
-                    val shade = 1f - 0.45f * open.value
-                    val leafShade = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
-                        androidx.compose.ui.graphics.ColorMatrix().apply { setToScale(shade, shade, shade, 1f) }
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.porte_g_666),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        colorFilter = leafShade,
-                        modifier = Modifier
-                            .size(width = leafW, height = leafH)
-                            .offset(x = w * DOOR_X0, y = h * DOOR_Y0)
-                            .graphicsLayer {
-                                transformOrigin = TransformOrigin(0f, 0.5f)
-                                rotationY = angle   // poussée : le battant part vers l'intérieur
-                                cameraDistance = 12f * density.density   // 24/11 : moins de déformation en tournant (sursaut)
-                                alpha = ((90f - angle) / 20f).coerceIn(0f, 1f)   // 24/11 : s'efface en douceur au lieu de disparaître d'un coup
-                            }
-                    )
-                    Image(
-                        painter = painterResource(R.drawable.porte_d_666),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        colorFilter = leafShade,
-                        modifier = Modifier
-                            .size(width = leafWR, height = leafH)
-                            .offset(x = w * DOOR_XM, y = h * DOOR_Y0)
-                            .graphicsLayer {
-                                transformOrigin = TransformOrigin(1f, 0.5f)
-                                rotationY = -angle
-                                cameraDistance = 12f * density.density   // 24/11 : moins de déformation en tournant (sursaut)
-                                alpha = ((90f - angle) / 20f).coerceIn(0f, 1f)   // 24/11 : s'efface en douceur au lieu de disparaître d'un coup
-                            }
-                    )
-                }
-                // Lueur mauve derrière les hublots
-                Canvas(Modifier.fillMaxSize()) {
-                    if (open.value > 0.05f) return@Canvas
-                    listOf(0.375f, 0.632f).forEach { fx ->
-                        val c = Offset(size.width * fx, size.height * 0.378f)
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                listOf(Color(0xFF9B30D9).copy(alpha = 0.35f * eyes), Color.Transparent),
-                                center = c, radius = size.width * 0.06f
-                            ),
-                            radius = size.width * 0.06f, center = c, blendMode = BlendMode.Plus
-                        )
-                    }
-                }
+        // ---------------- La pellicule brûle ----------------
+        val heat = (if (burn.value > 0f) 1f else st)
+        if (heat > 0f) Canvas(Modifier.fillMaxSize()) {
+            // surchauffe : l'image jaunit et blanchit autour de la lampe
+            drawRect(
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFFFE6A0).copy(alpha = 0.35f * heat), Color(0xFFFF9A2E).copy(alpha = 0.12f * heat), Color.Transparent),
+                    center = Offset(size.width * BURN_SEEDS[0].fx, size.height * BURN_SEEDS[0].fy), radius = size.width * 0.45f
+                ),
+                blendMode = BlendMode.Plus
+            )
+        }
+        if (burn.value > 0f) Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            val b = burn.value
+            val wobble = drip * 6.283f
+            val paths = BURN_SEEDS.mapNotNull { seed ->
+                val r = BurnFilm666.radius(b, seed.delay, seed.reach) * kotlin.math.hypot(w, h)
+                if (r <= 0f) null else seed to r
             }
+            fun blob(seed: BurnSeed, r: Float): androidx.compose.ui.graphics.Path {
+                val path = androidx.compose.ui.graphics.Path()
+                val cx = w * seed.fx; val cy = h * seed.fy
+                for (i in 0..BurnFilm666.POINTS) {
+                    val a = i * 6.283f / BurnFilm666.POINTS
+                    val rr = r * BurnFilm666.edge(a, seed.phase, wobble)
+                    val x = cx + rr * kotlin.math.cos(a); val y = cy + rr * kotlin.math.sin(a)
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close(); return path
+            }
+            // 1) la pellicule fondue autour des trous : brun carbonisé, puis la braise orange, puis le bord blanc
+            paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.16f + w * 0.012f), Color(0xFF2B1406).copy(alpha = 0.92f)) }
+            paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.07f + w * 0.006f), Color(0xFFFF7A12).copy(alpha = 0.85f), blendMode = BlendMode.Plus) }
+            paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.025f + w * 0.002f), Color(0xFFFFF0B8)) }
+            // 2) les trous : on voit l'Abattoir à travers
+            paths.forEach { (seed, r) -> drawPath(blob(seed, r), Color.Black, blendMode = BlendMode.Clear) }
         }
     }
+}
+
+/** 01/12 : un foyer de brûlure sur la pellicule (position, départ, portée, forme du bord). */
+private data class BurnSeed(val fx: Float, val fy: Float, val delay: Float, val reach: Float, val phase: Float)
+private val BURN_SEEDS = listOf(
+    BurnSeed(0.52f, 0.40f, 0.00f, 1.10f, 0.0f),   // sur l'écran du cinéma, là où passe la lumière
+    BurnSeed(0.30f, 0.62f, 0.22f, 0.70f, 1.7f),
+    BurnSeed(0.76f, 0.24f, 0.35f, 0.65f, 3.1f),
+    BurnSeed(0.68f, 0.78f, 0.45f, 0.55f, 4.4f)
+)
+
+/** 01/12 — règles pures (testées) de la brûlure de la pellicule. */
+internal object BurnFilm666 {
+    const val POINTS = 72
+
+    /** Rayon d'un foyer (fraction de la diagonale de l'écran) à l'instant b (0 → 1) de la brûlure. */
+    fun radius(b: Float, delay: Float, reach: Float): Float {
+        if (b <= delay) return 0f
+        val u = ((b - delay) / (1f - delay)).coerceIn(0f, 1f)
+        return reach * u * u * (0.35f + 0.65f * u)
+    }
+
+    /** Bord irrégulier et vivant (la braise ronge la pellicule) : facteur autour de 1 (entre 0,78 et 1,22). */
+    fun edge(a: Float, phase: Float, t: Float): Float =
+        1f + 0.11f * kotlin.math.sin(3f * a + phase + 0.6f * t) +
+            0.07f * kotlin.math.sin(7f * a + 2f * phase - 1.3f * t) +
+            0.04f * kotlin.math.sin(13f * a + 3f * phase + 2.1f * t)
 }

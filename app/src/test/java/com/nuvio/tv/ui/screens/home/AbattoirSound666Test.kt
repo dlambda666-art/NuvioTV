@@ -88,7 +88,22 @@ class AbattoirSound666Test {
     @org.junit.Test fun `27-11 en bas Machine Head part 2 s plus tot a cause de la barre de son`() {
         val b = com.nuvio.tv.ui.components.Bobine666
         assertEquals(b.MH_AT_MS, b.mhAtMs("Haut"))
-        assertEquals(b.MH_AT_MS - 2_000L, b.mhAtMs("Bas"))
-        assertEquals(true, b.mhAtMs("Bas") >= 700L + 400L)   // jamais avant que les portes commencent à s'ouvrir
+        // 01/12 : la brûlure est courte (≈ 2 s) : en bas, Machine Head part dès que la pellicule se bloque
+        assertEquals(0L, b.mhAtMs("Bas"))
+        assertEquals(true, b.MH_AT_MS < b.DOORS_MS)   // quand la pellicule cède, avant la fin de la brûlure
+        assertEquals(true, b.DOORS_MS <= 2_000L)      // avant : portes, 4,9 s
+    }
+
+    @org.junit.Test fun `01-12 la pellicule brule jusqu'a ne plus rien laisser`() {
+        val f = com.nuvio.tv.ui.components.BurnFilm666
+        assertEquals(0f, f.radius(0.1f, 0.22f, 0.7f), 0.0001f)        // ce foyer n'a pas encore pris
+        assertEquals(1.10f, f.radius(1f, 0f, 1.10f), 0.0001f)          // le premier couvre tout l'écran à la fin
+        assertEquals(true, f.radius(0.3f, 0f, 1.1f) < f.radius(0.6f, 0f, 1.1f))
+        for (i in 0..200) {
+            val e = f.edge(i * 0.031f, 1.7f, i * 0.2f)
+            assertEquals(true, e in 0.78f..1.22f)
+        }
+        // coin le plus loin du 1er foyer (0,52 ; 0,40) : < 0,63 diagonale ; bord minimum 0,78 × 1,10 = 0,86
+        assertEquals(true, 1.10f * 0.78f > 0.63f)
     }
 }
