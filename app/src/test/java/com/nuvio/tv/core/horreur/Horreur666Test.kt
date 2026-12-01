@@ -10,6 +10,14 @@ import org.junit.Test
 
 /** Cas pièges (23/11) : les clins d'œil aux films d'horreur. */
 class Horreur666Test {
+    @Test fun `01-12 lune rouge - plus brillante quand le nuage la decouvre`() {
+        assertEquals(1f, Horreur666.moonUncovered(1000f, 700f, 1f), 0.001f)      // nuage loin
+        assertEquals(0.2f, Horreur666.moonUncovered(0f, 700f, 1f), 0.001f)       // nuage pile devant
+        assertEquals(1f, Horreur666.moonUncovered(0f, 700f, 0f), 0.001f)         // nuage pas encore apparu
+        assertTrue(Horreur666.moonUncovered(150f, 700f, 1f) in 0.2f..1f)
+        for (i in 0..200) assertTrue(Horreur666.moonTwinkle(i * 0.37f) in 0f..1f)
+    }
+
     @Test fun `ki-ki-ki ma-ma-ma seulement sur Slasher, jamais pendant un film, pas en rafale`() {
         assertTrue(Horreur666.shouldWhisper("Slasher", inPlayer = false, sinceLastMs = -1))
         assertTrue(Horreur666.shouldWhisper("slasher", inPlayer = false, sinceLastMs = 120_000))

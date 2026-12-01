@@ -75,6 +75,20 @@ object Horreur666 {
     /** 23/11 (David) : la tempête de neige est TOUJOURS là (fond du cimetière enneigé refait avec Gemini). */
     fun snowNight(@Suppress("UNUSED_PARAMETER") epochDay: Long): Boolean = true
 
+    /**
+     * 01/12 — règle pure (testée) : part de la lune rouge découverte par le nuage qui passe (1 = rien devant).
+     * dx = écart entre le centre du nuage et la lune, cloudW = largeur du nuage, fade = apparition du nuage.
+     */
+    fun moonUncovered(dx: Float, cloudW: Float, fade: Float): Float {
+        if (cloudW <= 0f) return 1f
+        val cover = (1f - kotlin.math.abs(dx) / (cloudW * 0.45f)).coerceIn(0f, 1f)
+        return (1f - 0.8f * cover * fade.coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
+    }
+
+    /** 01/12 — règle pure (testée) : scintillement de la lune, entre 0 et 1 (deux battements lents mêlés). */
+    fun moonTwinkle(tSec: Float): Float =
+        (0.5f + 0.3f * kotlin.math.sin(tSec * 2.3f) + 0.2f * kotlin.math.sin(tSec * 7.1f + 1f)).coerceIn(0f, 1f)
+
     /** Règle pure (testée) : la caméra-entité d'Evil Dead passe toutes les 7 min (12 s de course). */
     const val ENTITY_EVERY_MS = 7 * 60_000L
     const val ENTITY_RUN_MS = 12_000L

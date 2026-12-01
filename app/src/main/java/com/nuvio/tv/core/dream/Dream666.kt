@@ -101,7 +101,10 @@ class Dream666Service : DreamService() {
     }
 }
 
-private const val MOON_X = 1137f
+// 01/12 (David : la neige du fond partait vers la gauche, celle de Frank vers la droite) : le fond est
+// dessiné en miroir ; la lune passe donc de 1137 à 1920 − 1137 = 783 dans l'image.
+private const val BG_W = 1920f
+private const val MOON_X = BG_W - 1137f
 private const val MOON_Y = 163f
 
 private class Dream666View(context: Context) : View(context) {
@@ -111,7 +114,10 @@ private class Dream666View(context: Context) : View(context) {
     private val frameMs = if (light) 66L else 33L
 
     private val bg: Bitmap? = runCatching {
-        BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, BitmapFactory.Options().apply { inScaled = false })
+        val raw = BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, BitmapFactory.Options().apply { inScaled = false })
+        // 01/12 : en miroir (la tempête du fond souffle maintenant vers la droite, comme la neige)
+        val m = android.graphics.Matrix().apply { preScale(-1f, 1f) }
+        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it !== raw) raw.recycle() }
     }.getOrNull()
     private val frame: Bitmap? = runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.frame_tombe_666, BitmapFactory.Options().apply { inScaled = false })
@@ -170,7 +176,8 @@ private class Dream666View(context: Context) : View(context) {
         color = Color.rgb(205, 205, 205); textAlign = Paint.Align.CENTER; setShadowLayer(10f, 0f, 3f, Color.BLACK)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(195, 18, 31); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        // 01/12 (David) : « … reprends quand tu veux » en vert (avant : rouge)
+        color = Color.rgb(91, 227, 107); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textAlign = Paint.Align.CENTER; setShadowLayer(10f, 0f, 3f, Color.BLACK)
     }
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -188,7 +195,8 @@ private class Dream666View(context: Context) : View(context) {
     private val puffs = List(14) { floatArrayOf(rng.nextFloat(), 0.62f + rng.nextFloat() * 0.38f, 0.15f + rng.nextFloat() * 0.25f, 0.2f + rng.nextFloat() * 0.8f) }
 
     // ---- 20/11 : lune rouge (dans le fond), cachée de temps en temps par un nuage qui passe ----
-    private val cloudBitmaps: List<Bitmap> = listOf(R.drawable.nuage_666_0, R.drawable.nuage_666_1).mapNotNull { res ->
+    // 01/12 (David) : ce nuage uniquement : le nuage de visages de Vampire, vous avez dit vampire ?, à peine visible
+    private val cloudBitmaps: List<Bitmap> = listOf(R.drawable.nuage_vampire_666).mapNotNull { res ->
         runCatching { BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inScaled = false }) }.getOrNull()
     }
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -270,14 +278,17 @@ private class Dream666View(context: Context) : View(context) {
 
     /** Nuage devant la lune (coordonnées de l'image du fond : lune en 1137 × 163, rayon 52). */
     private fun drawMoonCloud(canvas: Canvas, now: Long, dst: RectF, scale: Float) {
-        if (cloudBitmaps.isEmpty()) return
+        val moonX0 = dst.left + MOON_X * scale
+        val moonY0 = dst.top + MOON_Y * scale
+        moonPos.set(moonX0, moonY0); moonScale = scale
+        if (cloudBitmaps.isEmpty()) { moonUncovered = 1f; drawMoonGlow(canvas, now, moonX0, moonY0, scale); return }
         if (now >= cloudStart + cloudDuration) {
             cloudStart = now + 12_000L + rng.nextLong(18_000L)
             cloudDuration = 14_000L + rng.nextLong(8_000L)
             cloudSprite = rng.nextInt(cloudBitmaps.size)
             cloudToLeft = rng.nextBoolean()
         }
-        if (now < cloudStart) return
+        if (now < cloudStart) { moonUncovered = 1f; drawMoonGlow(canvas, now, moonX0, moonY0, scale); return }
         val bmp = cloudBitmaps[cloudSprite]
         val p = ((now - cloudStart).toFloat() / cloudDuration).coerceIn(0f, 1f)
         val moonX = dst.left + MOON_X * scale
@@ -291,8 +302,60 @@ private class Dream666View(context: Context) : View(context) {
         // 23/11 : quand le nuage cache la lune, la silhouette (dé)apparaît derrière la tombe du milieu
         if (p >= 0.5f && lastHalfPass != cloudStart) { lastHalfPass = cloudStart; cloudPasses++; figureChangedAt = now }
         val fade = minOf(1f, p * 6f, (1f - p) * 6f)
-        cloudPaint.alpha = (200 * fade).toInt()   // même voile que le fond (alpha 200)
+        // 01/12 : la lune brille plus quand le nuage la découvre (et éclaire la scène, voir drawMoonLight)
+        moonUncovered = com.nuvio.tv.core.horreur.Horreur666.moonUncovered(cx - moonX, cw, fade)
+        drawMoonGlow(canvas, now, moonX, moonY, scale)
+        // 01/12 : les visages se devinent à peine (avant : nuage plein, alpha 200)
+        cloudPaint.alpha = (CLOUD_ALPHA * fade).toInt()
         canvas.drawBitmap(bmp, null, RectF(cx - cw / 2, moonY - ch / 2, cx + cw / 2, moonY + ch / 2), cloudPaint)
+    }
+
+    // ---- 01/12 (David) : lune rouge plus étincelante, qui éclaire la scène quand les nuages la découvrent ----
+    private val CLOUD_ALPHA = 150
+    private val moonPos = android.graphics.PointF()
+    private var moonScale = 0f
+    private var moonUncovered = 1f
+    private val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = android.graphics.BlendMode.PLUS
+        else xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD)
+    }
+    private fun drawMoonGlow(canvas: Canvas, now: Long, mx: Float, my: Float, scale: Float) {
+        val t = (now - start) / 1000f
+        val tw = com.nuvio.tv.core.horreur.Horreur666.moonTwinkle(t)
+        val u = moonUncovered
+        val r = 52f * scale
+        // halo rouge qui respire
+        val halo = r * (3.4f + 0.5f * tw)
+        moonPaint.shader = android.graphics.RadialGradient(mx, my, halo,
+            intArrayOf(Color.argb((150 * u).toInt(), 255, 70, 50), Color.argb((60 * u).toInt(), 200, 20, 20), Color.TRANSPARENT),
+            floatArrayOf(0.25f, 0.55f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(mx, my, halo, moonPaint)
+        moonPaint.shader = null
+        // éclat : quatre fines branches qui scintillent
+        val a = (u * (90 + 120 * tw)).toInt().coerceIn(0, 255)
+        if (a > 8) {
+            moonPaint.color = Color.argb(a, 255, 150, 130)
+            moonPaint.strokeWidth = 1.6f * (1f + scale)
+            val len = r * (2.2f + 1.4f * tw)
+            canvas.drawLine(mx - len, my, mx + len, my, moonPaint)
+            canvas.drawLine(mx, my - len * 0.8f, mx, my + len * 0.8f, moonPaint)
+            moonPaint.alpha = a / 2
+            val d = len * 0.45f
+            canvas.drawLine(mx - d, my - d, mx + d, my + d, moonPaint)
+            canvas.drawLine(mx - d, my + d, mx + d, my - d, moonPaint)
+        }
+    }
+
+    /** La lumière rouge de la lune sur le cimetière (plus forte quand aucun nuage ne la cache). */
+    private fun drawMoonLight(canvas: Canvas, w: Float, h: Float, now: Long) {
+        if (moonScale <= 0f) return
+        val tw = com.nuvio.tv.core.horreur.Horreur666.moonTwinkle((now - start) / 1000f)
+        val a = (moonUncovered * (34 + 10 * tw)).toInt()
+        if (a <= 2) return
+        moonPaint.shader = android.graphics.RadialGradient(moonPos.x, moonPos.y, w * 0.95f,
+            intArrayOf(Color.argb(a, 150, 30, 25), Color.argb(a / 3, 90, 15, 15), Color.TRANSPARENT), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, moonPaint)
+        moonPaint.shader = null
     }
 
     // ---- Spectres (sprites sur fond noir, dessinés en lumière additive) ----
@@ -475,6 +538,7 @@ private class Dream666View(context: Context) : View(context) {
             paint.alpha = 255
         }
 
+        drawMoonLight(canvas, w, h, now)
         canvas.restoreToCount(rushSave)
         if (rush != null) drawRushStreaks(canvas, rush, t, w, h)
 
@@ -556,8 +620,11 @@ private class Dream666View(context: Context) : View(context) {
         hc.save(); hc.scale(sw / w, sh / h)
         zombieHeat?.let { z ->
             if (lastBgK > 0f) {
-                val zl = lastBgDst.left + 1150f * lastBgK; val zt = lastBgDst.top + 640f * lastBgK
+                // 01/12 : fond en miroir → le zombie est passé de 1150 à 1920 − 1150 − 320 = 450
+                val zl = lastBgDst.left + (BG_W - 1150f - 320f) * lastBgK; val zt = lastBgDst.top + 640f * lastBgK
+                hc.save(); hc.scale(-1f, 1f, zl + 160f * lastBgK, 0f)
                 hc.drawBitmap(z, null, RectF(zl, zt, zl + 320f * lastBgK, zt + 320f * lastBgK), heatPaint)
+                hc.restore()
             }
         }
         if (now - lastFigureAt < 500L && lastFigureAlpha > 0.05f) figureBitmap?.let { f ->
