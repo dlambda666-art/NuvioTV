@@ -10,6 +10,15 @@ import org.junit.Test
 
 /** Cas pièges (23/11) : les clins d'œil aux films d'horreur. */
 class Horreur666Test {
+    @Test fun `01-12 tempete - la lune voilee puis decouverte`() {
+        assertEquals(1f, Horreur666.stormVeil(0f), 0.001f)
+        val minT = (Math.PI / 0.21).toFloat()
+        assertEquals(0.35f, Horreur666.stormVeil(minT), 0.001f)
+        assertEquals(0L, Horreur666.veilPass(minT - 1f))
+        assertEquals(1L, Horreur666.veilPass(minT + 1f))
+        for (i in 0..300) assertTrue(Horreur666.stormVeil(i * 0.5f) in 0.35f..1f)
+    }
+
     @Test fun `01-12 lune rouge - plus brillante quand le nuage la decouvre`() {
         assertEquals(1f, Horreur666.moonUncovered(1000f, 700f, 1f), 0.001f)      // nuage loin
         assertEquals(0.2f, Horreur666.moonUncovered(0f, 700f, 1f), 0.001f)       // nuage pile devant

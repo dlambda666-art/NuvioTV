@@ -85,6 +85,21 @@ object Horreur666 {
         return (1f - 0.8f * cover * fade.coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
     }
 
+    /**
+     * 01/12 (2) — règle pure (testée) : la tempête voile la lune puis la découvre, en douceur (≈ 30 s le cycle).
+     * 1 = découverte, 0,35 = voilée au plus fort.
+     */
+    fun stormVeil(tSec: Float): Float {
+        val c = 0.5f + 0.5f * kotlin.math.cos(tSec * VEIL_W)       // 1 → 0 → 1
+        val e = c * c * (3f - 2f * c)
+        return 0.35f + 0.65f * e
+    }
+    private const val VEIL_W = 0.21f
+
+    /** 01/12 (2) — règle pure (testée) : numéro du voile en cours (change quand la lune est le plus voilée). */
+    fun veilPass(tSec: Float): Long =
+        kotlin.math.floor((tSec * VEIL_W - Math.PI.toFloat()) / (2f * Math.PI.toFloat())).toLong() + 1L
+
     /** 01/12 — règle pure (testée) : scintillement de la lune, entre 0 et 1 (deux battements lents mêlés). */
     fun moonTwinkle(tSec: Float): Float =
         (0.5f + 0.3f * kotlin.math.sin(tSec * 2.3f) + 0.2f * kotlin.math.sin(tSec * 7.1f + 1f)).coerceIn(0f, 1f)

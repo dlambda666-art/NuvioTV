@@ -200,11 +200,6 @@ private class Dream666View(context: Context) : View(context) {
         runCatching { BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inScaled = false }) }.getOrNull()
     }
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private var cloudStart = start + 5_000L
-    private var cloudDuration = 16_000L
-    private var cloudSprite = 0
-    private var cloudToLeft = false
-    private var lastHalfPass = 0L
     private var cloudPasses = 0
     private var figureChangedAt = 0L
 
@@ -276,74 +271,66 @@ private class Dream666View(context: Context) : View(context) {
         rushPaint.shader = null
     }
 
-    /** Nuage devant la lune (coordonnées de l'image du fond : lune en 1137 × 163, rayon 52). */
+    /**
+     * 01/12 (2) (David : « le nuage de visages doit être fixe, pas passer comme un nuage ; la lune doit vraiment
+     * scintiller, sans ces rayons bizarres ») : le nuage de visages est un fond permanent, à peine visible, dans
+     * le ciel de la tempête ; la lune rouge brille par-dessus, sans rayons. La tempête la voile puis la découvre
+     * (≈ toutes les 30 s) : découverte, elle brille plus fort et rougit le cimetière.
+     */
     private fun drawMoonCloud(canvas: Canvas, now: Long, dst: RectF, scale: Float) {
-        val moonX0 = dst.left + MOON_X * scale
-        val moonY0 = dst.top + MOON_Y * scale
-        moonPos.set(moonX0, moonY0); moonScale = scale
-        if (cloudBitmaps.isEmpty()) { moonUncovered = 1f; drawMoonGlow(canvas, now, moonX0, moonY0, scale); return }
-        if (now >= cloudStart + cloudDuration) {
-            cloudStart = now + 12_000L + rng.nextLong(18_000L)
-            cloudDuration = 14_000L + rng.nextLong(8_000L)
-            cloudSprite = rng.nextInt(cloudBitmaps.size)
-            cloudToLeft = rng.nextBoolean()
-        }
-        if (now < cloudStart) { moonUncovered = 1f; drawMoonGlow(canvas, now, moonX0, moonY0, scale); return }
-        val bmp = cloudBitmaps[cloudSprite]
-        val p = ((now - cloudStart).toFloat() / cloudDuration).coerceIn(0f, 1f)
         val moonX = dst.left + MOON_X * scale
         val moonY = dst.top + MOON_Y * scale
-        val cw = bmp.width * scale
-        val ch = bmp.height * scale
-        val travel = 900f * scale
-        val from = if (cloudToLeft) moonX + travel else moonX - travel
-        val to = if (cloudToLeft) moonX - travel else moonX + travel
-        val cx = from + (to - from) * p
-        // 23/11 : quand le nuage cache la lune, la silhouette (dé)apparaît derrière la tombe du milieu
-        if (p >= 0.5f && lastHalfPass != cloudStart) { lastHalfPass = cloudStart; cloudPasses++; figureChangedAt = now }
-        val fade = minOf(1f, p * 6f, (1f - p) * 6f)
-        // 01/12 : la lune brille plus quand le nuage la découvre (et éclaire la scène, voir drawMoonLight)
-        moonUncovered = com.nuvio.tv.core.horreur.Horreur666.moonUncovered(cx - moonX, cw, fade)
+        moonPos.set(moonX, moonY); moonScale = scale
+        val t = (now - start) / 1000f
+        // les visages, fixes, dans le ciel (centrés sous la lune)
+        cloudBitmaps.firstOrNull()?.let { bmp ->
+            val cw = bmp.width * FACE_SCALE * scale
+            val ch = bmp.height * FACE_SCALE * scale
+            val cx = moonX; val cy = dst.top + FACE_CY * scale
+            cloudPaint.alpha = FACE_ALPHA
+            canvas.drawBitmap(bmp, null, RectF(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2), cloudPaint)
+        }
+        // la tempête voile puis découvre la lune
+        moonUncovered = com.nuvio.tv.core.horreur.Horreur666.stormVeil(t)
+        // 23/11 : à chaque fois que la lune est voilée, la silhouette (dé)apparaît derrière la tombe du milieu
+        val pass = com.nuvio.tv.core.horreur.Horreur666.veilPass(t)
+        if (pass != lastVeilPass) { if (lastVeilPass >= 0) { cloudPasses++; figureChangedAt = now }; lastVeilPass = pass }
         drawMoonGlow(canvas, now, moonX, moonY, scale)
-        // 01/12 : les visages se devinent à peine (avant : nuage plein, alpha 200)
-        cloudPaint.alpha = (CLOUD_ALPHA * fade).toInt()
-        canvas.drawBitmap(bmp, null, RectF(cx - cw / 2, moonY - ch / 2, cx + cw / 2, moonY + ch / 2), cloudPaint)
     }
 
-    // ---- 01/12 (David) : lune rouge plus étincelante, qui éclaire la scène quand les nuages la découvrent ----
-    private val CLOUD_ALPHA = 150
+    private val FACE_SCALE = 1.4f
+    private val FACE_CY = 330f
+    private val FACE_ALPHA = 80
+    private var lastVeilPass = -1L
+
+    // ---- 01/12 (David) : lune rouge qui scintille vraiment, et éclaire la scène quand la tempête la découvre ----
     private val moonPos = android.graphics.PointF()
     private var moonScale = 0f
     private var moonUncovered = 1f
+    private var shimmer = 0f
     private val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = android.graphics.BlendMode.PLUS
         else xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD)
     }
     private fun drawMoonGlow(canvas: Canvas, now: Long, mx: Float, my: Float, scale: Float) {
         val t = (now - start) / 1000f
-        val tw = com.nuvio.tv.core.horreur.Horreur666.moonTwinkle(t)
+        // scintillement : deux battements lents + un frémissement rapide (comme une étoile à travers la neige)
+        shimmer = shimmer * 0.6f + 0.4f * rng.nextFloat()
+        val tw = (0.75f * com.nuvio.tv.core.horreur.Horreur666.moonTwinkle(t) + 0.25f * shimmer).coerceIn(0f, 1f)
         val u = moonUncovered
         val r = 52f * scale
+        // le disque lui-même s'allume (lumière ajoutée sur la lune du fond)
+        moonPaint.shader = android.graphics.RadialGradient(mx, my, r * 1.08f,
+            intArrayOf(Color.argb((u * (70 + 120 * tw)).toInt().coerceIn(0, 255), 255, 90, 60), Color.argb((u * (40 + 60 * tw)).toInt().coerceIn(0, 255), 230, 30, 20), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(mx, my, r * 1.08f, moonPaint)
         // halo rouge qui respire
-        val halo = r * (3.4f + 0.5f * tw)
+        val halo = r * (2.8f + 0.9f * tw)
         moonPaint.shader = android.graphics.RadialGradient(mx, my, halo,
-            intArrayOf(Color.argb((150 * u).toInt(), 255, 70, 50), Color.argb((60 * u).toInt(), 200, 20, 20), Color.TRANSPARENT),
-            floatArrayOf(0.25f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            intArrayOf(Color.argb((u * (110 + 70 * tw)).toInt().coerceIn(0, 255), 255, 60, 40), Color.argb((u * 45).toInt(), 200, 20, 20), Color.TRANSPARENT),
+            floatArrayOf(0.3f, 0.6f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(mx, my, halo, moonPaint)
         moonPaint.shader = null
-        // éclat : quatre fines branches qui scintillent
-        val a = (u * (90 + 120 * tw)).toInt().coerceIn(0, 255)
-        if (a > 8) {
-            moonPaint.color = Color.argb(a, 255, 150, 130)
-            moonPaint.strokeWidth = 1.6f * (1f + scale)
-            val len = r * (2.2f + 1.4f * tw)
-            canvas.drawLine(mx - len, my, mx + len, my, moonPaint)
-            canvas.drawLine(mx, my - len * 0.8f, mx, my + len * 0.8f, moonPaint)
-            moonPaint.alpha = a / 2
-            val d = len * 0.45f
-            canvas.drawLine(mx - d, my - d, mx + d, my + d, moonPaint)
-            canvas.drawLine(mx - d, my + d, mx + d, my - d, moonPaint)
-        }
     }
 
     /** La lumière rouge de la lune sur le cimetière (plus forte quand aucun nuage ne la cache). */
