@@ -170,6 +170,7 @@ jobs:
             --tests 'com.nuvio.tv.core.wake.Rescue666Test' \
             --tests 'com.nuvio.tv.core.tools.FrankFree666Test.accueil du 2*' \
             --tests 'com.nuvio.tv.core.tools.Son666Test' \
+            --tests 'com.nuvio.tv.core.tools.VfWatcherCri666Test' \
             --tests 'com.nuvio.tv.ui.screens.player.Forced666Level666Test.29-11*' \
             :app:assembleFullRelease \
             --stacktrace 2>&1 | tee build.log
