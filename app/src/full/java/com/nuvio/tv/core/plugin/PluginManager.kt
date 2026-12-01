@@ -855,7 +855,10 @@ class PluginManager @Inject constructor(
                 } else {
                     dataStore.getScraperSettings(scraper.id)
                 }
-            )
+            ).let {
+                // 01/12 : pendant le test du jour (Matrix), Comet666 dit aussi ce que donne chaque source
+                if (health666 && tmdbId == "603") it + ("__health" to true) else it
+            }
             
             Log.d(TAG, "Executing scraper: ${scraper.name}")
             val results = withTimeoutOrNull(SCRAPER_TIMEOUT_MS) {
@@ -920,6 +923,9 @@ class PluginManager @Inject constructor(
     /**
      * Test a scraper with sample data, returning results along with diagnostic steps.
      */
+    /** 01/12 : vrai pendant le test du jour des cavaliers (voir PluginHealth666). */
+    @Volatile var health666: Boolean = false
+
     suspend fun testScraper(scraperId: String): Result<Pair<List<LocalScraperResult>, TestDiagnostics>> {
         val diagnostics = TestDiagnostics()
         val scraper = dataStore.scrapers.first().find { it.id == scraperId }

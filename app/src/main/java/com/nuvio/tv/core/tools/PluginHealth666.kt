@@ -32,10 +32,16 @@ class PluginHealth666 @Inject constructor(
     suspend fun checkAll(): List<Result> {
         val scrapers = runCatching { pluginManager.enabledScrapers.first() }.getOrDefault(emptyList())
         val results = scrapers.map { scraper ->
-            val test = withTimeoutOrNull(70_000) { runCatching { pluginManager.testScraper(scraper.id) }.getOrNull() }
+            val test = withTimeoutOrNull(70_000) {
+                pluginManager.health666 = true
+                try { runCatching { pluginManager.testScraper(scraper.id) }.getOrNull() } finally { pluginManager.health666 = false }
+            }
             val streams = test?.getOrNull()?.first.orEmpty()
             val real = streams.filter { !it.url.contains("diagnostic.invalid") }
-            val firstDiag = streams.firstOrNull { it.url.contains("diagnostic.invalid") }?.title?.lineSequence()?.firstOrNull()
+            // 01/12 : Comet666 dit l'état de chacune de ses sources (C411, YggReborn, compte TorBox, AllDebrid)
+            streams.firstOrNull { it.title.startsWith(SOURCES_TAG) }?.let { saveSources(it.title.removePrefix(SOURCES_TAG)) }
+            val firstDiag = streams.firstOrNull { it.url.contains("diagnostic.invalid") && !it.title.startsWith(SOURCES_TAG) }
+                ?.title?.lineSequence()?.firstOrNull()
             // 666TVF : la liste ne suffit pas — le 1er lien doit aussi s'ouvrir (Frenchio en 403, 26/10).
             val refused = real.firstOrNull { it.url.startsWith("http", ignoreCase = true) }?.let { probe(it.url, it.headers) }
                 ?.takeIf { it == -1 || it >= 400 }
@@ -120,7 +126,67 @@ class PluginHealth666 @Inject constructor(
         val fresh = broken.filter { it.id !in alerted }
         alerted += fresh.map { it.id }
         prefs.edit().putStringSet("alerted", alerted).apply()
-        return fresh
+        return fresh + newlyBrokenSources()
+    }
+
+    // ---------- 01/12 : les sources de Comet666, une par une ----------
+
+    /** État du dernier test de chaque source de Comet666 + jours de panne d'affilée. */
+    data class Source(val name: String, val status: String, val badDays: Int)
+
+    private fun saveSources(json: String) {
+        val o = runCatching { JSONObject(json) }.getOrNull() ?: return
+        val today = java.time.LocalDate.now().toString()
+        val e = prefs.edit()
+        val names = mutableListOf<String>()
+        o.keys().forEach { name ->
+            names += name
+            val status = o.optString(name)
+            val bad = isBadSource(status)
+            val lastDay = prefs.getString("src_day_$name", null)
+            val prevBad = prefs.getInt("src_bad_$name", 0)
+            val days = when {
+                !bad -> 0
+                lastDay == today -> prevBad.coerceAtLeast(1)   // 2e test le même jour : même journée
+                else -> prevBad + 1
+            }
+            e.putString("src_$name", status).putInt("src_bad_$name", days).putString("src_day_$name", today)
+        }
+        e.putString("src_names", names.joinToString(",")).putLong("src_at", System.currentTimeMillis()).apply()
+    }
+
+    fun sources(): List<Source> = prefs.getString("src_names", "").orEmpty().split(',').filter { it.isNotBlank() }.map {
+        Source(it, prefs.getString("src_$it", "").orEmpty(), prefs.getInt("src_bad_$it", 0))
+    }
+
+    fun sourcesAt(): Long = prefs.getLong("src_at", 0L)
+
+    /** Sources en panne / vides 2 jours d'affilée, pas encore signalées (l'alerte se réarme quand ça remarche). */
+    private fun newlyBrokenSources(): List<Result> {
+        val list = sources()
+        val alerted = prefs.getStringSet("src_alerted", emptySet()).orEmpty().toMutableSet()
+        val broken = list.filter { shouldAlertSource(it.badDays) }
+        alerted.retainAll(broken.map { it.name }.toSet())
+        val fresh = broken.filter { it.name !in alerted }
+        alerted += fresh.map { it.name }
+        prefs.edit().putStringSet("src_alerted", alerted).apply()
+        return fresh.map { Result("comet666-source:${it.name}", "Comet666 · ${it.name}", 0, sourceAlertText(it)) }
+    }
+
+    companion object {
+        const val SOURCES_TAG = "santé666:"
+
+        /** Règle pure (testée) : « panne (…) » ou « vide » = mauvais ; « ok N », « sans clé », « pas interrogé » = non. */
+        fun isBadSource(status: String): Boolean = status.startsWith("panne") || status == "vide"
+
+        /** Règle pure (testée) : on sonne au 2e jour d'affilée. */
+        fun shouldAlertSource(badDays: Int): Boolean = badDays >= 2
+
+        /** Ligne de la cloche / du Rapport (testée). */
+        fun sourceAlertText(s: Source): String = when {
+            s.status.startsWith("panne") -> "${s.name} en panne depuis ${s.badDays} jours " + s.status.removePrefix("panne").trim() + " : dis-le à Claude"
+            else -> "${s.name} ne donne plus rien depuis ${s.badDays} jours : dis-le à Claude"
+        }.replace("  ", " ")
     }
 
     private fun save(results: List<Result>) {

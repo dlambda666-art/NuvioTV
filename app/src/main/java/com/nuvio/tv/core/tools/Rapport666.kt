@@ -95,6 +95,20 @@ object Rapport666 {
                 line("  ${if (o.optInt("links") > 0) "✓" else "✗"} $name : ${o.optInt("links")} lien(s) · ${o.optString("detail")}")
             }
         }
+        // 01/12 : les sources de Comet666, une par une (panne ou vide 2 jours d'affilée → la cloche)
+        runCatching {
+            val srcPrefs = context.getSharedPreferences("666tv_plugin_health", Context.MODE_PRIVATE)
+            val names = srcPrefs.getString("src_names", "").orEmpty().split(',').filter { it.isNotBlank() }
+            if (names.isNotEmpty()) {
+                val at = srcPrefs.getLong("src_at", 0L)
+                line("Sources de Comet666" + (if (at > 0) " (${day.format(Date(at))})" else "") + " :")
+                names.forEach { n ->
+                    val st = srcPrefs.getString("src_$n", "").orEmpty()
+                    val bad = srcPrefs.getInt("src_bad_$n", 0)
+                    line("  ${if (PluginHealth666.isBadSource(st)) "✗" else "✓"} $n : $st" + if (bad >= 2) " · depuis $bad jours" else "")
+                }
+            }
+        }
         line()
 
         // 26/11 (David : pas de cri pour Raw / NXT) : pourquoi le cri « VF dispo » est venu, ou pas

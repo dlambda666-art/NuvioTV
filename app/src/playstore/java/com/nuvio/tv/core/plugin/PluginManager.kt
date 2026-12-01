@@ -71,6 +71,8 @@ class PluginManager {
         episode: Int?
     ): List<LocalScraperResult> = emptyList()
 
+    @Volatile var health666: Boolean = false
+
     suspend fun testScraper(scraperId: String): Result<Pair<List<LocalScraperResult>, TestDiagnostics>> =
         Result.failure(UnsupportedOperationException("Plugins are not available in this build."))
 }
