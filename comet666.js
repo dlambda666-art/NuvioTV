@@ -328,7 +328,29 @@ function sequelMismatch(release, titles) {
 }
 
 // Une release trouvée par recherche texte doit porter le titre (et la bonne année pour un film)
+// 01/12 (Survivor Series jamais crié) : un PLE de la WWE s'appelle « WWE Survivor Series: WarGames 2026 »
+// sur TMDB, mais « WWE.Survivor.Series.2026.FRENCH… » ou « Survivor Series War Games 2026 » sur les trackers.
+// Règle pure (testée) : le nom de l'événement (avant « : », sans WWE / NXT ni l'année) + la BONNE année.
+function pleCore(title) {
+    var t = normTitle(String(title || '').split(':')[0]).replace(/\b(wwe|nxt|ple)\b/g, ' ').replace(/\b(19|20)\d\d\b/g, ' ');
+    return t.replace(/\s+/g, ' ').trim();
+}
+function isPleTitles(titles) {
+    return titles.some(function (t) { return /(^|[^a-z])(wwe|nxt)([^a-z]|$)/i.test(String(t || '')); });
+}
+function pleMatches(release, titles, year) {
+    if (!year || !isPleTitles(titles)) return false;
+    var r = ' ' + normTitle(release).replace(/\bwar games\b/g, 'wargames') + ' ';
+    var years = (String(release).match(/(?:^|[^0-9])(19[5-9]\d|20[0-4]\d)(?![0-9])/g) || []).map(function (y) { return Number(y.replace(/[^0-9]/g, '')); });
+    if (years.indexOf(year) < 0 || years.some(function (y) { return y !== year; })) return false;
+    return titles.some(function (t) {
+        var core = pleCore(t);
+        var words = core.split(' ').filter(function (w) { return w.length >= 2; });
+        return words.length >= 1 && core.length >= 4 && r.indexOf(' ' + core + ' ') >= 0;
+    });
+}
 function releaseMatches(release, titles, year, isTv) {
+    if (!isTv && pleMatches(release, titles, year)) return true;
     var r = ' ' + normTitle(release) + ' ';
     var named = titles.some(function (t) { var n = normTitle(t); return n.length >= 2 && r.indexOf(' ' + n + ' ') >= 0; });
     // 666TVF (26/11) : émission datée du bon jour : « WWE.Monday.Night.Raw.2026.11.16 » porte bien « WWE » et « Raw »
@@ -470,6 +492,12 @@ function yggQueries(frankQueries, titles, year, isTv, season, episode, airDate) 
             if (year) add(t + ' ' + year);
         });
         titles.map(stripAccents).filter(function (t, i, a) { return t && a.indexOf(t) === i; }).slice(0, 2).forEach(function (t) { add(t); });
+        // 01/12 : PLE de la WWE — « WWE Survivor Series 2026 » et « Survivor Series 2026 » d'abord
+        if (year && isPleTitles(titles)) {
+            var core = pleCore(titles[0]);
+            if (core) { out.unshift('WWE ' + core + ' ' + year); out.splice(1, 0, core + ' ' + year); }
+            out = out.filter(function (q, i, a) { return a.indexOf(q) === i; });
+        }
     }
     if (isTv) {
         wide.forEach(variants);
@@ -903,6 +931,10 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     AIR_DATE = null;
     T0 = Date.now();
     var ids = await resolveIds(tmdbId, mediaType);
+    // 01/12 : un PLE tout neuf n'a souvent pas encore d'id IMDb sur TMDB : YggReborn cherche alors par
+    // le titre TMDB (les autres sources ont besoin de l'id IMDb).
+    var tmdbOnly = !(ids && ids.imdbId) && /^\d+$/.test(String(tmdbId || '').replace(/^tmdb:/i, ''));
+    if (tmdbOnly) ids = { imdbId: 'tmdb' + String(tmdbId).replace(/^tmdb:/i, '') };
     if (!ids || !ids.imdbId) {
         console.log('Comet666 : id IMDb introuvable pour ' + tmdbId);
         return [{ name: 'Comet666 enquête', title: '🔎 Comet666 : id IMDb introuvable pour ' + tmdbId + ' (TMDB / Frank)', url: 'https://diagnostic.invalid/comet', provider: 'Comet666', type: 'direct' }];
@@ -930,6 +962,7 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
         ['DMM', function () { return fromZilean(ids.imdbId, isTv, season, episode); }],
         ['TorrentsDB', function () { return fromTorrentsDb(ids.imdbId, isTv, season, episode); }]
     ];
+    if (tmdbOnly) sources = sources.map(function (x) { return x[0] === 'YggReborn' ? x : [x[0], function () { return []; }]; });
     // 26/11 : la date que Frank connaît (fiche / calendrier) d'abord ; TMDB seulement à défaut
     // (NXT : TMDB compte les PLE, son S20E47 n'est pas celui de Frank → « autre épisode » partout)
     AIR_FROM = isTv && frankAirDate(season, episode) ? 'Frank' : 'TMDB';
@@ -1078,4 +1111,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody };

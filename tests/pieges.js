@@ -619,6 +619,19 @@ const cases = [
         if (w(null) !== 'pas de réponse du serveur') { fails++; console.log('✗ réponse vide'); }
         console.log('✓ Diagnostic : la vraie cause au lieu de HTTP 0');
     }
+    // 01/12 : Survivor Series jamais crié : le nom TMDB (« …: WarGames 2026 ») n'est pas celui des trackers
+    {
+        const T = ['WWE Survivor Series: WarGames 2026'];
+        const ok = ['WWE.Survivor.Series.2026.FRENCH.1080p.WEB.H264-HEEL', 'Survivor Series War Games 2026 MULTi 1080p',
+            'WWE Survivor Series WarGames 2026 FRENCH 2160p'];
+        const ko = ['WWE.Survivor.Series.2025.FRENCH.1080p.WEB', 'WWE.Royal.Rumble.2026.FRENCH.1080p', 'WWE.Survivor.Series.FRENCH.1080p'];
+        ok.forEach(r => { if (!comet._releaseMatches(r, T, 2026, false)) { fails++; console.log('✗ PLE non reconnu : ' + r); } });
+        ko.forEach(r => { if (comet._releaseMatches(r, T, 2026, false)) { fails++; console.log('✗ PLE à tort : ' + r); } });
+        if (comet._pleMatches('Survivor.2026.FRENCH.1080p', ['Survivor'], 2026)) { fails++; console.log('✗ film « Survivor » pris pour un PLE'); }
+        const q = comet._yggQueries(['WWE Survivor Series: WarGames 2026 2026'], T, 2026, false);
+        if (q[0] !== 'WWE survivor series 2026' || q[1] !== 'survivor series 2026') { fails++; console.log('✗ recherches PLE : ' + q.slice(0, 3).join(' | ')); }
+        console.log('✓ PLE de la WWE : nom de l\'événement + bonne année');
+    }
     console.log(fails ? `\n${fails} cas piège(s) cassé(s)` : '\nTous les cas pièges passent');
     process.exit(fails ? 1 : 0);
 })();
