@@ -190,8 +190,8 @@ button{margin-top:12px;padding:12px 18px;font-size:16px;background:#781010;color
 ${message?.let { "<p><b>${esc(it)}</b></p>" } ?: ""}
 <p>Clé Claude sur cette Shield : ${if (has) "<span class=ok>oui</span>" else "<span class=ko>non</span>"}</p>
 <p>Dépensé ce mois-ci : ${String.format(java.util.Locale.FRANCE, "%.3f", spent)} $ (plafond 3 $)</p>
-<form method="post" action="$PATH"><p>Colle ta clé API Claude (elle commence par sk-ant-). Elle reste sur la Shield, elle n'est jamais affichée.</p>
-<input name="cle" type="password" autocomplete="off" placeholder="sk-ant-…"><button type="submit">Enregistrer sur les deux Shield</button></form>
+<form method="post" action="$PATH"><p>Colle ta clé API Claude (elle commence par sk-ant-). Elle reste sur la Shield, elle n'est jamais réaffichée ensuite.</p>
+<input name="cle" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><button type="submit">Enregistrer sur les deux Shield</button></form>
 </body></html>"""
     }
 
