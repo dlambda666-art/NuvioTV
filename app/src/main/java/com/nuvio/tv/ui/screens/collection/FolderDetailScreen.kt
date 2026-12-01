@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -1045,6 +1047,20 @@ private fun Cimetiere666(
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        // 01/12 (David) : le nuage de visages de l'écran de veille, aussi ici : fixe, à peine visible, sous la lune
+        // (fond pas en miroir ici : lune à 1137 × 163 dans l'image de 1920 × 1072)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val fw = maxWidth * 0.554f
+            val fh = fw * (577f / 760f)
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.nuage_vampire_666),
+                contentDescription = null,
+                alpha = 0.3f,
+                modifier = Modifier
+                    .offset(x = maxWidth * (1137f / 1920f) - fw / 2, y = maxHeight * (330f / 1072f) - fh / 2)
+                    .size(width = fw, height = fh)
+            )
+        }
         if (tombs == null || tombs.folders.isEmpty()) {
             LoadingIndicator(modifier = Modifier.align(Alignment.Center))
         } else {

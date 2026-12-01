@@ -227,13 +227,17 @@ object Horreur666 {
         p.edit().putStringSet("jour_j", set.toList().takeLast(30).toSet()).apply()
     }
 
-    /** Règle pure (testée) : l'annonce contient-elle un film du jour J ? (id de la forme « film:tt… ») */
-    fun chestburster(seriesIds: List<String>, releaseDayIds: Set<String>): Boolean =
-        seriesIds.any { it.startsWith("film:") && it.removePrefix("film:") in releaseDayIds }
+    /**
+     * Règle pure (testée) — 01/12 (David : « le chestburster n'apparaît pas à chaque cri ») : avant, seulement
+     * pour un film en VF le jour même de sa sortie. Maintenant à CHAQUE cri (épisode, film, PLE, série, essai) ;
+     * jamais pour une alerte (panne), un match (sport) ou un retard de VF.
+     */
+    fun chestburster(seriesIds: List<String>): Boolean =
+        seriesIds.any { id -> NOT_A_CRY.none { id.startsWith(it) } }
+    private val NOT_A_CRY = listOf("alerte:", "sport:", "retard:")
 
-    fun chestbursterFor(context: Context, seriesIds: List<String>): Boolean = runCatching {
-        chestburster(seriesIds, context.getSharedPreferences("666tv_horreur", Context.MODE_PRIVATE).getStringSet("jour_j", emptySet()).orEmpty())
-    }.getOrDefault(false)
+    @Suppress("UNUSED_PARAMETER")
+    fun chestbursterFor(context: Context, seriesIds: List<String>): Boolean = chestburster(seriesIds)
 
     /** Règle pure (testée) : taille du chestburster à l'instant t : il jaillit (rebond), reste, puis s'efface après 4 s. */
     fun burstScale(tMs: Long): Float = when {

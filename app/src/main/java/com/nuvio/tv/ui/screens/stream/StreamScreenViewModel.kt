@@ -420,8 +420,8 @@ class StreamScreenViewModel @Inject constructor(
                     maxAgeMs = playerSettings.streamReuseLastLinkCacheHours * 60L * 60L * 1000L
                 )
                 // 01/12 (David) : un REMUX gardé par une ancienne version n'est jamais relancé tout seul
-                val cachedRemux666 = cached != null && Regex("(?i)(?<![a-z0-9])remux(?![a-z0-9])")
-                    .containsMatchIn(listOfNotNull(cached.streamName, cached.filename).joinToString(" "))
+                val cachedRemux666 = cached != null && com.nuvio.tv.core.player.StreamAutoPlaySelector
+                    .isRemuxText(listOfNotNull(cached.streamName, cached.filename).joinToString(" "))
                 if (cached != null && !cachedRemux666) {
                     autoPlayHandledForSession = true
                     resolvedAutoPlayTarget = true

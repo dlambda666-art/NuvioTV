@@ -483,6 +483,12 @@ class StreamAutoPlaySelectorTest {
         assertTrue(StreamAutoPlaySelector.isRemux(remux))
         assertTrue(!StreamAutoPlaySelector.isRemux(bluray))
         assertTrue(!StreamAutoPlaySelector.isRemux(stream("x", name = "Remuxed.Show.S01E01.1080p")))
+        // 01/12 (2) : collé (BDRemux) et disques complets
+        assertTrue(StreamAutoPlaySelector.isRemuxText("Film.2023.MULTi.1080p.BDRemux.AVC-GRP"))
+        assertTrue(StreamAutoPlaySelector.isRemuxText("Film.2023.COMPLETE.UHD.BLURAY-GRP"))
+        assertTrue(StreamAutoPlaySelector.isRemuxText("Film.2023.BDMV.MULTi"))
+        assertTrue(!StreamAutoPlaySelector.isRemuxText("Film.2023.MULTi.1080p.BluRay.x264-GRP"))
+        assertTrue(!StreamAutoPlaySelector.isRemuxText("Film.2023.MULTi.2160p.UHD.BluRay.x265-GRP"))
         val ordered = StreamAutoPlaySelector.orderAddonStreams(listOf(addonStreams("Les 4 cavaliers", remux, dv, bluray, web)), emptyList())
         assertEquals(listOf(bluray, web, remux, dv), ordered.single().streams)
         val auto = StreamAutoPlaySelector.selectAutoPlayStream(

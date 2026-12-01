@@ -67,7 +67,12 @@ object StreamAutoPlaySelector {
         else -> 0
     }
 
-    private val REMUX = Regex("""(?i)(?<![a-z0-9])remux(?![a-z0-9])""")
+    // 01/12 (2) : aussi « BDRemux » / « BDREMUX » (collé) et les disques complets (BDMV, COMPLETE.BLURAY) :
+    // même débit énorme, même buffering
+    private val REMUX = Regex("""(?i)(?<![a-z0-9])(?:bd|uhd|hd)?[ ._-]?remux(?![a-z0-9])|(?<![a-z0-9])(bdmv|bd[ ._-]?(?:25|50|66|100)|complete[ ._-]?(?:uhd[ ._-]?)?blu[ ._-]?ray|full[ ._-]?bd)(?![a-z0-9])""")
+
+    /** 01/12 (2) — règle pure (testée) : un nom (ou un lien gardé) qui annonce un REMUX / un disque complet. */
+    fun isRemuxText(text: String?): Boolean = !text.isNullOrBlank() && REMUX.containsMatchIn(text)
 
     // 01/12 (David : « que du Blu-ray, 4K ou 1080p peu importe ; en haut un REMUX s'est lancé et ça buffait »)
     private val BLURAY = Regex("""(?i)(?<![a-z0-9])(blu[ ._-]?ray|bdrip|brrip|bd[ ._-]?(?:rip|1080p|2160p)|bdlight|hdlight|uhd[ ._-]?bluray)(?![a-z0-9])""")
@@ -352,7 +357,7 @@ object StreamAutoPlaySelector {
             // repris d'office : on prend un lien prêt du même groupe, sinon la sélection normale.
             val bingeGroupMatch = candidateStreams
                 .filter { stream -> stream.behaviorHints?.bingeGroup == targetBingeGroup && isPlayable(stream) }
-                .sortedBy { cacheRank(it) }
+                .sortedWith(compareBy<Stream> { cacheRank(it) }.thenBy { blurayRank(it) })
                 .firstOrNull { cacheRank(it) < 2 }
             if (bingeGroupMatch != null) return bingeGroupMatch
             // When bingeGroupOnly is set (MANUAL mode with only binge-group
