@@ -40,6 +40,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -239,9 +241,20 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             netLocal = com.nuvio.tv.core.tools.Net666.entries(context)
         }
     }
+    // 01/12 : le livre (chapitres, journal de bord page par page, couverture qui s'ouvre)
+    val chapters = remember { Necro666.chapters(com.nuvio.tv.core.tools.Record666.enabledHere()) }
+    var chapter by remember { mutableStateOf(chapters.first().id) }
+    var journalPage by remember { mutableStateOf(0) }
+    val tocFocus = remember { List(chapters.size) { FocusRequester() } }
+    var opened by remember { mutableStateOf(false) }
+    val coverAngle by androidx.compose.animation.core.animateFloatAsState(
+        if (opened) -180f else 0f, androidx.compose.animation.core.tween(1100, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "cover666"
+    )
     LaunchedEffect(Unit) {
         viewModel.runChecks()
-        runCatching { first.requestFocus() }
+        kotlinx.coroutines.delay(450)
+        opened = true
+        runCatching { tocFocus[0].requestFocus() }
     }
 
     val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -263,18 +276,51 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             alpha = 0.18f,
             modifier = Modifier.fillMaxSize()
         )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                // 23/11 : le Livre des morts (Evil Dead), idée de David
-                Column {
-                    Text("LIVRE DES MORTS", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, color = Blood)
-                    Text("Outils 666 · Naturom Demonto", color = Color(0xFF8F8A85))
+        // 01/12 (David) : le Necronomicon est un vrai livre. La couverture s'ouvre ; à gauche le sommaire
+        // (chaque chapitre se choisit à la télécommande), à droite la page, qui tourne quand on change de chapitre.
+        // Tout ce qui est écrit se sélectionne : haut / bas parcourt tout (test de MacReady compris).
+        Row(Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 22.dp)) {
+            // ---- page de gauche : le sommaire ----
+            Column(
+                Modifier.weight(0.3f).fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(PageEdge, PageDark, PageDark)), RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
+                    .padding(horizontal = 18.dp, vertical = 18.dp)
+            ) {
+                Text("NECRONOMICON", style = androidx.compose.ui.text.TextStyle(fontFamily = com.nuvio.tv.ui.theme.Creepster666Family, fontSize = 30.sp, color = Blood))
+                Text("Naturom Demonto · sommaire", color = Color(0xFF8F8A85), style = MaterialTheme.typography.bodySmall)
+                LazyColumn(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    chapters.forEachIndexed { i, c ->
+                        item(key = "toc_" + c.id) {
+                            TocRow666(
+                                title = c.title, roman = Necro666.roman(i + 1), selected = c.id == chapter,
+                                modifier = Modifier.focusRequester(tocFocus[i]),
+                                onFocused = { if (chapter != c.id) { chapter = c.id; journalPage = 0 } }
+                            )
+                        }
+                    }
                 }
             }
+            // ---- la reliure ----
+            Box(Modifier.width(16.dp).fillMaxHeight().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(PageDark, Color.Black, Color(0xFF2A1D14), Color.Black, PageDark))))
+            // ---- page de droite : le chapitre (elle tourne) ----
+            val flip = remember { androidx.compose.animation.core.Animatable(0f) }
+            LaunchedEffect(chapter) { flip.snapTo(80f); flip.animateTo(0f, androidx.compose.animation.core.tween(380)) }
+            Box(
+                Modifier.weight(0.7f).fillMaxSize()
+                    .graphicsLayer {
+                        rotationY = flip.value
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                        cameraDistance = 14f * density
+                    }
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(PageDark, PageDark, PageEdge)), RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp))
+            ) {
+        androidx.compose.runtime.key(chapter) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
 
+            if (chapter == "rapport") {
             // ---------- 22/11 : Rapport pour Claude ----------
             item { Section("Rapport pour Claude", "Un souci ? Scanne le QR code avec ton téléphone et colle le rapport dans la conversation") }
             item {
@@ -285,6 +331,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 )
             }
 
+            }
+            if (chapter == "etat") {
             // ---------- État 666 ----------
             item { Section("État 666", "Tout ce dont FrankenStream a besoin pour trouver tes flux") }
             item {
@@ -296,7 +344,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 )
             }
             checks.forEach { row ->
-                item {
+                item { ReadRow666 { Column {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -309,23 +357,25 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                         Text(row.name, modifier = Modifier.padding(start = 12.dp).width(380.dp), color = Color.White)
                         Text(row.detail, color = Color(0xFFC8C3BE))
                     }
-                }
+                } }}
             }
             // 23/11 : le test sanguin de The Thing (les cavaliers dans leurs boîtes de Petri)
-            item {
+            item { ReadRow666 { Column {
                 val dishes = checks.filter { it.name.startsWith("Plugin · ") }
                 val testing = checks.any { it.name.startsWith("Plugins · test Matrix") && it.ok == null }
                 BloodTest666Row(dishes = dishes, running = testing)
-            }
-            item {
+            } }}
+            item { ReadRow666 { Column {
                 Text(
                     "Chaque plugin est testé ici même, avec tes configs (elles ne quittent pas la Shield). Vérification automatique chaque jour : la cloche sonne si l'un d'eux ne renvoie plus rien.",
                     modifier = Modifier.padding(horizontal = 18.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF8F8A85)
                 )
-            }
+            } }}
 
+            }
+            if (chapter == "demarrage") {
             // ---------- 16/11 : Démarrage et réseau ----------
             item { Section("Démarrage et réseau", "Toujours revenir sur FrankenStream, et le journal des coupures des deux Shield") }
             item {
@@ -355,7 +405,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     }
                 )
             }
-            item {
+            item { ReadRow666 { Column {
                 Text(
                     "JOURNAL DES COUPURES",
                     modifier = Modifier.padding(start = 18.dp, top = 8.dp),
@@ -370,22 +420,22 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFC8C3BE)
                 )
-            }
+            } }}
             run {
                 val here = com.nuvio.tv.core.tools.Net666.whereAmI()
                 val there = if (here == "Haut") "Bas" else "Haut"
                 val rows = netLocal.map { here to it } + netRemote.orEmpty().map { there to it }
                 val now = System.currentTimeMillis()
                 val shown = rows.sortedByDescending { it.second.start }.take(14)
-                if (shown.isEmpty()) item {
+                if (shown.isEmpty()) item { ReadRow666 { Column {
                     Text(
                         "Aucune coupure notée pour l'instant",
                         modifier = Modifier.padding(horizontal = 18.dp),
                         color = Color(0xFFC8C3BE)
                     )
-                }
+                } }}
                 shown.forEach { (where, e) ->
-                    item {
+                    item { ReadRow666 { Column {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "●",
@@ -399,10 +449,12 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                             Text(where, modifier = Modifier.padding(start = 12.dp).width(56.dp), color = Color(0xFFC08BFF), fontWeight = FontWeight.Bold)
                             Text(com.nuvio.tv.core.tools.Net666.line(e, now), color = Color.White)
                         }
-                    }
+                    } }}
                 }
             }
 
+            }
+            if (chapter == "accueil") {
             // ---------- Accueil 666 ----------
             item { Section("Accueil 666", "Les portes de l'horreur : un sous-genre par tuile, en VF · sauvegarde avant, annulable") }
             item {
@@ -550,6 +602,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 if (open) Column { frankFree.forEach { Text(it, modifier = Modifier.padding(horizontal = 18.dp), color = Color(0xFFC8C3BE)) } }
             }
 
+            }
+            if (chapter == "enregistrements") {
             // ---------- Enregistrements (Shield du bas) ----------
             if (com.nuvio.tv.core.tools.Record666.enabledHere()) {
                 item { Section("Enregistrements", "Shield du bas · pour regarder sans internet") }
@@ -567,12 +621,14 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
 
+            }
+            if (chapter == "bilan") {
             // ---------- Bilan des sources de Comet666 (07/11) ----------
             item { Section("Bilan Comet666 (7 jours)", "D'où viennent tes liens VF : proposés · lancés. Une source à 0 lancé depuis longtemps ne sert à rien") }
             if (sourceStats.isEmpty()) {
-                item {
+                item { ReadRow666 { Column {
                     Text("Pas encore de chiffres : ça se remplit au fil des recherches", modifier = Modifier.padding(horizontal = 18.dp), color = Color(0xFFC8C3BE))
-                }
+                } }}
             }
             sourceStats.forEach { l ->
                 item {
@@ -584,8 +640,13 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
 
+            }
+            if (chapter == "journal") {
             // ---------- Dernières annonces ----------
-            item { Section("Dernières annonces", "Tout ce qui a fait sonner la cloche, le plus récent en haut (30 dernières, effacées toutes seules après 7 jours)") }
+            // 01/12 (David) : le journal de bord du livre, page par page
+            val jPages = Necro666.pageCount(annonces.size)
+            val jPage = journalPage.coerceIn(0, jPages - 1)
+            item { Section("Journal de bord · page ${jPage + 1}/$jPages", "Tout ce qui a fait sonner la cloche, le plus récent en haut (effacé tout seul après 7 jours)") }
             if (annonces.isNotEmpty()) {
                 item {
                     ActionRow("Effacer les annonces", "Vide la liste maintenant (" + annonces.size + if (annonces.size > 1) " annonces)" else " annonce)", onClick = {
@@ -596,16 +657,26 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
             if (annonces.isEmpty()) {
-                item {
+                item { ReadRow666 { Column {
                     Text("Aucune annonce pour l'instant", modifier = Modifier.padding(horizontal = 18.dp), color = Color(0xFFC8C3BE))
-                }
+                } }}
             }
             // 666TVF (03/11) : chaque annonce se sélectionne à la télécommande ; celle choisie
             // s'ouvre en entier (tous les films trouvés par le guetteur, d'où elle a été vue).
-            annonces.forEach { a ->
+            Necro666.page(annonces, jPage).forEach { a ->
                 item { AnnonceRow(a) }
             }
+            if (jPages > 1) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (jPage > 0) ActionRow("◀ Page précédente", null, modifier = Modifier.weight(1f), onClick = { journalPage = jPage - 1 })
+                        if (jPage < jPages - 1) ActionRow("Page suivante ▶", null, modifier = Modifier.weight(1f), onClick = { journalPage = jPage + 1 })
+                    }
+                }
+            }
 
+            }
+            if (chapter == "partout") {
             // ---------- Annonces partout ----------
             item { Section("Annonces partout", "Pour que la bannière apparaisse aussi dans Orange, YouTube…") }
             item {
@@ -640,6 +711,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 )
             }
 
+            }
+            if (chapter == "memoire") {
             // ---------- Mémoire 666 (11/11) ----------
             item {
                 Section("Mémoire 666", "Ce que les Shield apprennent (groupes VF, fichiers menteurs, titres VF vérifiés) : partagé entre les deux toutes les 6 h, copié chaque nuit sur la clé d'en bas. Jamais de clé ni de config")
@@ -686,6 +759,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
 
+            }
+            if (chapter == "sauvegarde") {
             // ---------- Sauvegarde ----------
             item {
                 val date = if (lastBackup == 0L) "jamais" else
@@ -724,6 +799,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 })
             }
 
+            }
+            if (chapter == "menu") {
             // ---------- Ordre du menu ----------
             item { Section("Ordre du menu", "Appui long sur OK sur un onglet, flèches haut/bas pour le déplacer, OK pour le poser") }
             menuOrder.forEachIndexed { index, route ->
@@ -779,6 +856,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
 
+            }
+            if (chapter == "cavaliers") {
             // ---------- Ordre des cavaliers ----------
             item { Section("Ordre des cavaliers", "Ordre de la liste des flux, de « Lecture VF » et du lien suivant. Appui long sur OK, flèches haut/bas, OK pour poser") }
             pluginOrder.forEachIndexed { index, name ->
@@ -832,6 +911,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
             }
 
+            }
+            if (chapter == "affichage") {
             // ---------- Affichage ----------
             item { Section("Affichage", null) }
             item {
@@ -889,6 +970,24 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     }
                 )
             }
+            }
+        }
+        }
+            }
+        }
+        // ---- la couverture, qui s'ouvre comme un livre ----
+        if (coverAngle > -175f) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.necronomicon_666),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    rotationY = coverAngle
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                    cameraDistance = 16f * density
+                    alpha = if (coverAngle < -90f) 0f else 1f
+                }
+            )
         }
         if (showRapport) Rapport666Overlay(onClose = { showRapport = false })
     }
@@ -1010,4 +1109,80 @@ private fun ActionRow(title: String, subtitle: String?, modifier: Modifier = Mod
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6E0DA))
         }
     }
+}
+
+// ---------- 01/12 (David) : le Necronomicon, un vrai livre ----------
+private val PageDark = Color(0xFF15100C)
+private val PageEdge = Color(0xFF2B2018)
+
+/** Règles pures (testées) du livre : chapitres, chiffres romains, pages du journal de bord. */
+internal object Necro666 {
+    data class Chapter(val id: String, val title: String)
+
+    const val PER_PAGE = 8
+
+    fun chapters(recordHere: Boolean): List<Chapter> = listOfNotNull(
+        Chapter("journal", "Journal de bord"),
+        Chapter("etat", "État 666 · test de MacReady"),
+        Chapter("rapport", "Rapport pour Claude"),
+        Chapter("demarrage", "Démarrage et réseau"),
+        Chapter("accueil", "Accueil 666"),
+        if (recordHere) Chapter("enregistrements", "Enregistrements") else null,
+        Chapter("bilan", "Bilan Comet666"),
+        Chapter("partout", "Annonces partout"),
+        Chapter("memoire", "Mémoire 666"),
+        Chapter("sauvegarde", "Sauvegarde"),
+        Chapter("menu", "Ordre du menu"),
+        Chapter("cavaliers", "Ordre des cavaliers"),
+        Chapter("affichage", "Affichage")
+    )
+
+    fun pageCount(entries: Int): Int = ((entries + PER_PAGE - 1) / PER_PAGE).coerceAtLeast(1)
+
+    fun <T> page(list: List<T>, page: Int): List<T> = list.drop(page * PER_PAGE).take(PER_PAGE)
+
+    fun roman(n: Int): String {
+        val v = intArrayOf(10, 9, 5, 4, 1); val r = arrayOf("X", "IX", "V", "IV", "I")
+        var x = n; val sb = StringBuilder()
+        for (i in v.indices) while (x >= v[i]) { sb.append(r[i]); x -= v[i] }
+        return sb.toString()
+    }
+}
+
+@Composable
+private fun TocRow666(title: String, roman: String, selected: Boolean, modifier: Modifier = Modifier, onFocused: () -> Unit) {
+    Surface(
+        onClick = onFocused,
+        modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocused() },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(6.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) Color(0x44781010) else Color.Transparent,
+            focusedContainerColor = Blood,
+            contentColor = if (selected) Color.White else com.nuvio.tv.ui.components.Font666.Green,
+            focusedContentColor = Color.White
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f)
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(roman, modifier = Modifier.width(38.dp), color = Color(0xFF9C8B78), style = MaterialTheme.typography.bodySmall)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+/** 01/12 : une ligne qu'on ne fait que lire, mais qu'on peut atteindre à la télécommande (la page défile jusqu'à elle). */
+@Composable
+private fun ReadRow666(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(
+        onClick = {},
+        modifier = modifier.fillMaxWidth(),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color(0x557B3FA0),
+            contentColor = Color.White,
+            focusedContentColor = Color.White
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f)
+    ) { content() }
 }
