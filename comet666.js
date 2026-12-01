@@ -93,18 +93,26 @@ function sourceHealth(health, hasKey) {
     return out;
 }
 // 01/12 : chaque source compte ses appels réseau et ses échecs (test du jour : source en panne ou vide ?)
-var NET = null;
+// (01/12 : les sources partent maintenant ensemble : on compte par site interrogé, pas par « source en cours »)
+var NET_HOSTS = {};
+function hostOf(url) {
+    var m = String(url || '').match(/^https?:\/\/([^\/?#:]+)/i);
+    return m ? m[1].toLowerCase().replace(/^www\./, '') : '';
+}
 async function netFetch(url, opts) {
-    if (NET) NET.calls++;
+    var h = hostOf(url);
+    var n = NET_HOSTS[h] = NET_HOSTS[h] || { calls: 0, fails: 0, last: '' };
+    n.calls++;
     try {
         var res = await fetch(url, opts || {});
-        if (NET && (!res || !res.ok)) { NET.fails++; NET.last = res ? 'HTTP ' + res.status : 'pas de réponse'; }
+        if (!res || !res.ok) { n.fails++; n.last = res ? 'HTTP ' + res.status : 'pas de réponse'; }
         return res;
     } catch (e) {
-        if (NET) { NET.fails++; NET.last = 'pas de réponse'; }
+        n.fails++; n.last = 'pas de réponse';
         throw e;
     }
 }
+var SOURCE_HOST = { Trackers: 'c411.org', YggReborn: 'yggreborn.org', TorBox: 'api.torbox.app', AllDebrid: 'api.alldebrid.com' };
 async function getJson(url) {
     try {
         var res = await netFetch(url, { headers: { 'Accept': 'application/json' } });
@@ -593,9 +601,18 @@ async function tmdbJson(path) {
     if (typeof TMDB_API_KEY === 'undefined' || !TMDB_API_KEY) return null;
     return getJson('https://api.themoviedb.org/3' + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + encodeURIComponent(TMDB_API_KEY));
 }
+// 01/12 : les sources partent ensemble : une seule recherche TMDB partagée (la promesse est gardée)
 async function frankMeta(imdbId, isTv, season, episode) {
     var key = imdbId + '|' + isTv;
     if (FRANK_META && FRANK_META.key === key) return FRANK_META.data;
+    if (FRANK_META_P && FRANK_META_P.key === key) return FRANK_META_P.p;
+    var p = frankMetaInner(imdbId, isTv, season, episode);
+    FRANK_META_P = { key: key, p: p };
+    return p;
+}
+var FRANK_META_P = null;
+async function frankMetaInner(imdbId, isTv, season, episode) {
+    var key = imdbId + '|' + isTv;
     var data = null;
     try {
         var tmdbId = TMDB_NUM && /^\d+$/.test(TMDB_NUM) ? TMDB_NUM : null;
@@ -960,6 +977,7 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     YGG_STATS = null;
     LAST_WHY = null;
     FRANK_META = null;
+    FRANK_META_P = null;
     AIR_DATE = null;
     T0 = Date.now();
     var ids = await resolveIds(tmdbId, mediaType);
@@ -1002,18 +1020,25 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     AIR_DATE = isTv ? (frankAirDate(season, episode) || await episodeAirDate(tmdbId, season, episode)) : null;
     var lists = [];
     TIMING = { skipped: [], slow: [] };
-    var health = [];
-    for (var si = 0; si < sources.length; si++) {
-        if (late()) { TIMING.skipped.push(sources[si][0]); lists.push([]); health.push({ name: sources[si][0], calls: 0, fails: 0, items: 0, skipped: true }); continue; }
-        var t1 = Date.now(), got = [];
-        NET = { calls: 0, fails: 0, last: '' };
-        try { got = (await sources[si][1]()) || []; } catch (e) { got = []; NET.fails++; NET.last = NET.last || 'plantage'; }
-        health.push({ name: sources[si][0], calls: NET.calls, fails: NET.fails, last: NET.last, items: got.length });
-        NET = null;
-        var dt = Date.now() - t1;
-        if (dt > SLOW_MS) TIMING.slow.push(sources[si][0] + ' ' + Math.round(dt / 1000) + ' s');
-        lists.push(got);
-    }
+    // 01/12 (David : recherche plus rapide) : toutes les sources partent EN MÊME TEMPS (666TVF ≥ 2.0.39 : fetch
+    // qui ne bloque plus). Avant : l'une après l'autre, une source lente faisait attendre toutes les suivantes.
+    // Sur un 666TVF plus ancien, ça marche aussi (elles passent simplement l'une après l'autre).
+    NET_HOSTS = {};
+    var crashed = {};
+    lists = await Promise.all(sources.map(function (src) {
+        return (async function () {
+            var t1 = Date.now(), got = [];
+            try { got = (await src[1]()) || []; } catch (e) { got = []; crashed[src[0]] = true; }
+            var dt = Date.now() - t1;
+            if (dt > SLOW_MS) TIMING.slow.push(src[0] + ' ' + Math.round(dt / 1000) + ' s');
+            return got;
+        })();
+    }));
+    var health = sources.map(function (src, i) {
+        var n = NET_HOSTS[SOURCE_HOST[src[0]] || ''] || { calls: 0, fails: 0, last: '' };
+        return { name: src[0], calls: n.calls + (crashed[src[0]] ? 1 : 0), fails: n.fails + (crashed[src[0]] ? 1 : 0),
+            last: crashed[src[0]] ? 'plantage' : n.last, items: lists[i].length };
+    });
     var airDate = AIR_DATE;
     var seen = {};
     var seenNames = {};
