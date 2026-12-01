@@ -550,9 +550,9 @@ class VfWatcher666 @Inject constructor(
         fun isPleTitle(title: String): Boolean =
             !NOT_PLE.containsMatchIn(title) && (PLE_STRONG.containsMatchIn(title) || PLE_WWE.containsMatchIn(title))
 
-        /** Règle pure (testée) : le PLE est sorti entre aujourd'hui et il y a 4 jours (la VF arrive dans ce délai). */
+        /** Règle pure (testée) : le PLE est sorti entre aujourd'hui et il y a 6 jours (01/12 : 4 avant ; la VF arrive parfois tard). */
         fun inPleWindow(released: LocalDate?, today: LocalDate): Boolean =
-            released != null && !released.isAfter(today) && !released.isBefore(today.minusDays(4))
+            released != null && !released.isAfter(today) && !released.isBefore(today.minusDays(6))
 
         /** Ligne de « Dernières annonces » (testée). */
         fun summary(run: Run): String =

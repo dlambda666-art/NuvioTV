@@ -57,8 +57,8 @@ class VfWatcherCri666Test {
     @Test fun `PLE verifie seulement les 4 jours apres sa sortie`() {
         val today = LocalDate.of(2026, 11, 30)
         assertTrue(VfWatcher666.inPleWindow(today, today))
-        assertTrue(VfWatcher666.inPleWindow(today.minusDays(4), today))
-        assertFalse(VfWatcher666.inPleWindow(today.minusDays(5), today))
+        assertTrue(VfWatcher666.inPleWindow(today.minusDays(6), today))
+        assertFalse(VfWatcher666.inPleWindow(today.minusDays(7), today))
         assertFalse(VfWatcher666.inPleWindow(today.plusDays(1), today))
         assertFalse(VfWatcher666.inPleWindow(null, today))
     }
