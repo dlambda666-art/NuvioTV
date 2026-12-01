@@ -244,7 +244,22 @@ object NuvioExoPlayerPerformanceHelper {
     /**
      * Calculates the safe ExoPlayer native target buffer size limit in MB based on RAM tier thresholds.
      */
-    fun getSafeNativeMemoryLimitMb(context: Context): Int {
+    fun getSafeNativeMemoryLimitMb(context: Context): Int =
+        heapSafeMb666(ramTierLimitMb666(context), Runtime.getRuntime().maxMemory() / (1024L * 1024L))
+
+    /**
+     * 01/12 (David : réserve du lecteur selon la Shield, tube 2 Go / Pro 3 Go) : la réserve suit déjà la
+     * mémoire de l'appareil (≈ 250 Mo sur la tube, 500 Mo sur la Pro), mais elle vit dans la mémoire de
+     * Frank lui-même (tas Java), plus petite que celle de la Shield. Règle pure (testée) : jamais plus de
+     * 60 % de la mémoire de Frank, pour qu'une longue pause en 4K ne puisse pas faire planter le lecteur.
+     */
+    fun heapSafeMb666(tierLimitMb: Int, maxHeapMb: Long): Int {
+        if (maxHeapMb <= 0L) return tierLimitMb
+        val cap = (maxHeapMb * 0.6).toInt() / 25 * 25
+        return tierLimitMb.coerceAtMost(cap.coerceAtLeast(100))
+    }
+
+    fun ramTierLimitMb666(context: Context): Int {
         val totalMem = getDevicePhysicalRamBytes(context)
         val gb = 1024L * 1024L * 1024L
         return when {

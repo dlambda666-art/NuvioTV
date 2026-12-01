@@ -64,6 +64,12 @@ object Rapport666 {
         line("Toujours revenir : " + if (runCatching { com.nuvio.tv.core.wake.Return666.enabled(context) }.getOrDefault(false)) "activé" else "COUPÉ")
         line("Ouvrir sur l'Abattoir : " + if (runCatching { com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(context) }.getOrDefault(false)) "activé" else "coupé")
         line("4 connexions en WiFi (appris) : " + if (runCatching { WifiParallel666.learned(context) }.getOrDefault(false)) "oui" else "non")
+        // 01/12 : la réserve du lecteur de CETTE Shield (tube 2 Go / Pro 3 Go)
+        runCatching {
+            val h = com.nuvio.tv.ui.screens.player.NuvioExoPlayerPerformanceHelper
+            line("Réserve du lecteur : ${h.getSafeNativeMemoryLimitMb(context)} Mo (Shield ${h.getFriendlyRamLabel(context)}, " +
+                "mémoire de Frank ${Runtime.getRuntime().maxMemory() / (1024L * 1024L)} Mo)")
+        }
         line("Annonces par-dessus les autres applis : " + if (runCatching { Announce666.canOverlay(context) }.getOrDefault(false)) "autorisées" else "PAS autorisées")
         line()
 
