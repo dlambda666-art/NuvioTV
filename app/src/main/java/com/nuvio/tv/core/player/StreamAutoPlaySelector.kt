@@ -313,11 +313,8 @@ object StreamAutoPlaySelector {
         // la liste préchargée avait encore le pack S03 retenu comme « menteur » pendant le S03E07).
         val liars = com.nuvio.tv.core.tools.NoFrench666.cachedHashes()
         // 18/11 (piège Raw) : jamais de repli sur un autre épisode, même s'il n'y a que ça
-        val rightEpisode = playableForEpisode(streams, season, episode)
-        if (rightEpisode.isEmpty()) return null
         // 01/12 (David) : jamais un REMUX tout seul, même s'il n'y a que ça (la liste s'affiche à la place)
-        @Suppress("NAME_SHADOWING")
-        val rightEpisode = rightEpisode.filter { !neverAuto666(it) }
+        val rightEpisode = playableForEpisode(streams, season, episode).filter { !neverAuto666(it) }
         if (rightEpisode.isEmpty()) return null
         val epStreams = rightEpisode.filter { !autoPlayBlocked(it, season, episode) &&
             (liars.isEmpty() || it.getEffectiveInfoHash()?.trim()?.lowercase() !in liars) }
