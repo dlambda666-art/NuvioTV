@@ -325,6 +325,17 @@ internal object Drawers666 {
     val ROWS = listOf(0.2242f to 0.5004f, 0.5336f to 0.8072f)
     const val PER_WALL = 8
 
+    /** 01/12 — règle pure (testée) : le temps qui reste, écrit sous la ligne verte (« encore 47 min »). */
+    fun remainingLabel(positionMs: Long, durationMs: Long): String? {
+        if (durationMs <= 0L || positionMs <= 0L) return null
+        val min = ((durationMs - positionMs).coerceAtLeast(0L) + 30_000L) / 60_000L
+        return when {
+            min < 1L -> "presque fini"
+            min < 60L -> "encore $min min"
+            else -> "encore ${min / 60} h" + if (min % 60 != 0L) " %02d".format(min % 60) else ""
+        }
+    }
+
     /** Règle pure (testée) : nombre de murs pour n en-cours. */
     fun walls(n: Int): Int = if (n <= 0) 1 else (n + PER_WALL - 1) / PER_WALL
 
@@ -333,12 +344,13 @@ internal object Drawers666 {
         if (season != null && episode != null && season > 0) "S%02dE%02d".format(season, episode) else ""
 }
 
-private data class Drawer666(val backdrop: String?, val logo: String?, val poster: String?, val code: String, val progress: Float)
+private data class Drawer666(val backdrop: String?, val logo: String?, val poster: String?, val code: String, val progress: Float, val left: String? = null)
 
 private fun ContinueWatchingItem.drawer666(): Drawer666 = when (this) {
     is ContinueWatchingItem.InProgress -> Drawer666(
         progress.backdrop, progress.logo, progress.poster,
-        Drawers666.code(progress.season, progress.episode), progress.progressPercentage
+        Drawers666.code(progress.season, progress.episode), progress.progressPercentage,
+        Drawers666.remainingLabel(progress.position, progress.duration)
     )
     is ContinueWatchingItem.NextUp -> Drawer666(info.backdrop, info.logo, info.poster, Drawers666.code(info.season, info.episode), 0f)
 }
@@ -465,7 +477,7 @@ private fun DrawerDoor666(
         if (useLogo) {
             coil3.compose.AsyncImage(
                 model = drawer.logo, contentDescription = null, contentScale = ContentScale.Fit,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 20.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = if (drawer.left != null) 34.dp else 20.dp)
                     .fillMaxWidth().height(46.dp)
             )
         }
@@ -500,11 +512,24 @@ private fun DrawerDoor666(
             }
         }
         // progression
+        // 01/12 (David) : le temps qui reste, sous la ligne verte (la ligne remonte un peu pour lui faire de la place)
+        val barBottom = if (drawer.left != null) 22.dp else 7.dp
         if (drawer.progress > 0f) {
-            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = 7.dp).fillMaxWidth().height(5.dp).background(Color.Black.copy(alpha = 0.8f)))
+            Box(Modifier.align(Alignment.BottomStart).padding(start = 8.dp, end = 8.dp, bottom = barBottom).fillMaxWidth().height(5.dp).background(Color.Black.copy(alpha = 0.8f)))
             Box(
-                Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 7.dp)
+                Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = barBottom)
                     .fillMaxWidth(drawer.progress.coerceIn(0.02f, 1f) * 0.94f).height(5.dp).background(green)
+            )
+        }
+        drawer.left?.let { left ->
+            Text(
+                left,
+                style = TextStyle(
+                    fontFamily = Creepster666Family, fontSize = 14.sp, color = green,
+                    shadow = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(1.5f, 1.5f), 4f)
+                ),
+                maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, bottom = 3.dp)
             )
         }
     }
