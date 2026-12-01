@@ -325,9 +325,13 @@ object StreamAutoPlaySelector {
         // a persisted binge group should auto-play without showing the picker.
         val targetBingeGroup = preferredBingeGroup?.trim().orEmpty()
         if (preferBingeGroupInSelection && targetBingeGroup.isNotEmpty()) {
-            val bingeGroupMatch = candidateStreams.firstOrNull { stream ->
-                stream.behaviorHints?.bingeGroup == targetBingeGroup && isPlayable(stream)
-            }
+            // 01/12 (David : reprise depuis la morgue = titre qui pulse sans fin) : on reprenait le 1er lien du
+            // même groupe sans regarder s'il est prêt chez le débrideur. Un lien « à télécharger » n'est jamais
+            // repris d'office : on prend un lien prêt du même groupe, sinon la sélection normale.
+            val bingeGroupMatch = candidateStreams
+                .filter { stream -> stream.behaviorHints?.bingeGroup == targetBingeGroup && isPlayable(stream) }
+                .sortedBy { cacheRank(it) }
+                .firstOrNull { cacheRank(it) < 2 }
             if (bingeGroupMatch != null) return bingeGroupMatch
             // When bingeGroupOnly is set (MANUAL mode with only binge-group
             // preference enabled), don't fall back to a non-matching stream —
@@ -347,6 +351,9 @@ object StreamAutoPlaySelector {
                 .filter { isPlayable(it) }
                 .sortedWith(
                     compareBy<Stream> { if (isUncertainFrench(it)) 1 else 0 }
+                        // 01/12 : un lien « à télécharger » chez le débrideur ne démarre pas tout de suite
+                        // (titre qui pulse) : seulement s'il n'y a rien d'autre
+                        .thenBy { if (cacheRank(it) == 2) 1 else 0 }
                         .thenBy { episodeRank(it, season, episode) }
                         // 26/11 (David) : un REMUX seulement s'il n'y a rien d'autre (buffering)
                         .thenBy { if (isRemux(it)) 1 else 0 }

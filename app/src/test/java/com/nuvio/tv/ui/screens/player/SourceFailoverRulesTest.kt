@@ -4,6 +4,7 @@ import com.nuvio.tv.domain.model.Stream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class SourceFailoverRulesTest {
@@ -168,5 +169,12 @@ class SourceFailoverRulesTest {
         assertEquals(118 * min, SourceFailoverRules.mapResume666(118 * min, 120 * min, -9_223_372_036_854_775_807L))
         // jamais au-delà de la fin du nouveau fichier
         assertTrue(SourceFailoverRules.mapResume666(119 * min, 100 * min, 130 * min) < 130 * min)
+    }
+
+    @Test fun `01-12 lien bloque au demarrage - pas d'image, ou image mais jamais avance`() {
+        assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = false, buffering = true, startPosMs = 0, nowPosMs = 0))
+        assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_600_200))
+        assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 3_600_000, nowPosMs = 3_600_000))
+        assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_612_000))
     }
 }

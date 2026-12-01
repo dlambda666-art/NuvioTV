@@ -89,6 +89,13 @@ internal object SourceFailoverRules {
         return (positionMs * ratio).toLong().coerceIn(0L, (newDurationMs - 1_000L).coerceAtLeast(0L))
     }
 
+    /**
+     * 01/12 — règle pure (testée) : au bout du délai de démarrage, le lien est-il resté bloqué ? Pas
+     * d'image du tout, ou une image mais toujours en chargement sans avoir avancé d'une seconde.
+     */
+    fun stuckAtStart666(firstFrame: Boolean, buffering: Boolean, startPosMs: Long, nowPosMs: Long): Boolean =
+        !firstFrame || (buffering && nowPosMs - startPosMs < 1_000L)
+
     /** 16/11 : erreur due au réseau de la maison (câble, box) plutôt qu'au lien. */
     fun isNetworkError(error: String): Boolean =
         Regex(
@@ -186,7 +193,8 @@ private fun TrackInfo.knownOtherLanguage666(): Boolean {
 
 /** 666TV : le lien n'a montré aucune image au bout de 35 s (chargement sans fin). */
 internal const val STARTUP_TIMEOUT_666 = "Le lien ne démarre pas"
-private const val STARTUP_TIMEOUT_MS_666 = 25_000L
+// 01/12 (David : reprise depuis la morgue, titre qui pulse sans fin) : 15 s au lieu de 25
+private const val STARTUP_TIMEOUT_MS_666 = 15_000L
 
 /** À appeler une fois à la création du lecteur. */
 internal fun PlayerRuntimeController.observeSourceFailover() {
@@ -203,9 +211,15 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
             watchdog?.cancel()
             if (url.isNullOrBlank()) return@collect
             watchdog = scope.launch {
+                val startPos666 = _playbackTimeline.value.currentPosition
                 kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666)
                 val state = _uiState.value
-                if (state.currentStreamUrl == url && !hasRenderedFirstFrame && state.error == null && !userPausedManually) {
+                // 01/12 : aussi quand une image est sortie mais que la lecture n'a jamais avancé (reprise à une
+                // position : le titre pulse toujours, le fichier ne suit pas)
+                val neverMoved666 = SourceFailoverRules.stuckAtStart666(
+                    hasRenderedFirstFrame, state.isBuffering, startPos666, _playbackTimeline.value.currentPosition
+                )
+                if (state.currentStreamUrl == url && neverMoved666 && state.error == null && !userPausedManually) {
                     Log.w(PlayerRuntimeController.TAG, "No first frame after ${STARTUP_TIMEOUT_MS_666}ms → next link")
                     _uiState.update { it.copy(error = STARTUP_TIMEOUT_666) }
                 }

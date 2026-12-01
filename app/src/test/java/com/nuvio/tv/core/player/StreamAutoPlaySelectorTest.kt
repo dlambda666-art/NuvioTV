@@ -497,6 +497,30 @@ class StreamAutoPlaySelectorTest {
         assertEquals(web, auto)
     }
 
+    @Test
+    fun `01-12 reprise - jamais un lien a telecharger repris d'office, meme du meme groupe`() {
+        val g = "comet666|SkY"
+        val notReady = stream("Les 4 cavaliers", url = "https://a", name = "Film.2024.2160p.WEB.MULTi-SkY ⬇️", bingeGroup = g)
+        val ready = stream("Les 4 cavaliers", url = "https://b", name = "Film.2024.1080p.WEB.MULTi-SkY ⚡", bingeGroup = g)
+        val other = stream("Les 4 cavaliers", url = "https://c", name = "Film.2024.1080p.WEB.MULTi-GRP ⚡", bingeGroup = "lumio666|x")
+        fun pick(list: List<Stream>, onlyGroup: Boolean = false) = StreamAutoPlaySelector.selectAutoPlayStream(
+            streams = list, mode = StreamAutoPlayMode.FIRST_STREAM, regexPattern = "",
+            source = StreamAutoPlaySource.ALL_SOURCES, installedAddonNames = emptySet(),
+            selectedAddons = emptySet(), selectedPlugins = emptySet(),
+            preferredBingeGroup = g, preferBingeGroupInSelection = true, bingeGroupOnly = onlyGroup
+        )
+        assertEquals(ready, pick(listOf(notReady, ready, other)))
+        // seul le lien à télécharger dans le groupe → pas repris d'office ; la sélection normale prend un lien prêt
+        assertEquals(other, pick(listOf(notReady, other)))
+        assertNull(pick(listOf(notReady, other), onlyGroup = true))
+        // lecture auto normale : un lien prêt passe avant un lien à télécharger
+        assertEquals(other, StreamAutoPlaySelector.selectAutoPlayStream(
+            streams = listOf(notReady, other), mode = StreamAutoPlayMode.FIRST_STREAM, regexPattern = "",
+            source = StreamAutoPlaySource.ALL_SOURCES, installedAddonNames = emptySet(),
+            selectedAddons = emptySet(), selectedPlugins = emptySet()
+        ))
+    }
+
     private fun stream(
         addonName: String,
         url: String? = null,
