@@ -1060,6 +1060,25 @@ private fun Cimetiere666(
                     .offset(x = maxWidth * (1137f / 1920f) - fw / 2, y = maxHeight * (330f / 1072f) - fh / 2)
                     .size(width = fw, height = fh)
             )
+            // 01/12 (3) (David : la lune hyper brillante, sans pulse, dans les deux cimetières)
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val mx = size.width * (1137f / 1920f); val my = size.height * (163f / 1072f)
+                val r = size.width * (52f / 1920f)
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to androidx.compose.ui.graphics.Color(0xD2FF785A), 0.82f to androidx.compose.ui.graphics.Color(0x96F02819),
+                        1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 1.1f
+                    ),
+                    radius = r * 1.1f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus
+                )
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0.3f to androidx.compose.ui.graphics.Color(0xBEFF3C28), 0.6f to androidx.compose.ui.graphics.Color(0x46D21414),
+                        1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 3.6f
+                    ),
+                    radius = r * 3.6f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus
+                )
+            }
         }
         if (tombs == null || tombs.folders.isEmpty()) {
             LoadingIndicator(modifier = Modifier.align(Alignment.Center))

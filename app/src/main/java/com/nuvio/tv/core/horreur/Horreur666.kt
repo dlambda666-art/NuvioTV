@@ -236,6 +236,15 @@ object Horreur666 {
         seriesIds.any { id -> NOT_A_CRY.none { id.startsWith(it) } }
     private val NOT_A_CRY = listOf("alerte:", "sport:", "retard:")
 
+    /**
+     * 01/12 (David : « le chestburster n'apparaît pas à chaque cri ») : il partait quand la bannière s'affichait,
+     * pas quand le cri sonnait. Le cri attend la fin du cinéma / de Machine Head / d'un film (jusqu'à 30 s) : le
+     * chestburster avait déjà fini, caché derrière. Et une 2e annonce dans la même bannière ne le relançait pas.
+     * Maintenant : chaque cri qui sonne dans Frank fait sortir le chestburster, à ce moment-là.
+     */
+    val cryAt = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    fun cried() { cryAt.value = System.currentTimeMillis() }
+
     @Suppress("UNUSED_PARAMETER")
     fun chestbursterFor(context: Context, seriesIds: List<String>): Boolean = chestburster(seriesIds)
 

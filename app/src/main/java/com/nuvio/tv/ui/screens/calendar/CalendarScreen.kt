@@ -350,7 +350,11 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
             CalendarVfBannerBox666(episodes)
             if (burst) {
                 val bt = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(-1L) }
-                androidx.compose.runtime.LaunchedEffect(Unit) {
+                // 01/12 : à chaque cri (pas à l'affichage de la bannière, qui peut précéder le cri de 30 s)
+                val cryAt by com.nuvio.tv.core.horreur.Horreur666.cryAt.collectAsState()
+                androidx.compose.runtime.LaunchedEffect(cryAt) {
+                    bt.longValue = -1L
+                    if (cryAt == 0L || System.currentTimeMillis() - cryAt > 60_000L) return@LaunchedEffect
                     kotlinx.coroutines.delay(1_600)   // après le titre à l'envers
                     val start = System.currentTimeMillis()
                     while (bt.longValue < 5_200) { bt.longValue = System.currentTimeMillis() - start; kotlinx.coroutines.delay(16) }

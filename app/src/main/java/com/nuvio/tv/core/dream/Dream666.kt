@@ -290,9 +290,7 @@ private class Dream666View(context: Context) : View(context) {
             cloudPaint.alpha = FACE_ALPHA
             canvas.drawBitmap(bmp, null, RectF(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2), cloudPaint)
         }
-        // la tempête voile puis découvre la lune
-        moonUncovered = com.nuvio.tv.core.horreur.Horreur666.stormVeil(t)
-        // 23/11 : à chaque fois que la lune est voilée, la silhouette (dé)apparaît derrière la tombe du milieu
+        // 23/11 : toutes les ~30 s, la silhouette (dé)apparaît derrière la tombe du milieu
         val pass = com.nuvio.tv.core.horreur.Horreur666.veilPass(t)
         if (pass != lastVeilPass) { if (lastVeilPass >= 0) { cloudPasses++; figureChangedAt = now }; lastVeilPass = pass }
         drawMoonGlow(canvas, now, moonX, moonY, scale)
@@ -306,39 +304,31 @@ private class Dream666View(context: Context) : View(context) {
     // ---- 01/12 (David) : lune rouge qui scintille vraiment, et éclaire la scène quand la tempête la découvre ----
     private val moonPos = android.graphics.PointF()
     private var moonScale = 0f
-    private var moonUncovered = 1f
-    private var shimmer = 0f
     private val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = android.graphics.BlendMode.PLUS
         else xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD)
     }
+    // 01/12 (3) (David : « stop le pulse, juste la laisser hyper brillante ») : plus de battement, plus de voile.
     private fun drawMoonGlow(canvas: Canvas, now: Long, mx: Float, my: Float, scale: Float) {
-        val t = (now - start) / 1000f
-        // scintillement : deux battements lents + un frémissement rapide (comme une étoile à travers la neige)
-        shimmer = shimmer * 0.6f + 0.4f * rng.nextFloat()
-        val tw = (0.75f * com.nuvio.tv.core.horreur.Horreur666.moonTwinkle(t) + 0.25f * shimmer).coerceIn(0f, 1f)
-        val u = moonUncovered
         val r = 52f * scale
-        // le disque lui-même s'allume (lumière ajoutée sur la lune du fond)
-        moonPaint.shader = android.graphics.RadialGradient(mx, my, r * 1.08f,
-            intArrayOf(Color.argb((u * (70 + 120 * tw)).toInt().coerceIn(0, 255), 255, 90, 60), Color.argb((u * (40 + 60 * tw)).toInt().coerceIn(0, 255), 230, 30, 20), Color.TRANSPARENT),
-            floatArrayOf(0f, 0.8f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawCircle(mx, my, r * 1.08f, moonPaint)
-        // halo rouge qui respire
-        val halo = r * (2.8f + 0.9f * tw)
+        // le disque lui-même, très lumineux
+        moonPaint.shader = android.graphics.RadialGradient(mx, my, r * 1.1f,
+            intArrayOf(Color.argb(210, 255, 120, 90), Color.argb(150, 240, 40, 25), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.82f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(mx, my, r * 1.1f, moonPaint)
+        // halo rouge fixe
+        val halo = r * 3.6f
         moonPaint.shader = android.graphics.RadialGradient(mx, my, halo,
-            intArrayOf(Color.argb((u * (110 + 70 * tw)).toInt().coerceIn(0, 255), 255, 60, 40), Color.argb((u * 45).toInt(), 200, 20, 20), Color.TRANSPARENT),
+            intArrayOf(Color.argb(190, 255, 60, 40), Color.argb(70, 210, 20, 20), Color.TRANSPARENT),
             floatArrayOf(0.3f, 0.6f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(mx, my, halo, moonPaint)
         moonPaint.shader = null
     }
 
-    /** La lumière rouge de la lune sur le cimetière (plus forte quand aucun nuage ne la cache). */
+    /** La lumière rouge de la lune sur le cimetière (fixe). */
     private fun drawMoonLight(canvas: Canvas, w: Float, h: Float, now: Long) {
         if (moonScale <= 0f) return
-        val tw = com.nuvio.tv.core.horreur.Horreur666.moonTwinkle((now - start) / 1000f)
-        val a = (moonUncovered * (34 + 10 * tw)).toInt()
-        if (a <= 2) return
+        val a = 46
         moonPaint.shader = android.graphics.RadialGradient(moonPos.x, moonPos.y, w * 0.95f,
             intArrayOf(Color.argb(a, 150, 30, 25), Color.argb(a / 3, 90, 15, 15), Color.TRANSPARENT), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, moonPaint)

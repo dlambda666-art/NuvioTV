@@ -1635,6 +1635,8 @@ open class MainActivity : ComponentActivity() {
                                     ) { delay(1_000L); waited666++ }
                                     if (waited666 < 30 && bellLifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runCatching {
                                         com.nuvio.tv.core.horreur.Horreur666.playHeld(bellContext, com.nuvio.tv.R.raw.rire_vf_666, 0.8f)
+                                        // 01/12 : le chestburster sort au moment du cri (à chaque cri)
+                                        com.nuvio.tv.core.horreur.Horreur666.cried()
                                     }
                                 }
                             }
