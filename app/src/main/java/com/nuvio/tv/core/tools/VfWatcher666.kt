@@ -259,7 +259,10 @@ class VfWatcher666 @Inject constructor(
         val today = LocalDate.now()
         val window = pleCalendar().filter { inPleWindow(it.released, today) }
         val known = prefs.getStringSet("vf_known", emptySet()).orEmpty()
-        val todo = window.filter { it.imdbId !in known }
+        // 01/12 : un PLE est connu sous son id IMDb ou, tant que TMDB n'en a pas, sous « tmdb:… »
+        val todo = window.filter { it.imdbId !in known && "tmdb:${it.tmdbId}" !in known }
+        // 01/12 (Survivor Series jamais crié, sans aucune trace) : une ligne par jour et par PLE dans le
+        // Necronomicon, même quand il n'y a encore rien, pour qu'on sache que le guetteur l'a cherché
         if (todo.isNotEmpty()) {
             val order = PluginOrder666.order.map { it.lowercase() }
             val cavaliers = runCatching { pluginManager.enabledScrapers.first() }.getOrDefault(emptyList())
@@ -275,10 +278,15 @@ class VfWatcher666 @Inject constructor(
                     }.orEmpty()
                     res.any { r -> isCryRelease(listOfNotNull(r.name, r.title).joinToString(" ")) }
                 }
+                val day = LocalDate.now().toString()
+                if (!cry && prefs.getString("ple_log_${p.tmdbId}", null) != day) {
+                    prefs.edit().putString("ple_log_${p.tmdbId}", day).apply()
+                    Announce666.log(context, "🤼 Guetteur : ${p.title} cherché, pas encore de VF 1080p (on recommence toutes les 2 h)", "guetteur des PLE")
+                }
                 if (cry) {
                     LocalCatalogs666.recordVf(p.imdbId, "movie", p.title, p.poster)
                     addFresh(Found(p.imdbId, p.title, p.poster, ple = true))
-                    remember(p.imdbId)
+                    remember(p.imdbId); remember("tmdb:${p.tmdbId}")
                     Announce666.log(context, "🤼 Guetteur : ${p.title} trouvé en VF", "guetteur des PLE")
                 }
             }
@@ -286,11 +294,11 @@ class VfWatcher666 @Inject constructor(
         prefs.edit().putLong("ple_at", System.currentTimeMillis()).apply()
     }
 
-    data class Ple(val imdbId: String, val title: String, val released: LocalDate?, val poster: String?)
+    data class Ple(val imdbId: String, val title: String, val released: LocalDate?, val poster: String?, val tmdbId: Int = 0)
 
     /** Les PLE de l'année (TMDB), gardés 24 h. */
     private suspend fun pleCalendar(): List<Ple> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val cachedAt = prefs.getLong("ple_cal_at", 0L)
+        val cachedAt = prefs.getLong("ple_cal2_at", 0L)
         if (System.currentTimeMillis() - cachedAt < 24L * 3600 * 1000) readPleCache()?.let { return@withContext it }
         val key = BuildConfig.TMDB_API_KEY
         if (key.isBlank()) return@withContext readPleCache().orEmpty()
@@ -308,20 +316,22 @@ class VfWatcher666 @Inject constructor(
                 "https://api.themoviedb.org/3/movie/${r.tmdbId}/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
                 ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(r.tmdbId.toString(), it).apply() }
-            imdb?.let { Ple(it, r.title, r.released, r.poster) }
+            // 01/12 : un PLE tout neuf n'a souvent pas encore d'id IMDb sur TMDB (il était oublié) :
+            // on le cherche alors par son id TMDB (Comet666 ≥ 1.1.44 cherche par le titre)
+            Ple(imdb ?: "tmdb:${r.tmdbId}", r.title, r.released, r.poster, r.tmdbId)
         }
         if (list.isNotEmpty()) {
             val arr = JSONArray()
-            list.forEach { arr.put(JSONObject().put("id", it.imdbId).put("t", it.title).put("d", it.released?.toString() ?: "").put("p", it.poster ?: "")) }
-            prefs.edit().putString("ple_cal", arr.toString()).putLong("ple_cal_at", System.currentTimeMillis()).apply()
+            list.forEach { arr.put(JSONObject().put("id", it.imdbId).put("t", it.title).put("d", it.released?.toString() ?: "").put("p", it.poster ?: "").put("tm", it.tmdbId)) }
+            prefs.edit().putString("ple_cal2", arr.toString()).putLong("ple_cal2_at", System.currentTimeMillis()).apply()
         }
         list.ifEmpty { readPleCache().orEmpty() }
     }
 
     private fun readPleCache(): List<Ple>? = runCatching {
-        val arr = JSONArray(prefs.getString("ple_cal", null) ?: return null)
+        val arr = JSONArray(prefs.getString("ple_cal2", null) ?: return null)
         (0 until arr.length()).map { i ->
-            arr.getJSONObject(i).let { Ple(it.getString("id"), it.optString("t"), runCatching { LocalDate.parse(it.optString("d")) }.getOrNull(), it.optString("p").ifBlank { null }) }
+            arr.getJSONObject(i).let { Ple(it.getString("id"), it.optString("t"), runCatching { LocalDate.parse(it.optString("d")) }.getOrNull(), it.optString("p").ifBlank { null }, it.optInt("tm", 0)) }
         }
     }.getOrNull()
 
