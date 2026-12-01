@@ -1412,8 +1412,13 @@ open class MainActivity : ComponentActivity() {
                                             vfWatcherRunning666 = false
                                         }
                                     }
+                                    // 01/12 : cavaliers mis en pause 24 h par le Docteur Frank → remis en marche
+                                    runCatching { pluginHealth666.resumeDocteurPauses() }
                                     if (loops666++ > 0 && !inPlayerNow666) {
-                                        found = found + runCatching { pluginHealth666.dailyCheckNewlyBroken() }.getOrDefault(emptyList()).map { r ->
+                                        val broken666 = runCatching { pluginHealth666.dailyCheckNewlyBroken() }.getOrDefault(emptyList())
+                                        // 01/12 : le Docteur Frank examine la panne (en arrière-plan, la cloche n'attend pas)
+                                        if (broken666.isNotEmpty()) lifecycleScope.launch { runCatching { pluginHealth666.docteur(broken666) } }
+                                        found = found + broken666.map { r ->
                                             com.nuvio.tv.core.calendar.CalendarEpisode(
                                                 seriesId = "alerte:" + r.id,
                                                 seriesName = r.name,

@@ -129,6 +129,57 @@ class PluginHealth666 @Inject constructor(
         return fresh + newlyBrokenSources()
     }
 
+    // ---------- 01/12 : le Docteur Frank (diagnostic par Claude + une action sûre) ----------
+
+    /**
+     * Après une cloche de panne : diagnostic au Necronomicon, puis au plus une action de la liste sûre
+     * (retester dans 10 min, ou pause 24 h d'un cavalier installé). Sans clé : ne fait rien.
+     */
+    suspend fun docteur(broken: List<Result>) {
+        if (broken.isEmpty() || !Docteur666.hasKey(context)) return
+        val panne = broken.joinToString("\n") { "- ${it.name} (${it.id}) : ${it.detail}" }
+        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Docteur666.diagnose(context, panne) }
+        when (r) {
+            is Docteur666.Result.Skipped ->
+                Announce666.log(context, "🩺 Docteur Frank n'a pas pu examiner la panne : ${r.why}", "Docteur Frank")
+            is Docteur666.Result.Ok -> {
+                val a = r.answer
+                Announce666.log(context, "🩺 Docteur Frank : ${a.diagnostic}", "Docteur Frank")
+                when (a.action) {
+                    "retester" -> {
+                        Announce666.log(context, "🩺 Docteur Frank : je reteste les cavaliers dans 10 minutes", "Docteur Frank")
+                        kotlinx.coroutines.delay(10 * 60_000L)
+                        val still = runCatching { checkAll() }.getOrDefault(emptyList()).filter { res -> broken.any { it.id == res.id } && res.links == 0 }
+                        Announce666.log(context, if (still.isEmpty()) "🩺 Docteur Frank : c'est reparti tout seul ✅" else
+                            "🩺 Docteur Frank : toujours en panne après le nouveau test (${still.joinToString { it.name }})", "Docteur Frank")
+                    }
+                    "pause" -> {
+                        val installed = runCatching { pluginManager.scrapers.first() }.getOrDefault(emptyList())
+                        val target = installed.firstOrNull { it.id == a.target || it.id.endsWith(a.target ?: "\u0000") || it.name.equals(a.target, true) }
+                        if (target != null && target.enabled) {
+                            pluginManager.toggleScraper(target.id, false)
+                            Docteur666.notePause(context, target.id)
+                            Announce666.log(context, "🩺 Docteur Frank : ${target.name} mis en pause 24 h (il revient tout seul)", "Docteur Frank")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Remet en marche les cavaliers dont la pause de 24 h est finie. */
+    suspend fun resumeDocteurPauses() {
+        val due = Docteur666.duePauses(context)
+        if (due.isEmpty()) return
+        val installed = runCatching { pluginManager.scrapers.first() }.getOrDefault(emptyList())
+        due.forEach { id ->
+            installed.firstOrNull { it.id == id }?.let { sc ->
+                pluginManager.toggleScraper(sc.id, true)
+                Announce666.log(context, "🩺 Docteur Frank : ${sc.name} remis en marche après sa pause", "Docteur Frank")
+            }
+        }
+    }
+
     // ---------- 01/12 : les sources de Comet666, une par une ----------
 
     /** État du dernier test de chaque source de Comet666 + jours de panne d'affilée. */

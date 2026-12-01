@@ -337,6 +337,23 @@ object Lien666 {
 
     private class Server(private val app: Context) : NanoHTTPD(PORT) {
         override fun serve(session: IHTTPSession): Response = runCatching {
+            // 01/12 : la clé du Docteur Frank se colle depuis le téléphone (seul POST accepté)
+            if (session.method == Method.POST && session.uri == Docteur666.PATH) {
+                val files = HashMap<String, String>()
+                runCatching { session.parseBody(files) }
+                val key = session.parameters["cle"]?.firstOrNull().orEmpty().trim()
+                val relayed = session.parameters["relais"]?.firstOrNull() == "1"
+                val msg = when {
+                    !Docteur666.looksLikeKey(key) -> "Ce n'est pas une clé Claude (elle commence par sk-ant-)."
+                    else -> {
+                        Docteur666.setKey(app, key)
+                        val other = if (!relayed) peer?.let { p -> Docteur666.forwardToPeer(p.base, key) } else null
+                        "Clé enregistrée sur cette Shield" + when (other) { true -> " et sur l'autre."; false -> ". L'autre Shield n'a pas répondu : ouvre sa page /docteur."; null -> "." }
+                    }
+                }
+                return@runCatching newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", Docteur666.page(app, msg))
+                    .apply { addHeader("Cache-Control", "no-store") }
+            }
             if (session.method != Method.GET) return@runCatching notFound()
             val uri = session.uri
             when {
@@ -353,6 +370,8 @@ object Lien666 {
                         addHeader("Pragma", "no-cache")
                         addHeader("Expires", "0")
                     }
+                uri == Docteur666.PATH -> newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", Docteur666.page(app))
+                    .apply { addHeader("Cache-Control", "no-store") }
                 uri == "/memoire" -> newFixedLengthResponse(Response.Status.OK, "application/json", Memoire666.export(app).toString())
                 uri == "/recs" -> {
                     // l'adresse d'origine (lien debrid) et ses en-têtes ne quittent jamais la Shield

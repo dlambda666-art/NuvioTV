@@ -11,6 +11,7 @@ class Necro666Test {
         val c = Necro666.chapters(recordHere = false)
         assertEquals("journal", c[0].id)
         assertEquals("etat", c[1].id)
+        assertTrue(c.any { it.id == "docteur" })
         assertFalse(c.any { it.id == "enregistrements" })
         assertTrue(Necro666.chapters(recordHere = true).any { it.id == "enregistrements" })
         assertEquals(c.size, c.map { it.id }.toSet().size)

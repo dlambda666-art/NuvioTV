@@ -245,6 +245,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     val chapters = remember { Necro666.chapters(com.nuvio.tv.core.tools.Record666.enabledHere()) }
     var chapter by remember { mutableStateOf(chapters.first().id) }
     var journalPage by remember { mutableStateOf(0) }
+    var docteurBusy by remember { mutableStateOf(false) }
+    var docteurLast by remember { mutableStateOf<String?>(null) }
     val tocFocus = remember { List(chapters.size) { FocusRequester() } }
     var opened by remember { mutableStateOf(false) }
     val coverAngle by androidx.compose.animation.core.animateFloatAsState(
@@ -331,6 +333,39 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 )
             }
 
+            }
+            if (chapter == "docteur") {
+            // ---------- 01/12 : le Docteur Frank ----------
+            item { Section("Docteur Frank", "Quand la cloche sonne pour une panne, Claude examine le Rapport et écrit son diagnostic dans le journal de bord. Il peut retester ou mettre un cavalier en pause 24 h, rien d'autre.") }
+            item { ReadRow666 { Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                val has = com.nuvio.tv.core.tools.Docteur666.hasKey(context)
+                Text(if (has) "✓ Clé Claude présente sur cette Shield" else "✗ Pas encore de clé Claude sur cette Shield", color = if (has) com.nuvio.tv.ui.components.Font666.Green else Blood)
+                Text("Dépensé ce mois-ci : " + String.format(java.util.Locale.FRANCE, "%.3f", com.nuvio.tv.core.tools.Docteur666.spentMicros(context) / 1_000_000.0) + " $ (plafond 3 $)", color = Color(0xFFBDB5AA))
+                val ip = com.nuvio.tv.core.tools.Lien666.ownIp(context)
+                Text("Pour coller la clé, depuis ton téléphone : " + (ip?.let { "http://$it:8666/docteur" } ?: "adresse introuvable (pas de réseau ?)"), color = Color(0xFFBDB5AA))
+            } } }
+            item {
+                ActionRow(
+                    if (docteurBusy) "🩺 Le Docteur examine Frank…" else "🩺 Faire examiner Frank maintenant",
+                    docteurLast ?: "Claude lit le Rapport et dit si quelque chose cloche (diagnostic seulement, aucune action)",
+                    onClick = {
+                        if (!docteurBusy) {
+                            docteurBusy = true
+                            scope.launch {
+                                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.nuvio.tv.core.tools.Docteur666.diagnose(context, "Examen demandé par David (pas de panne précise) : regarde le Rapport et dis si quelque chose cloche.")
+                                }
+                                docteurLast = when (r) {
+                                    is com.nuvio.tv.core.tools.Docteur666.Result.Ok -> r.answer.diagnostic
+                                    is com.nuvio.tv.core.tools.Docteur666.Result.Skipped -> "Pas possible : " + r.why
+                                }
+                                com.nuvio.tv.core.tools.Announce666.log(context, "🩺 Docteur Frank (examen demandé) : " + docteurLast, "Docteur Frank")
+                                docteurBusy = false
+                            }
+                        }
+                    }
+                )
+            }
             }
             if (chapter == "etat") {
             // ---------- État 666 ----------
@@ -1125,6 +1160,7 @@ internal object Necro666 {
         Chapter("journal", "Journal de bord"),
         Chapter("etat", "État 666 · test de MacReady"),
         Chapter("rapport", "Rapport pour Claude"),
+        Chapter("docteur", "Docteur Frank"),
         Chapter("demarrage", "Démarrage et réseau"),
         Chapter("accueil", "Accueil 666"),
         if (recordHere) Chapter("enregistrements", "Enregistrements") else null,
