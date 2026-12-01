@@ -419,7 +419,10 @@ class StreamScreenViewModel @Inject constructor(
                     contentKey = streamCacheKey,
                     maxAgeMs = playerSettings.streamReuseLastLinkCacheHours * 60L * 60L * 1000L
                 )
-                if (cached != null) {
+                // 01/12 (David) : un REMUX gardé par une ancienne version n'est jamais relancé tout seul
+                val cachedRemux666 = cached != null && Regex("(?i)(?<![a-z0-9])remux(?![a-z0-9])")
+                    .containsMatchIn(listOfNotNull(cached.streamName, cached.filename).joinToString(" "))
+                if (cached != null && !cachedRemux666) {
                     autoPlayHandledForSession = true
                     resolvedAutoPlayTarget = true
                     val isCachedTorrent = cached.infoHash != null && cached.url.isNullOrBlank()

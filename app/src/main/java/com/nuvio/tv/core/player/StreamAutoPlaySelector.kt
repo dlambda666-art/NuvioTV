@@ -69,6 +69,27 @@ object StreamAutoPlaySelector {
 
     private val REMUX = Regex("""(?i)(?<![a-z0-9])remux(?![a-z0-9])""")
 
+    // 01/12 (David : « que du Blu-ray, 4K ou 1080p peu importe ; en haut un REMUX s'est lancé et ça buffait »)
+    private val BLURAY = Regex("""(?i)(?<![a-z0-9])(blu[ ._-]?ray|bdrip|brrip|bd[ ._-]?(?:rip|1080p|2160p)|bdlight|hdlight|uhd[ ._-]?bluray)(?![a-z0-9])""")
+    private val WEB = Regex("""(?i)(?<![a-z0-9])(web[ ._-]?(?:dl|rip)?|webrip|hdtv|vod|nf|amzn|dsnp|atvp|hmax)(?![a-z0-9])""")
+
+    /**
+     * 01/12 — règle pure (testée) : 0 = Blu-ray encodé (4K ou 1080p), 1 = WEB / TV (seule source pour les
+     * séries, la WWE et les films tout neufs), 2 = inconnu. Un REMUX n'est jamais rangé ici : il n'est
+     * jamais lancé tout seul (voir neverAuto666).
+     */
+    fun blurayRank(stream: Stream): Int {
+        val t = listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename).joinToString(" ")
+        return when {
+            BLURAY.containsMatchIn(t) -> 0
+            WEB.containsMatchIn(t) -> 1
+            else -> 2
+        }
+    }
+
+    /** 01/12 — règle pure (testée) : jamais lancé tout seul (lecture auto, lien suivant, reprise) : les REMUX. */
+    fun neverAuto666(stream: Stream): Boolean = isRemux(stream)
+
     /** 26/11 : un REMUX (copie intégrale du Blu-ray, débit énorme). */
     fun isRemux(stream: Stream): Boolean =
         REMUX.containsMatchIn(listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename).joinToString(" "))
@@ -294,6 +315,10 @@ object StreamAutoPlaySelector {
         // 18/11 (piège Raw) : jamais de repli sur un autre épisode, même s'il n'y a que ça
         val rightEpisode = playableForEpisode(streams, season, episode)
         if (rightEpisode.isEmpty()) return null
+        // 01/12 (David) : jamais un REMUX tout seul, même s'il n'y a que ça (la liste s'affiche à la place)
+        @Suppress("NAME_SHADOWING")
+        val rightEpisode = rightEpisode.filter { !neverAuto666(it) }
+        if (rightEpisode.isEmpty()) return null
         val epStreams = rightEpisode.filter { !autoPlayBlocked(it, season, episode) &&
             (liars.isEmpty() || it.getEffectiveInfoHash()?.trim()?.lowercase() !in liars) }
         @Suppress("NAME_SHADOWING")
@@ -355,6 +380,8 @@ object StreamAutoPlaySelector {
                         // (titre qui pulse) : seulement s'il n'y a rien d'autre
                         .thenBy { if (cacheRank(it) == 2) 1 else 0 }
                         .thenBy { episodeRank(it, season, episode) }
+                        // 01/12 (David) : un Blu-ray (4K ou 1080p) d'abord, puis le WEB
+                        .thenBy { blurayRank(it) }
                         // 26/11 (David) : un REMUX seulement s'il n'y a rien d'autre (buffering)
                         .thenBy { if (isRemux(it)) 1 else 0 }
                         // 666TVF : équipe de release qui a déjà marché sur cette série

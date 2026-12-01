@@ -57,6 +57,8 @@ internal object SourceFailoverRules {
         streams.firstOrNull { stream ->
             val key = failoverKey(stream) ?: return@firstOrNull false
             key !in tried && isPlayable(stream) && sourceKey(stream) !in tried &&
+                // 01/12 (David) : jamais un REMUX comme lien suivant (buffering)
+                !com.nuvio.tv.core.player.StreamAutoPlaySelector.neverAuto666(stream) &&
                 // 666TVF : jamais un autre épisode (vieux Raw) ni du Dolby Vision sans HDR (violet)
                 !com.nuvio.tv.core.player.StreamAutoPlaySelector.autoPlayBlocked(stream, season, episode)
         }

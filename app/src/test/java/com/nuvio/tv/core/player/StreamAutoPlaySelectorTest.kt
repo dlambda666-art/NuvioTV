@@ -521,6 +521,24 @@ class StreamAutoPlaySelectorTest {
         ))
     }
 
+    @Test
+    fun `01-12 que du Blu-ray - jamais de REMUX tout seul, Blu-ray avant WEB`() {
+        val remux = stream("Les 4 cavaliers", url = "https://r", name = "Film.2023.2160p.BluRay.REMUX.MULTi ⚡")
+        val web = stream("Les 4 cavaliers", url = "https://w", name = "Film.2023.2160p.WEB-DL.MULTi ⚡")
+        val bd = stream("Les 4 cavaliers", url = "https://b", name = "Film.2023.1080p.BluRay.x264.MULTi ⚡")
+        fun pick(list: List<Stream>) = StreamAutoPlaySelector.selectAutoPlayStream(
+            streams = list, mode = StreamAutoPlayMode.FIRST_STREAM, regexPattern = "",
+            source = StreamAutoPlaySource.ALL_SOURCES, installedAddonNames = emptySet(),
+            selectedAddons = emptySet(), selectedPlugins = emptySet()
+        )
+        assertEquals(bd, pick(listOf(remux, web, bd)))
+        assertEquals(web, pick(listOf(remux, web)))
+        assertNull(pick(listOf(remux)))
+        assertEquals(0, StreamAutoPlaySelector.blurayRank(bd))
+        assertEquals(1, StreamAutoPlaySelector.blurayRank(web))
+        assertTrue(StreamAutoPlaySelector.neverAuto666(remux))
+    }
+
     private fun stream(
         addonName: String,
         url: String? = null,

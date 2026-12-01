@@ -661,6 +661,8 @@ private fun PlayerRuntimeController.persistSelectedStreamForReuse(
     headers: Map<String, String>
 ) {
     if (!streamReuseLastLinkEnabled) return
+    // 01/12 (David) : un REMUX n'est jamais gardé pour être relancé tout seul
+    if (com.nuvio.tv.core.player.StreamAutoPlaySelector.neverAuto666(stream)) return
 
     val key = streamCacheKey ?: return
     val streamName = (stream.name?.takeIf { it.isNotBlank() } ?: stream.addonName)?.takeIf { it.isNotBlank() }
@@ -684,6 +686,8 @@ private fun PlayerRuntimeController.persistSelectedStreamForReuse(
 
 private fun PlayerRuntimeController.persistTorrentStreamForReuse(stream: Stream) {
     if (!streamReuseLastLinkEnabled) return
+    // 01/12 (David) : un REMUX n'est jamais gardé pour être relancé tout seul
+    if (com.nuvio.tv.core.player.StreamAutoPlaySelector.neverAuto666(stream)) return
 
     val key = streamCacheKey ?: return
     val infoHash = stream.getEffectiveInfoHash() ?: return
