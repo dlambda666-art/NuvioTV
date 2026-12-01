@@ -3,6 +3,7 @@ package com.nuvio.tv.core.plugin
 import android.util.Log
 import com.dokar.quickjs.binding.define
 import com.dokar.quickjs.binding.function
+import com.dokar.quickjs.binding.asyncFunction
 import com.dokar.quickjs.quickJs
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
@@ -306,6 +307,30 @@ class PluginRuntime @Inject constructor() {
                                     "headers" to emptyMap<String, String>()
                                 )
                             )
+                        }
+                    }
+
+                    // 01/12 (David : recherche plus rapide) : le même appel réseau, mais qui ne bloque plus le
+                    // plugin. Avant, chaque fetch attendait sa réponse avant que le plugin puisse lancer le suivant :
+                    // Comet666 interrogeait ses sources l'une après l'autre. Maintenant elles partent ensemble.
+                    asyncFunction("__native_fetch_async") { args ->
+                        val url = args.getOrNull(0)?.toString() ?: ""
+                        val method = args.getOrNull(1)?.toString() ?: "GET"
+                        val headersJson = args.getOrNull(2)?.toString() ?: "{}"
+                        val body = args.getOrNull(3)?.toString() ?: ""
+                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                            try {
+                                performNativeFetch(url, method, headersJson, body, inFlightCalls)
+                            } catch (t: Throwable) {
+                                if (t is kotlinx.coroutines.CancellationException) throw t
+                                Log.e(TAG, "Async fetch error for $method $url: ${t.message}")
+                                gson.toJson(
+                                    mapOf(
+                                        "ok" to false, "status" to 0, "statusText" to NetCause666.describe(t),
+                                        "url" to url, "body" to "", "headers" to emptyMap<String, String>()
+                                    )
+                                )
+                            }
                         }
                     }
 
@@ -766,7 +791,10 @@ class PluginRuntime @Inject constructor() {
                     headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
                 }
 
-                var result = __native_fetch(url, method, JSON.stringify(headers), body);
+                // 01/12 : appel réseau qui ne bloque pas (plusieurs fetch en même temps avec Promise.all)
+                var result = (typeof __native_fetch_async === 'function')
+                    ? await __native_fetch_async(url, method, JSON.stringify(headers), body)
+                    : __native_fetch(url, method, JSON.stringify(headers), body);
                 var parsed = JSON.parse(result);
 
                 if (signal && signal.aborted) {
