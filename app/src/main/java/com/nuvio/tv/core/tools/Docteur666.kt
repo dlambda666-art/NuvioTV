@@ -80,6 +80,7 @@ object Docteur666 {
     /** Règle pure (testée) : par sécurité, tout ce qui ressemble à une clé ou un lien de config est masqué. */
     fun scrub(text: String): String = text
         .replace(Regex("""sk-ant-[A-Za-z0-9_\-]+"""), "•••")
+        .replace(Regex("""(github_pat_|ghp_)[A-Za-z0-9_]+"""), "•••")
         .replace(Regex("""https?://\S*(?:manifest\.json|/[A-Za-z0-9_\-]{40,})\S*"""), "[lien masqué]")
         .replace(Regex("""(?<![A-Za-z0-9])[A-Za-z0-9_\-]{32,}(?![A-Za-z0-9])"""), "•••")
 
@@ -212,37 +213,43 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
         }
     }
 
-    // ---------- 02/12 : le réparateur (étage 2) : la tâche Claude Code « Réparateur de Frank » ----------
+    // ---------- 02/12 : le réparateur (étage 2) : des tickets GitHub que la tâche « Réparateur de Frank » ----------
+    // vient lire toutes les 3 h (les tâches planifiées de claude.ai n'ont pas de déclencheur API).
+    // La clé GitHub de David n'a qu'un droit : les tickets du dépôt NuvioTV.
 
-    fun routineUrl(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("routine_url", "").orEmpty()
-    fun routineToken(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("routine_token", "").orEmpty()
-    fun hasRoutine(context: Context): Boolean = routineUrl(context).isNotBlank() && routineToken(context).isNotBlank()
+    private const val REPO_ISSUES = "https://api.github.com/repos/dlambda666-art/NuvioTV/issues"
+    const val TICKET_PREFIX = "[Frank] "
 
-    /** Règle pure (testée) : l'adresse d'une tâche Claude Code déclenchable (…/routines/trig_…/fire). */
-    fun looksLikeRoutineUrl(url: String): Boolean =
-        Regex("""^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9]+/fire$""").matches(url.trim())
+    fun githubToken(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("gh_token", "").orEmpty()
+    fun hasRoutine(context: Context): Boolean = githubToken(context).isNotBlank()
 
-    fun setRoutine(context: Context, url: String, token: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("routine_url", url.trim()).putString("routine_token", token.trim()).apply()
+    /** Règle pure (testée) : une clé GitHub plausible (fine-grained « github_pat_… » ou classique « ghp_… »). */
+    fun looksLikeGithubToken(token: String): Boolean =
+        Regex("""^(github_pat_[A-Za-z0-9_]{30,}|ghp_[A-Za-z0-9]{30,})$""").matches(token.trim())
+
+    fun setGithubToken(context: Context, token: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("gh_token", token.trim()).apply()
     }
 
-    /** Réveille la tâche « Réparateur de Frank » avec ce texte. Null si c'est parti, sinon pourquoi pas. */
+    /** Ouvre un ticket pour le réparateur. Null si c'est parti, sinon pourquoi pas. */
     fun fireRoutine(context: Context, text: String): String? {
-        if (!hasRoutine(context)) return "pas de réparateur branché"
-        val conn = (URL(routineUrl(context)).openConnection() as HttpURLConnection).apply {
+        val token = githubToken(context)
+        if (token.isBlank()) return "pas de réparateur branché"
+        val command = text.lineSequence().firstOrNull().orEmpty().trim()
+        val conn = (URL(REPO_ISSUES).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 30_000
-            setRequestProperty("Authorization", "Bearer " + routineToken(context))
-            setRequestProperty("anthropic-beta", "experimental-cc-routine-2026-04-01")
-            setRequestProperty("anthropic-version", "2023-06-01")
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             setRequestProperty("Content-Type", "application/json")
         }
         return try {
-            conn.outputStream.use { it.write(JSONObject().put("text", text).toString().toByteArray()) }
+            val body = JSONObject().put("title", TICKET_PREFIX + command.take(90)).put("body", text.take(60_000))
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
             when (val code = conn.responseCode) {
                 in 200..299 -> null
-                401 -> "jeton du réparateur refusé (à refaire sur /docteur)"
-                429 -> "trop de réveils cette heure-ci"
+                401 -> "clé GitHub refusée (à refaire sur /docteur)"
+                403, 404 -> "la clé GitHub n'a pas le droit d'ouvrir des tickets"
                 else -> "HTTP $code"
             }
         } catch (t: Throwable) {
@@ -282,21 +289,19 @@ ${message?.let { "<p><b>${esc(it)}</b></p>" } ?: ""}
 <input name="cle" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><button type="submit">Enregistrer sur les deux Shield</button></form>
 <h2 style="color:#5be36b;margin-top:32px">🔧 Réparateur (étage 2)</h2>
 <p>Réparateur branché : ${if (hasRoutine(context)) "<span class=ok>oui</span>" else "<span class=ko>non</span>"}</p>
-<form method="post" action="$PATH"><p>L'adresse de la tâche « Réparateur de Frank » (elle finit par /fire) et son jeton.</p>
-<input name="routine_url" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire">
-<input name="routine_token" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-oat01-…" style="margin-top:10px">
+<form method="post" action="$PATH"><p>Ta clé GitHub « tickets seulement » (elle commence par github_pat_). Elle reste sur la Shield.</p>
+<input name="gh_token" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
 <button type="submit">Brancher sur les deux Shield</button></form>
 </body></html>"""
     }
 
-    /** 02/12 : envoie l'adresse et le jeton du réparateur à l'autre Shield. */
-    fun forwardRoutineToPeer(base: String, url: String, token: String): Boolean = runCatching {
+    /** 02/12 : envoie la clé GitHub du réparateur à l'autre Shield. */
+    fun forwardGithubToPeer(base: String, token: String): Boolean = runCatching {
         val conn = (URL(base + PATH).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; doOutput = true; connectTimeout = 4_000; readTimeout = 6_000
             setRequestProperty("content-type", "application/x-www-form-urlencoded")
         }
-        val e = { v: String -> java.net.URLEncoder.encode(v, "UTF-8") }
-        conn.outputStream.use { it.write(("routine_url=" + e(url) + "&routine_token=" + e(token) + "&relais=1").toByteArray()) }
+        conn.outputStream.use { it.write(("gh_token=" + java.net.URLEncoder.encode(token, "UTF-8") + "&relais=1").toByteArray()) }
         val ok = conn.responseCode in 200..299
         conn.disconnect(); ok
     }.getOrDefault(false)

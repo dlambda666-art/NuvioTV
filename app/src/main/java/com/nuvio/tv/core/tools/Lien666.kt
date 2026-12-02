@@ -343,16 +343,14 @@ object Lien666 {
                 runCatching { session.parseBody(files) }
                 val key = session.parameters["cle"]?.firstOrNull().orEmpty().trim()
                 val relayed = session.parameters["relais"]?.firstOrNull() == "1"
-                val rUrl = session.parameters["routine_url"]?.firstOrNull().orEmpty().trim()
-                val rTok = session.parameters["routine_token"]?.firstOrNull().orEmpty().trim()
+                val gh = session.parameters["gh_token"]?.firstOrNull().orEmpty().trim()
                 val msg = when {
-                    // 02/12 : le réparateur (étage 2)
-                    rUrl.isNotEmpty() || rTok.isNotEmpty() -> when {
-                        !Docteur666.looksLikeRoutineUrl(rUrl) -> "Ce n'est pas l'adresse d'une tâche Claude Code (elle finit par /fire)."
-                        rTok.length < 20 -> "Le jeton du réparateur manque."
+                    // 02/12 : la clé GitHub « tickets » du réparateur (étage 2)
+                    gh.isNotEmpty() -> when {
+                        !Docteur666.looksLikeGithubToken(gh) -> "Ce n'est pas une clé GitHub (elle commence par github_pat_)."
                         else -> {
-                            Docteur666.setRoutine(app, rUrl, rTok)
-                            val other = if (!relayed) peer?.let { p -> Docteur666.forwardRoutineToPeer(p.base, rUrl, rTok) } else null
+                            Docteur666.setGithubToken(app, gh)
+                            val other = if (!relayed) peer?.let { p -> Docteur666.forwardGithubToPeer(p.base, gh) } else null
                             "Réparateur branché sur cette Shield" + when (other) { true -> " et sur l'autre."; false -> ". L'autre Shield n'a pas répondu : ouvre sa page /docteur."; null -> "." }
                         }
                     }

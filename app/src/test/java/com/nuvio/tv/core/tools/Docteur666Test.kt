@@ -49,10 +49,11 @@ class Cerveau666Test {
         assertFalse(Docteur666.mayReport(0L, 12, now))
     }
 
-    @Test fun `adresse du reparateur`() {
-        assertTrue(Docteur666.looksLikeRoutineUrl("https://api.anthropic.com/v1/claude_code/routines/trig_01ABCdef/fire"))
-        assertFalse(Docteur666.looksLikeRoutineUrl("https://evil.example/v1/claude_code/routines/trig_01/fire"))
-        assertFalse(Docteur666.looksLikeRoutineUrl("https://api.anthropic.com/v1/messages"))
+    @Test fun `cle github du reparateur, jamais envoyee`() {
+        assertTrue(Docteur666.looksLikeGithubToken("github_pat_" + "A1b2_".repeat(12)))
+        assertFalse(Docteur666.looksLikeGithubToken("sk-ant-api03-xxxxxxxxxxxxxxxxxxxxxxxx"))
+        assertFalse(Docteur666.looksLikeGithubToken("bonjour"))
+        assertFalse(Docteur666.scrub("clé github_pat_ABCDEFG_123 ok").contains("github_pat_"))
     }
 
     @Test fun `reparateur - reveils limites et etat lu`() {

@@ -60,7 +60,7 @@ object Reparation666 {
         val err = Docteur666.fireRoutine(context, text)
         Announce666.log(
             context,
-            if (err == null) "🔧 Claude est réveillé pour réparer ce bug : la cloche te demandera si tu veux la réparation"
+            if (err == null) "🔧 Demande de réparation envoyée : Claude passe la prendre d'ici 3 h, puis la cloche te demandera si tu veux la réparation"
             else "🔧 Impossible de réveiller le réparateur : $err",
             "Réparateur"
         )
@@ -102,7 +102,7 @@ object Reparation666 {
             p.edit().putStringSet("answered", set).remove("pending_id").apply()
             Announce666.log(
                 context,
-                if (yes) "🔧 Réparation acceptée : Claude la publie, la mise à jour de Frank arrive d'ici une demi-heure"
+                if (yes) "🔧 Réparation acceptée : Claude la publie à son prochain passage (d'ici 3 h), puis la mise à jour arrive comme d'habitude"
                 else "🔧 Réparation refusée : Claude la range",
                 "Réparateur"
             )

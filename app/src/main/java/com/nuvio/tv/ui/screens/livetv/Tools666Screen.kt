@@ -348,7 +348,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 // 02/12 : étage 2
                 val rep = com.nuvio.tv.core.tools.Docteur666.hasRoutine(context)
                 Text("⚖️ Le Juge (liens « VF ? ») : ${com.nuvio.tv.core.tools.Juge666.knownCount()} nom(s) de fichier déjà jugé(s)", color = Color(0xFFBDB5AA))
-                Text(if (rep) "✓ Réparateur branché : un vrai bug de Frank réveille Claude, qui le corrige et te demande ton accord" else "✗ Réparateur pas encore branché (même page, en dessous)", color = if (rep) com.nuvio.tv.ui.components.Font666.Green else Color(0xFFBDB5AA))
+                Text(if (rep) "✓ Réparateur branché : un vrai bug de Frank est envoyé à Claude (passage toutes les 3 h), qui le corrige et te demande ton accord" else "✗ Réparateur pas encore branché (même page, en dessous)", color = if (rep) com.nuvio.tv.ui.components.Font666.Green else Color(0xFFBDB5AA))
             } } }
             // 02/12 : une réparation qui attend ta réponse
             val prop666 = reparationPending
@@ -358,7 +358,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     if (prop666.summary.isNotBlank()) Text(prop666.summary, color = Color(0xFFBDB5AA))
                 } } }
                 item {
-                    ActionRow("✅ Installer cette réparation", "Claude la publie ; la mise à jour de Frank arrive comme d'habitude", onClick = {
+                    ActionRow("✅ Installer cette réparation", "Claude la publie à son prochain passage (d'ici 3 h)", onClick = {
                         scope.launch {
                             val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.Reparation666.answer(context, prop666.id, true) }
                             reparationPending = if (err == null) null else prop666
