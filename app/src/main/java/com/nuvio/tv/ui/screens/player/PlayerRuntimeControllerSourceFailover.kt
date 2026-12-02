@@ -373,6 +373,16 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
         if (next == null) {
             Log.w(PlayerRuntimeController.TAG, "Source failover: no other ready link")
             sourceFailoverExhausted = true
+            // 02/12 : plus aucun lien ne marche → le Docteur Frank examine (journal de bord)
+            run {
+                val st = _uiState.value
+                val what = listOfNotNull(st.contentName, st.title.takeIf { it.isNotBlank() }).joinToString(" · ")
+                com.nuvio.tv.core.tools.Docteur666.report(
+                    context, "lecteur",
+                    "Dans le lecteur : plus aucun lien ne marche pour « $what » (dernière erreur : $error ; " +
+                        "$sourceFailoverCount autre(s) lien(s) essayé(s), ${st.sourceAllStreams.size} lien(s) dans la liste)."
+                )
+            }
             _uiState.update {
                 it.copy(
                     error = error,

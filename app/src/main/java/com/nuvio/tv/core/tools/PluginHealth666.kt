@@ -145,6 +145,7 @@ class PluginHealth666 @Inject constructor(
             is Docteur666.Result.Ok -> {
                 val a = r.answer
                 Announce666.log(context, "🩺 Docteur Frank : ${a.diagnostic}", "Docteur Frank")
+                if (a.bug) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Reparation666.wake(context, panne, a.diagnostic) }
                 when (a.action) {
                     "retester" -> {
                         Announce666.log(context, "🩺 Docteur Frank : je reteste les cavaliers dans 10 minutes", "Docteur Frank")

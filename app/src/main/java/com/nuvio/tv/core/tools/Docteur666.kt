@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.launch
 
 /**
  * 01/12 (David : « que Frank s'auto-répare ») : le Docteur Frank.
@@ -34,7 +35,11 @@ object Docteur666 {
 
     val ACTIONS = setOf("rien", "retester", "pause")
 
-    data class Answer(val diagnostic: String, val action: String, val target: String?)
+    /** 02/12 : la fausse panne du bouton « Simuler une panne » (le Docteur sait que c'est un exercice). */
+    const val EXERCICE = "EXERCICE demandé par David (fausse panne, aucune action ne sera faite) : le cavalier Lumio666 " +
+        "ne renvoie plus aucun lien depuis 2 jours, son serveur répond HTTP 502. Diagnostique comme si c'était vrai."
+
+    data class Answer(val diagnostic: String, val action: String, val target: String?, val bug: Boolean = false)
 
     // ---------- clé ----------
 
@@ -85,7 +90,7 @@ sur ses deux Nvidia Shield (en bas : Shield Pro ; en haut : Shield tube). Les li
 compte TorBox, AllDebrid). On te donne la panne qui vient de faire sonner la cloche et le Rapport de la Shield.
 
 Réponds UNIQUEMENT par un objet JSON, sans rien autour :
-{"diagnostic": "...", "action": "rien|retester|pause", "cible": "id du cavalier ou null"}
+{"diagnostic": "...", "action": "rien|retester|pause", "cible": "id du cavalier ou null", "bug": true|false}
 
 - diagnostic : 1 à 3 phrases simples en français, tutoiement, sans jargon : ce qui se passe, si c'est chez
   David (Shield, réseau de la maison) ou chez le service en face, et s'il doit faire quelque chose
@@ -93,6 +98,8 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
 - action : « retester » si la panne a l'air passagère (coupure, délai dépassé) ; « pause » seulement si un
   cavalier entier est en panne depuis au moins 2 jours ET le met en retard pour rien (cible = son id) ;
   sinon « rien ». En cas de doute : « rien ».
+- bug : true SEULEMENT si la panne vient clairement du code de Frank lui-même (plantage avec des lignes de code
+  com.nuvio…, comportement absurde de l'appli), pas d'un service en face, du réseau ou d'un lien mort. Sinon false.
 """.trim()
 
     /** Règle pure (testée) : lit la réponse de Claude (tolère un bloc ```json). Null si illisible. */
@@ -104,7 +111,7 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
         if (diag.isBlank()) return null
         val action = o.optString("action", "rien").trim().lowercase().takeIf { it in ACTIONS } ?: "rien"
         val target = o.optString("cible", "").trim().takeIf { it.isNotBlank() && it != "null" }
-        Answer(diag, if (action == "pause" && target == null) "rien" else action, target)
+        Answer(diag, if (action == "pause" && target == null) "rien" else action, target, o.optBoolean("bug", false))
     }.getOrNull()
 
     // ---------- l'appel ----------
@@ -116,15 +123,28 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
 
     /** À appeler hors du fil principal. */
     fun diagnose(context: Context, panne: String): Result {
-        val k = key(context)
-        if (k.isBlank()) return Result.Skipped("pas de clé")
-        if (spentMicros(context) >= CAP_MICROS) return Result.Skipped("plafond du mois atteint (3 $)")
         val rapport = runCatching { Rapport666.build(context) }.getOrDefault("(rapport indisponible)")
         val user = scrub("PANNE QUI VIENT DE SONNER :\n$panne\n\nRAPPORT DE LA SHIELD :\n" + rapport.take(60_000))
+        return when (val c = callClaude(context, SYSTEM, user, 500)) {
+            is Call.Failed -> Result.Skipped(c.why)
+            is Call.Done -> parseAnswer(c.text)?.let { Result.Ok(it, c.costMicros) } ?: Result.Skipped("réponse illisible")
+        }
+    }
+
+    sealed class Call {
+        data class Done(val text: String, val costMicros: Long) : Call()
+        data class Failed(val why: String) : Call()
+    }
+
+    /** 02/12 : un appel à Claude (Haiku), partagé par le Docteur et le Juge ; compte la dépense, respecte le plafond. */
+    fun callClaude(context: Context, system: String, user: String, maxTokens: Int): Call {
+        val k = key(context)
+        if (k.isBlank()) return Call.Failed("pas de clé")
+        if (spentMicros(context) >= CAP_MICROS) return Call.Failed("plafond du mois atteint (3 $)")
         val body = JSONObject()
             .put("model", MODEL)
-            .put("max_tokens", 500)
-            .put("system", SYSTEM)
+            .put("max_tokens", maxTokens)
+            .put("system", system)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
         val conn = (URL(API).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; doOutput = true
@@ -137,13 +157,12 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             if (code !in 200..299) {
-                val why = when (code) {
+                return Call.Failed(when (code) {
                     401 -> "clé refusée (à refaire sur /docteur)"
                     402, 403 -> "compte Claude sans crédit"
                     429 -> "trop d'appels, réessai plus tard"
                     else -> "HTTP $code"
-                }
-                return Result.Skipped(why)
+                })
             }
             val resp = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val usage = resp.optJSONObject("usage")
@@ -153,13 +172,82 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
                 (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.filter { it.optString("type") == "text" }
                     .joinToString("") { it.optString("text") }
             }.orEmpty()
-            val answer = parseAnswer(text) ?: return Result.Skipped("réponse illisible")
-            Result.Ok(answer, cost)
+            Call.Done(text, cost)
         } catch (t: Throwable) {
-            Result.Skipped("pas de réponse (${t.javaClass.simpleName})")
+            Call.Failed("pas de réponse (${t.javaClass.simpleName})")
         } finally {
             conn.disconnect()
         }
+    }
+
+    // ---------- 02/12 : toutes les pannes (lecteur, plantages, coupures), pas seulement les cavaliers ----------
+
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    /** Règle pure (testée) : peut-on appeler le Docteur pour ce genre de panne ? (30 min entre deux du même genre, 12 par jour) */
+    fun mayReport(lastSameKindAt: Long, todayCount: Int, now: Long): Boolean =
+        now - lastSameKindAt >= 30 * 60_000L && todayCount < 12
+
+    /**
+     * Une panne vue ailleurs que dans le test des cavaliers : diagnostic au journal de bord (aucune action),
+     * et si c'est un vrai bug de Frank, Claude est réveillé pour le réparer (étage 2, voir Reparation666).
+     */
+    fun report(context: Context, kind: String, panne: String) {
+        val app = context.applicationContext
+        if (!hasKey(app)) return
+        val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val day = java.time.LocalDate.now().toString()
+        val count = if (p.getString("rep_day", null) == day) p.getInt("rep_count", 0) else 0
+        if (!mayReport(p.getLong("rep_$kind", 0L), count, now)) return
+        p.edit().putLong("rep_$kind", now).putString("rep_day", day).putInt("rep_count", count + 1).apply()
+        scope.launch {
+            when (val r = diagnose(app, panne)) {
+                is Result.Skipped -> Announce666.log(app, "🩺 Docteur Frank n'a pas pu examiner la panne : ${r.why}", "Docteur Frank")
+                is Result.Ok -> {
+                    Announce666.log(app, "🩺 Docteur Frank : ${r.answer.diagnostic}", "Docteur Frank")
+                    if (r.answer.bug) Reparation666.wake(app, panne, r.answer.diagnostic)
+                }
+            }
+        }
+    }
+
+    // ---------- 02/12 : le réparateur (étage 2) : la tâche Claude Code « Réparateur de Frank » ----------
+
+    fun routineUrl(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("routine_url", "").orEmpty()
+    fun routineToken(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("routine_token", "").orEmpty()
+    fun hasRoutine(context: Context): Boolean = routineUrl(context).isNotBlank() && routineToken(context).isNotBlank()
+
+    /** Règle pure (testée) : l'adresse d'une tâche Claude Code déclenchable (…/routines/trig_…/fire). */
+    fun looksLikeRoutineUrl(url: String): Boolean =
+        Regex("""^https://api\.anthropic\.com/v1/claude_code/routines/trig_[A-Za-z0-9]+/fire$""").matches(url.trim())
+
+    fun setRoutine(context: Context, url: String, token: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("routine_url", url.trim()).putString("routine_token", token.trim()).apply()
+    }
+
+    /** Réveille la tâche « Réparateur de Frank » avec ce texte. Null si c'est parti, sinon pourquoi pas. */
+    fun fireRoutine(context: Context, text: String): String? {
+        if (!hasRoutine(context)) return "pas de réparateur branché"
+        val conn = (URL(routineUrl(context)).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 15_000; readTimeout = 30_000
+            setRequestProperty("Authorization", "Bearer " + routineToken(context))
+            setRequestProperty("anthropic-beta", "experimental-cc-routine-2026-04-01")
+            setRequestProperty("anthropic-version", "2023-06-01")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        return try {
+            conn.outputStream.use { it.write(JSONObject().put("text", text).toString().toByteArray()) }
+            when (val code = conn.responseCode) {
+                in 200..299 -> null
+                401 -> "jeton du réparateur refusé (à refaire sur /docteur)"
+                429 -> "trop de réveils cette heure-ci"
+                else -> "HTTP $code"
+            }
+        } catch (t: Throwable) {
+            "pas de réponse (${t.javaClass.simpleName})"
+        } finally { conn.disconnect() }
     }
 
     // ---------- pauses de 24 h ----------
@@ -192,8 +280,26 @@ ${message?.let { "<p><b>${esc(it)}</b></p>" } ?: ""}
 <p>Dépensé ce mois-ci : ${String.format(java.util.Locale.FRANCE, "%.3f", spent)} $ (plafond 3 $)</p>
 <form method="post" action="$PATH"><p>Colle ta clé API Claude (elle commence par sk-ant-). Elle reste sur la Shield, elle n'est jamais réaffichée ensuite.</p>
 <input name="cle" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"><button type="submit">Enregistrer sur les deux Shield</button></form>
+<h2 style="color:#5be36b;margin-top:32px">🔧 Réparateur (étage 2)</h2>
+<p>Réparateur branché : ${if (hasRoutine(context)) "<span class=ok>oui</span>" else "<span class=ko>non</span>"}</p>
+<form method="post" action="$PATH"><p>L'adresse de la tâche « Réparateur de Frank » (elle finit par /fire) et son jeton.</p>
+<input name="routine_url" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire">
+<input name="routine_token" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-oat01-…" style="margin-top:10px">
+<button type="submit">Brancher sur les deux Shield</button></form>
 </body></html>"""
     }
+
+    /** 02/12 : envoie l'adresse et le jeton du réparateur à l'autre Shield. */
+    fun forwardRoutineToPeer(base: String, url: String, token: String): Boolean = runCatching {
+        val conn = (URL(base + PATH).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"; doOutput = true; connectTimeout = 4_000; readTimeout = 6_000
+            setRequestProperty("content-type", "application/x-www-form-urlencoded")
+        }
+        val e = { v: String -> java.net.URLEncoder.encode(v, "UTF-8") }
+        conn.outputStream.use { it.write(("routine_url=" + e(url) + "&routine_token=" + e(token) + "&relais=1").toByteArray()) }
+        val ok = conn.responseCode in 200..299
+        conn.disconnect(); ok
+    }.getOrDefault(false)
 
     /** Envoie la clé à l'autre Shield (même page, POST). */
     fun forwardToPeer(base: String, key: String): Boolean = runCatching {

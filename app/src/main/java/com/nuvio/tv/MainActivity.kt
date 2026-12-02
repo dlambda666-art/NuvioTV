@@ -1431,6 +1431,20 @@ open class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     }
+                                    // 02/12 (étage 2) : une réparation de Claude attend le oui de David → la cloche, une fois
+                                    runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.Reparation666.poll(applicationContext) } }
+                                        .getOrNull()?.let { prop ->
+                                            found = found + com.nuvio.tv.core.calendar.CalendarEpisode(
+                                                seriesId = "alerte:reparation:" + prop.id,
+                                                seriesName = "🔧 Claude a réparé Frank",
+                                                poster = null,
+                                                season = 0,
+                                                episode = 0,
+                                                title = prop.title + " → réponds dans le Necronomicon, chapitre Docteur Frank",
+                                                airInstant = java.time.Instant.now(),
+                                                addonBaseUrl = null
+                                            )
+                                        }
                                     // 666TVF (11/11) : plus aucune adresse French-Stream ne répond depuis 3 h → la cloche, une fois
                                     if (!inPlayerNow666 && runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.VfCheck666.takeFsDownAlert() } }.getOrDefault(false)) {
                                         found = found + com.nuvio.tv.core.calendar.CalendarEpisode(

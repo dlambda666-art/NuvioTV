@@ -297,6 +297,28 @@ object StreamAutoPlaySelector {
     private fun isUncertainFrench(stream: Stream): Boolean =
         listOf(stream.name, stream.title, stream.description).any { it?.contains("VF ?") == true }
 
+    /** 02/12 (étage 3) : le nom de fichier d'un lien (pour le Juge). */
+    fun releaseName666(stream: Stream): String? =
+        stream.behaviorHints?.filename?.takeIf { it.isNotBlank() }
+            ?: stream.title?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() }
+            ?: stream.name
+
+    /**
+     * 02/12 — règle pure (testée) : 0 = VF sûre (ou « VF ? » jugé VF par le Juge), 1 = « VF ? » pas encore jugé
+     * ou jugé « ? », 2 = « VF ? » jugé VO / VOSTFR par le Juge.
+     */
+    fun frenchRank666(uncertain: Boolean, verdict: String?): Int = when {
+        !uncertain -> 0
+        verdict == "VF" -> 0
+        verdict == "VO" || verdict == "VOSTFR" -> 2
+        else -> 1
+    }
+
+    private fun frenchRank(stream: Stream): Int {
+        val uncertain = isUncertainFrench(stream)
+        return frenchRank666(uncertain, if (uncertain) com.nuvio.tv.core.tools.Juge666.verdict(releaseName666(stream)) else null)
+    }
+
     fun selectAutoPlayStream(
         streams: List<Stream>,
         mode: StreamAutoPlayMode,
@@ -312,6 +334,8 @@ object StreamAutoPlaySelector {
         episode: Int? = null
     ): Stream? {
         if (streams.isEmpty()) return null
+        // 02/12 (étage 3) : les « VF ? » partent chez le Juge (en arrière-plan, pour la fois suivante)
+        runCatching { com.nuvio.tv.core.tools.Juge666.note(streams.filter { isUncertainFrench(it) }.mapNotNull { releaseName666(it) }) }
         // 666TV : jamais de lecture auto d'un flux qui annonce un autre épisode.
         // 666TVF : ni un autre épisode (vieux WWE Raw), ni du Dolby Vision sans HDR (image violette).
         // 666TVF (10/11) : jamais de lecture auto d'un fichier déjà prouvé sans VF (4e dimension S03E08 :
@@ -377,7 +401,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.FIRST_STREAM -> candidateStreams
                 .filter { isPlayable(it) }
                 .sortedWith(
-                    compareBy<Stream> { if (isUncertainFrench(it)) 1 else 0 }
+                    compareBy<Stream> { frenchRank(it) }
                         // 01/12 : un lien « à télécharger » chez le débrideur ne démarre pas tout de suite
                         // (titre qui pulse) : seulement s'il n'y a rien d'autre
                         .thenBy { if (cacheRank(it) == 2) 1 else 0 }

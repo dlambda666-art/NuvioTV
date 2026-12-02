@@ -64,6 +64,16 @@ object ExitReason666 {
             else -> prefs.getString("crash_pending", null)
         }
         prefs.edit().remove("crash_pending").apply()
+        // 02/12 : un plantage ou un blocage → le Docteur Frank l'examine (et si c'est un bug, le réparateur)
+        if (info.reason == ApplicationExitInfo.REASON_CRASH || info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+            info.reason == ApplicationExitInfo.REASON_ANR
+        ) {
+            com.nuvio.tv.core.tools.Docteur666.report(
+                context, "plantage",
+                "Frank s'est fermé tout seul : $why" + (if (inPlayer) " (pendant un film)" else "") +
+                    (where?.let { "\nLignes du code au moment du problème :\n$it" } ?: "")
+            )
+        }
         if (!where.isNullOrBlank()) {
             val list = prefs.getString("traces", "").orEmpty().split("\n\n").filter { it.isNotBlank() }.takeLast(4)
             val entry = "%02d/%02d %02d:%02d · %s\n%s".format(

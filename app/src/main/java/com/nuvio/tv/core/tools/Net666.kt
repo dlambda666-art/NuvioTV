@@ -69,6 +69,15 @@ object Net666 {
 
     // ---------- Journal des coupures ----------
 
+    /** 02/12 : une coupure d'au moins 5 min qui se termine → le Docteur Frank l'examine (journal de bord). */
+    private fun reportLongDrop666(app: Context, kind: Kind) {
+        val now = System.currentTimeMillis()
+        val open = entries(app).firstOrNull { it.kind == kind && it.end == 0L } ?: return
+        if (now - open.start < 5 * 60_000L) return
+        val what = if (kind == Kind.LINK) "Le câble / réseau de la maison" else "Internet"
+        Docteur666.report(app, "reseau", "$what a été coupé pendant ${duration(now - open.start)} (revenu maintenant).")
+    }
+
     enum class Kind { LINK, INTERNET, BOOT, POWER }
 
     /** start/end en ms ; end = 0 tant que la coupure dure. BOOT/POWER : start = end = démarrage. */
@@ -200,6 +209,7 @@ object Net666 {
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 linkUp = true
+                reportLongDrop666(app, Kind.LINK)
                 edit(app) { closed(it, Kind.LINK, System.currentTimeMillis()) }
             }
 
@@ -220,6 +230,7 @@ object Net666 {
                 validated = v
                 if (v) {
                     main.removeCallbacks(noInternet)
+                    reportLongDrop666(app, Kind.INTERNET)
                     edit(app) { closed(it, Kind.INTERNET, System.currentTimeMillis()) }
                 } else {
                     // Android met parfois quelques secondes à revalider : on attend 20 s avant de noter

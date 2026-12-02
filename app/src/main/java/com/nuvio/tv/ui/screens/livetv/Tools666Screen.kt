@@ -247,6 +247,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     var journalPage by remember { mutableStateOf(0) }
     var docteurBusy by remember { mutableStateOf(false) }
     var docteurLast by remember { mutableStateOf<String?>(null) }
+    var reparationPending by remember { mutableStateOf(com.nuvio.tv.core.tools.Reparation666.pending(context)) }
     val tocFocus = remember { List(chapters.size) { FocusRequester() } }
     var opened by remember { mutableStateOf(false) }
     val coverAngle by androidx.compose.animation.core.animateFloatAsState(
@@ -343,7 +344,37 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 Text("Dépensé ce mois-ci : " + String.format(java.util.Locale.FRANCE, "%.3f", com.nuvio.tv.core.tools.Docteur666.spentMicros(context) / 1_000_000.0) + " $ (plafond 3 $)", color = Color(0xFFBDB5AA))
                 val ip = com.nuvio.tv.core.tools.Lien666.ownIp(context)
                 Text("Pour coller la clé, depuis ton téléphone : " + (ip?.let { "http://$it:8666/docteur" } ?: "adresse introuvable (pas de réseau ?)"), color = Color(0xFFBDB5AA))
+                // 02/12 : étage 2
+                val rep = com.nuvio.tv.core.tools.Docteur666.hasRoutine(context)
+                Text("⚖️ Le Juge (liens « VF ? ») : ${com.nuvio.tv.core.tools.Juge666.knownCount()} nom(s) de fichier déjà jugé(s)", color = Color(0xFFBDB5AA))
+                Text(if (rep) "✓ Réparateur branché : un vrai bug de Frank réveille Claude, qui le corrige et te demande ton accord" else "✗ Réparateur pas encore branché (même page, en dessous)", color = if (rep) com.nuvio.tv.ui.components.Font666.Green else Color(0xFFBDB5AA))
             } } }
+            // 02/12 : une réparation qui attend ta réponse
+            val prop666 = reparationPending
+            if (prop666 != null) {
+                item { ReadRow666 { Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text("🔧 Claude a réparé : " + prop666.title, color = com.nuvio.tv.ui.components.Font666.Green, fontWeight = FontWeight.Bold)
+                    if (prop666.summary.isNotBlank()) Text(prop666.summary, color = Color(0xFFBDB5AA))
+                } } }
+                item {
+                    ActionRow("✅ Installer cette réparation", "Claude la publie ; la mise à jour de Frank arrive comme d'habitude", onClick = {
+                        scope.launch {
+                            val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.Reparation666.answer(context, prop666.id, true) }
+                            reparationPending = if (err == null) null else prop666
+                            docteurLast = err?.let { "Pas possible : $it" } ?: "Réparation acceptée : la mise à jour arrive"
+                        }
+                    })
+                }
+                item {
+                    ActionRow("❌ Non merci", "Claude range la réparation, rien ne change", onClick = {
+                        scope.launch {
+                            val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.Reparation666.answer(context, prop666.id, false) }
+                            reparationPending = if (err == null) null else prop666
+                            docteurLast = err?.let { "Pas possible : $it" } ?: "Réparation refusée"
+                        }
+                    })
+                }
+            }
             item {
                 ActionRow(
                     if (docteurBusy) "🩺 Le Docteur examine Frank…" else "🩺 Faire examiner Frank maintenant",
@@ -360,6 +391,29 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                                     is com.nuvio.tv.core.tools.Docteur666.Result.Skipped -> "Pas possible : " + r.why
                                 }
                                 com.nuvio.tv.core.tools.Announce666.log(context, "🩺 Docteur Frank (examen demandé) : " + docteurLast, "Docteur Frank")
+                                docteurBusy = false
+                            }
+                        }
+                    }
+                )
+            }
+            // 02/12 : une fausse panne, pour voir le Docteur travailler
+            item {
+                ActionRow(
+                    "🧪 Simuler une panne (exercice)",
+                    "Le Docteur reçoit une fausse panne de cavalier et écrit son diagnostic au journal de bord (aucune action)",
+                    onClick = {
+                        if (!docteurBusy) {
+                            docteurBusy = true
+                            scope.launch {
+                                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.nuvio.tv.core.tools.Docteur666.diagnose(context, com.nuvio.tv.core.tools.Docteur666.EXERCICE)
+                                }
+                                docteurLast = when (r) {
+                                    is com.nuvio.tv.core.tools.Docteur666.Result.Ok -> "Exercice : " + r.answer.diagnostic + " (action proposée : " + r.answer.action + ")"
+                                    is com.nuvio.tv.core.tools.Docteur666.Result.Skipped -> "Pas possible : " + r.why
+                                }
+                                com.nuvio.tv.core.tools.Announce666.log(context, "🩺 Docteur Frank (exercice) : " + docteurLast, "Docteur Frank")
                                 docteurBusy = false
                             }
                         }

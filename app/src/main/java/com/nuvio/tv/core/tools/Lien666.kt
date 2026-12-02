@@ -343,7 +343,19 @@ object Lien666 {
                 runCatching { session.parseBody(files) }
                 val key = session.parameters["cle"]?.firstOrNull().orEmpty().trim()
                 val relayed = session.parameters["relais"]?.firstOrNull() == "1"
+                val rUrl = session.parameters["routine_url"]?.firstOrNull().orEmpty().trim()
+                val rTok = session.parameters["routine_token"]?.firstOrNull().orEmpty().trim()
                 val msg = when {
+                    // 02/12 : le réparateur (étage 2)
+                    rUrl.isNotEmpty() || rTok.isNotEmpty() -> when {
+                        !Docteur666.looksLikeRoutineUrl(rUrl) -> "Ce n'est pas l'adresse d'une tâche Claude Code (elle finit par /fire)."
+                        rTok.length < 20 -> "Le jeton du réparateur manque."
+                        else -> {
+                            Docteur666.setRoutine(app, rUrl, rTok)
+                            val other = if (!relayed) peer?.let { p -> Docteur666.forwardRoutineToPeer(p.base, rUrl, rTok) } else null
+                            "Réparateur branché sur cette Shield" + when (other) { true -> " et sur l'autre."; false -> ". L'autre Shield n'a pas répondu : ouvre sa page /docteur."; null -> "." }
+                        }
+                    }
                     !Docteur666.looksLikeKey(key) -> "Ce n'est pas une clé Claude (elle commence par sk-ant-)."
                     else -> {
                         Docteur666.setKey(app, key)

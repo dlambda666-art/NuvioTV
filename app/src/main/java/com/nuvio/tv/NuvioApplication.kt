@@ -100,6 +100,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
             .getString("locale_tag", null)
         LocaleCache.localeTag = tag ?: ""
+        runCatching { com.nuvio.tv.core.tools.Juge666.init(this) }   // 02/12 : verdicts du Juge (étage 3)
         com.nuvio.tv.core.tools.Start666.mark("appli prête")
     }
 

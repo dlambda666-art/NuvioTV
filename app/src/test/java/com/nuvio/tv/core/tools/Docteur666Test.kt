@@ -34,3 +34,54 @@ class Docteur666Test {
         assertFalse(Docteur666.looksLikeKey("bonjour"))
     }
 }
+
+/** 02/12 : étages 1 (toutes les pannes), 2 (réparateur) et 3 (Juge). */
+class Cerveau666Test {
+    @Test fun `bug lu, faux par defaut`() {
+        assertTrue(Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rien\",\"bug\":true}")!!.bug)
+        assertFalse(Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rien\"}")!!.bug)
+    }
+
+    @Test fun `pas plus d'un appel par genre toutes les 30 min, 12 par jour`() {
+        val now = 10_000_000_000L
+        assertTrue(Docteur666.mayReport(0L, 0, now))
+        assertFalse(Docteur666.mayReport(now - 10 * 60_000L, 0, now))
+        assertFalse(Docteur666.mayReport(0L, 12, now))
+    }
+
+    @Test fun `adresse du reparateur`() {
+        assertTrue(Docteur666.looksLikeRoutineUrl("https://api.anthropic.com/v1/claude_code/routines/trig_01ABCdef/fire"))
+        assertFalse(Docteur666.looksLikeRoutineUrl("https://evil.example/v1/claude_code/routines/trig_01/fire"))
+        assertFalse(Docteur666.looksLikeRoutineUrl("https://api.anthropic.com/v1/messages"))
+    }
+
+    @Test fun `reparateur - reveils limites et etat lu`() {
+        val now = 10_000_000_000L
+        assertTrue(Reparation666.mayWake(0L, 0, now))
+        assertFalse(Reparation666.mayWake(now - 3_600_000L, 0, now))
+        assertFalse(Reparation666.mayWake(0L, 3, now))
+        val p = Reparation666.parseState("{\"id\":\"r-20261202-1130\",\"etat\":\"prete\",\"titre\":\"Plantage du lecteur\",\"resume\":\"…\"}")!!
+        assertEquals("r-20261202-1130", p.id)
+        assertNull(Reparation666.parseState("{\"id\":\"r-20261202-1130\",\"etat\":\"en_cours\"}"))
+        assertNull(Reparation666.parseState("{\"id\":\"rm -rf\",\"etat\":\"prete\"}"))
+        assertNull(Reparation666.parseState("pas du json"))
+    }
+
+    @Test fun `juge - verdicts lus, seulement pour les noms demandes`() {
+        val asked = listOf("Film.2024.1080p.WEB.H264-SUPPLY.mkv", "Autre.2023.2160p.BluRay-XYZ")
+        val v = Juge666.parseVerdicts("```json\n{\"Film.2024.1080p.WEB.H264-SUPPLY.mkv\":\"VF\",\"Autre.2023.2160p.BluRay-XYZ\":\"vostfr\",\"Intrus\":\"VF\"}\n```", asked)
+        assertEquals("VF", v[Juge666.key(asked[0])])
+        assertEquals("VOSTFR", v[Juge666.key(asked[1])])
+        assertEquals(2, v.size)
+        assertEquals(Juge666.key("Film 2024 1080p WEB H264 SUPPLY"), Juge666.key("Film.2024.1080p.WEB.H264-SUPPLY.mkv"))
+    }
+
+    @Test fun `classement francais avec le juge`() {
+        val s = com.nuvio.tv.core.player.StreamAutoPlaySelector
+        assertEquals(0, s.frenchRank666(false, null))
+        assertEquals(0, s.frenchRank666(true, "VF"))
+        assertEquals(1, s.frenchRank666(true, null))
+        assertEquals(1, s.frenchRank666(true, "?"))
+        assertEquals(2, s.frenchRank666(true, "VO"))
+    }
+}
