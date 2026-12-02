@@ -1047,33 +1047,22 @@ private fun Cimetiere666(
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
-        // 01/12 (David) : le nuage de visages de l'écran de veille, aussi ici : fixe, à peine visible, sous la lune
-        // (fond pas en miroir ici : lune à 1137 × 163 dans l'image de 1920 × 1072)
+        // 02/12 (David) : le nouveau fond (Gemini) a déjà le ciel de visages ; on n'ajoute que l'éclat de la lune
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val fw = maxWidth * 0.554f
-            val fh = fw * (577f / 760f)
-            androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.nuage_vampire_666),
-                contentDescription = null,
-                alpha = 0.3f,
-                modifier = Modifier
-                    .offset(x = maxWidth * (1137f / 1920f) - fw / 2, y = maxHeight * (330f / 1072f) - fh / 2)
-                    .size(width = fw, height = fh)
-            )
             // 01/12 (3) (David : la lune hyper brillante, sans pulse, dans les deux cimetières)
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val mx = size.width * (1137f / 1920f); val my = size.height * (163f / 1072f)
-                val r = size.width * (52f / 1920f)
+                val mx = size.width * (1144f / 1920f); val my = size.height * (161f / 1072f)
+                val r = size.width * (50f / 1920f)
                 drawCircle(
                     androidx.compose.ui.graphics.Brush.radialGradient(
-                        0f to androidx.compose.ui.graphics.Color(0xD2FF785A), 0.82f to androidx.compose.ui.graphics.Color(0x96F02819),
+                        0f to androidx.compose.ui.graphics.Color(0x78FF6E50), 0.82f to androidx.compose.ui.graphics.Color(0x64F02819),
                         1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 1.1f
                     ),
                     radius = r * 1.1f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus
                 )
                 drawCircle(
                     androidx.compose.ui.graphics.Brush.radialGradient(
-                        0.3f to androidx.compose.ui.graphics.Color(0xBEFF3C28), 0.6f to androidx.compose.ui.graphics.Color(0x46D21414),
+                        0.3f to androidx.compose.ui.graphics.Color(0xA0FF3C28), 0.6f to androidx.compose.ui.graphics.Color(0x3CD21414),
                         1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 3.6f
                     ),
                     radius = r * 3.6f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus

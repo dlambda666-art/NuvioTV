@@ -101,11 +101,10 @@ class Dream666Service : DreamService() {
     }
 }
 
-// 01/12 (David : la neige du fond partait vers la gauche, celle de Frank vers la droite) : le fond est
-// dessiné en miroir ; la lune passe donc de 1137 à 1920 − 1137 = 783 dans l'image.
-private const val BG_W = 1920f
-private const val MOON_X = BG_W - 1137f
-private const val MOON_Y = 163f
+// 02/12 (David) : nouveau fond fait avec Gemini : ciel de visages de vampire, neige qui souffle vers la
+// droite, zombie et lune à droite. Plus de miroir. La lune est à (1144, 161) dans l'image (1920 × 1072).
+private const val MOON_X = 1144f
+private const val MOON_Y = 161f
 
 private class Dream666View(context: Context) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
@@ -114,10 +113,7 @@ private class Dream666View(context: Context) : View(context) {
     private val frameMs = if (light) 66L else 33L
 
     private val bg: Bitmap? = runCatching {
-        val raw = BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, BitmapFactory.Options().apply { inScaled = false })
-        // 01/12 : en miroir (la tempête du fond souffle maintenant vers la droite, comme la neige)
-        val m = android.graphics.Matrix().apply { preScale(-1f, 1f) }
-        Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true).also { if (it !== raw) raw.recycle() }
+        BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, BitmapFactory.Options().apply { inScaled = false })
     }.getOrNull()
     private val frame: Bitmap? = runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.frame_tombe_666, BitmapFactory.Options().apply { inScaled = false })
@@ -195,11 +191,7 @@ private class Dream666View(context: Context) : View(context) {
     private val puffs = List(14) { floatArrayOf(rng.nextFloat(), 0.62f + rng.nextFloat() * 0.38f, 0.15f + rng.nextFloat() * 0.25f, 0.2f + rng.nextFloat() * 0.8f) }
 
     // ---- 20/11 : lune rouge (dans le fond), cachée de temps en temps par un nuage qui passe ----
-    // 01/12 (David) : ce nuage uniquement : le nuage de visages de Vampire, vous avez dit vampire ?, à peine visible
-    private val cloudBitmaps: List<Bitmap> = listOf(R.drawable.nuage_vampire_666).mapNotNull { res ->
-        runCatching { BitmapFactory.decodeResource(resources, res, BitmapFactory.Options().apply { inScaled = false }) }.getOrNull()
-    }
-    private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // 02/12 : le nuage de visages est maintenant peint dans le fond (image de Gemini) : plus de nuage ajouté
     private var cloudPasses = 0
     private var figureChangedAt = 0L
 
@@ -282,23 +274,12 @@ private class Dream666View(context: Context) : View(context) {
         val moonY = dst.top + MOON_Y * scale
         moonPos.set(moonX, moonY); moonScale = scale
         val t = (now - start) / 1000f
-        // les visages, fixes, dans le ciel (centrés sous la lune)
-        cloudBitmaps.firstOrNull()?.let { bmp ->
-            val cw = bmp.width * FACE_SCALE * scale
-            val ch = bmp.height * FACE_SCALE * scale
-            val cx = moonX; val cy = dst.top + FACE_CY * scale
-            cloudPaint.alpha = FACE_ALPHA
-            canvas.drawBitmap(bmp, null, RectF(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2), cloudPaint)
-        }
         // 23/11 : toutes les ~30 s, la silhouette (dé)apparaît derrière la tombe du milieu
         val pass = com.nuvio.tv.core.horreur.Horreur666.veilPass(t)
         if (pass != lastVeilPass) { if (lastVeilPass >= 0) { cloudPasses++; figureChangedAt = now }; lastVeilPass = pass }
         drawMoonGlow(canvas, now, moonX, moonY, scale)
     }
 
-    private val FACE_SCALE = 1.4f
-    private val FACE_CY = 330f
-    private val FACE_ALPHA = 80
     private var lastVeilPass = -1L
 
     // ---- 01/12 (David) : lune rouge qui scintille vraiment, et éclaire la scène quand la tempête la découvre ----
@@ -310,16 +291,16 @@ private class Dream666View(context: Context) : View(context) {
     }
     // 01/12 (3) (David : « stop le pulse, juste la laisser hyper brillante ») : plus de battement, plus de voile.
     private fun drawMoonGlow(canvas: Canvas, now: Long, mx: Float, my: Float, scale: Float) {
-        val r = 52f * scale
-        // le disque lui-même, très lumineux
+        // 02/12 : la lune du nouveau fond brille déjà : on l'allume encore, sans la brûler en blanc
+        val r = 50f * scale
         moonPaint.shader = android.graphics.RadialGradient(mx, my, r * 1.1f,
-            intArrayOf(Color.argb(210, 255, 120, 90), Color.argb(150, 240, 40, 25), Color.TRANSPARENT),
+            intArrayOf(Color.argb(120, 255, 110, 80), Color.argb(100, 240, 40, 25), Color.TRANSPARENT),
             floatArrayOf(0f, 0.82f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(mx, my, r * 1.1f, moonPaint)
         // halo rouge fixe
         val halo = r * 3.6f
         moonPaint.shader = android.graphics.RadialGradient(mx, my, halo,
-            intArrayOf(Color.argb(190, 255, 60, 40), Color.argb(70, 210, 20, 20), Color.TRANSPARENT),
+            intArrayOf(Color.argb(160, 255, 60, 40), Color.argb(60, 210, 20, 20), Color.TRANSPARENT),
             floatArrayOf(0.3f, 0.6f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(mx, my, halo, moonPaint)
         moonPaint.shader = null
@@ -597,11 +578,9 @@ private class Dream666View(context: Context) : View(context) {
         hc.save(); hc.scale(sw / w, sh / h)
         zombieHeat?.let { z ->
             if (lastBgK > 0f) {
-                // 01/12 : fond en miroir → le zombie est passé de 1150 à 1920 − 1150 − 320 = 450
-                val zl = lastBgDst.left + (BG_W - 1150f - 320f) * lastBgK; val zt = lastBgDst.top + 640f * lastBgK
-                hc.save(); hc.scale(-1f, 1f, zl + 160f * lastBgK, 0f)
+                // 02/12 : le zombie du nouveau fond (tête vers 1330 × 750)
+                val zl = lastBgDst.left + 1170f * lastBgK; val zt = lastBgDst.top + 630f * lastBgK
                 hc.drawBitmap(z, null, RectF(zl, zt, zl + 320f * lastBgK, zt + 320f * lastBgK), heatPaint)
-                hc.restore()
             }
         }
         if (now - lastFigureAt < 500L && lastFigureAlpha > 0.05f) figureBitmap?.let { f ->
