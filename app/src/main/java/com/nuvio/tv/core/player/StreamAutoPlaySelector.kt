@@ -314,6 +314,25 @@ object StreamAutoPlaySelector {
         else -> 1
     }
 
+    /** 02/12 : ce « VF ? » a été jugé sans VF (VO / VOSTFR) par le Juge. */
+    fun judgedNotVf666(stream: Stream): Boolean =
+        isUncertainFrench(stream) && frenchRank666(true, com.nuvio.tv.core.tools.Juge666.verdict(releaseName666(stream))) == 2
+
+    /**
+     * 02/12 (David : « jeter les VO et VOSTFR ») — règle pure (testée) : on cache les liens jugés sans VF,
+     * SAUF si ça ne laissait plus aucun vrai lien (mieux vaut un lien douteux que rien). Renvoie la liste
+     * affichée et le nombre de liens cachés.
+     */
+    fun <T> hideJudged666(items: List<T>, isDiag: (T) -> Boolean, judgedNotVf: (T) -> Boolean): Pair<List<T>, Int> {
+        val kept = items.filter { isDiag(it) || !judgedNotVf(it) }
+        val hidden = items.size - kept.size
+        if (hidden == 0 || kept.none { !isDiag(it) }) return items to 0
+        return kept to hidden
+    }
+
+    fun hideJudgedNotVf666(streams: List<Stream>): Pair<List<Stream>, Int> =
+        hideJudged666(streams, { isDiag666(it) }, { judgedNotVf666(it) })
+
     private fun frenchRank(stream: Stream): Int {
         val uncertain = isUncertainFrench(stream)
         return frenchRank666(uncertain, if (uncertain) com.nuvio.tv.core.tools.Juge666.verdict(releaseName666(stream)) else null)
@@ -346,7 +365,8 @@ object StreamAutoPlaySelector {
         val rightEpisode = playableForEpisode(streams, season, episode).filter { !neverAuto666(it) }
         if (rightEpisode.isEmpty()) return null
         val epStreams = rightEpisode.filter { !autoPlayBlocked(it, season, episode) &&
-            (liars.isEmpty() || it.getEffectiveInfoHash()?.trim()?.lowercase() !in liars) }
+            (liars.isEmpty() || it.getEffectiveInfoHash()?.trim()?.lowercase() !in liars) &&
+            !judgedNotVf666(it) }   // 02/12 : jamais de lecture auto d'un lien jugé sans VF (s'il y a autre chose)
         @Suppress("NAME_SHADOWING")
         val streams = if (epStreams.isNotEmpty()) epStreams else rightEpisode
 

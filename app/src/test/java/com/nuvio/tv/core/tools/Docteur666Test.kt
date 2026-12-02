@@ -93,4 +93,15 @@ class Cerveau666Test {
         assertEquals(1, s.frenchRank666(true, "?"))
         assertEquals(2, s.frenchRank666(true, "VO"))
     }
+
+    @Test fun `juge - on cache les liens sans VF, jamais tous`() {
+        val s = com.nuvio.tv.core.player.StreamAutoPlaySelector
+        // éléments : "d" = ligne d'info, "x" = jugé sans VF, "ok" = bon lien
+        val (a, ha) = s.hideJudged666(listOf("ok", "x", "d", "x"), { it == "d" }, { it == "x" })
+        assertEquals(listOf("ok", "d"), a); assertEquals(2, ha)
+        val (b, hb) = s.hideJudged666(listOf("x", "d", "x"), { it == "d" }, { it == "x" })
+        assertEquals(listOf("x", "d", "x"), b); assertEquals(0, hb)   // tout aurait disparu : on garde
+        val (c, hc) = s.hideJudged666(listOf("ok"), { false }, { false })
+        assertEquals(listOf("ok"), c); assertEquals(0, hc)
+    }
 }

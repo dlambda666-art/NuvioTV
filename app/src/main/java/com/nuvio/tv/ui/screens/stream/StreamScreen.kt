@@ -443,11 +443,23 @@ fun StreamScreen(
                         .fillMaxHeight()
                 )
 
+                // 02/12 (David) : les « VF ? » jugés sans VF par le Juge sont cachés (une ligne dit combien)
+                val shown666 = remember(uiState.filteredStreams) {
+                    val (kept, hidden) = com.nuvio.tv.core.player.StreamAutoPlaySelector.hideJudgedNotVf666(uiState.filteredStreams)
+                    if (hidden == 0) kept else kept + com.nuvio.tv.domain.model.Stream(
+                        name = "⚖️ Le Juge",
+                        title = "$hidden lien(s) sans VF caché(s) par le Juge",
+                        description = null,
+                        url = "https://diagnostic.invalid/juge",
+                        ytId = null, infoHash = null, fileIdx = null, externalUrl = null, behaviorHints = null,
+                        addonName = "Le Juge", addonLogo = null
+                    )
+                }
                 // Right side - Streams container
                 RightStreamSection(
                     isLoading = uiState.isLoading,
                     error = uiState.error,
-                    streams = uiState.filteredStreams,
+                    streams = shown666,
                     availableAddons = uiState.availableAddons,
                     sourceChips = uiState.sourceChips,
                     progress666 = run {
@@ -474,7 +486,7 @@ fun StreamScreen(
                             ).show()
                             return@RightStreamSectionClick666
                         }
-                        val currentIndex = uiState.filteredStreams.indexOfFirst {
+                        val currentIndex = shown666.indexOfFirst {
                             it.url == stream.url &&
                                 it.infoHash == stream.infoHash &&
                                 it.ytId == stream.ytId &&
