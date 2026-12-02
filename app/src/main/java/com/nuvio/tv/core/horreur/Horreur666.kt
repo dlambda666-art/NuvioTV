@@ -100,6 +100,16 @@ object Horreur666 {
     fun veilPass(tSec: Float): Long =
         kotlin.math.floor((tSec * VEIL_W - Math.PI.toFloat()) / (2f * Math.PI.toFloat())).toLong() + 1L
 
+    /**
+     * 02/12 — règles pures (testées) : le vent de la tempête tourne : rafales vers la droite, puis vers la
+     * gauche, puis à nouveau vers la droite (deux vents lents mêlés). gust = force du vent (fraction de l'écran
+     * par seconde, + = vers la droite) ; windDrift = chemin parcouru (sa somme dans le temps).
+     */
+    fun gust(tSec: Float): Float = 0.16f * kotlin.math.sin(tSec * 0.33f) + 0.07f * kotlin.math.sin(tSec * 0.81f + 1f)
+
+    fun windDrift(tSec: Float): Float =
+        -0.16f / 0.33f * kotlin.math.cos(tSec * 0.33f) - 0.07f / 0.81f * kotlin.math.cos(tSec * 0.81f + 1f)
+
     /** 01/12 — règle pure (testée) : scintillement de la lune, entre 0 et 1 (deux battements lents mêlés). */
     fun moonTwinkle(tSec: Float): Float =
         (0.5f + 0.3f * kotlin.math.sin(tSec * 2.3f) + 0.2f * kotlin.math.sin(tSec * 7.1f + 1f)).coerceIn(0f, 1f)

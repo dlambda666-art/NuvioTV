@@ -229,7 +229,9 @@ private class Dream666View(context: Context) : View(context) {
         for (f in flakes) {
             val sp = f[2]
             val y = ((f[1] + t * 0.12f * sp) % 1.05f) * h
-            val x = ((f[0] + t * 0.11f * sp + sin(t * 1.3f + f[3]) * 0.01f) % 1f + 1f) % 1f * w   // vent du blizzard
+            // 02/12 (David : « qu'elle tombe dans tous les sens, droite, gauche, droite ») : le vent tourne par rafales
+            val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
+                sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
             snowPaint.alpha = (110 + 120 * sp).toInt()
             canvas.drawCircle(x, y, 1.8f + 3.6f * sp, snowPaint)
         }

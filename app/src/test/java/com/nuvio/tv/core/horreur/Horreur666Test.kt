@@ -10,6 +10,16 @@ import org.junit.Test
 
 /** Cas pièges (23/11) : les clins d'œil aux films d'horreur. */
 class Horreur666Test {
+    @Test fun `02-12 la neige souffle a droite puis a gauche puis a droite`() {
+        val g = (0..400).map { Horreur666.gust(it * 0.25f) }
+        assertTrue(g.any { it > 0.1f }); assertTrue(g.any { it < -0.1f })
+        // le chemin parcouru suit bien le vent (dérivée ≈ rafale)
+        for (i in 1..200) {
+            val t = i * 0.37f; val d = (Horreur666.windDrift(t + 0.001f) - Horreur666.windDrift(t)) / 0.001f
+            assertEquals(Horreur666.gust(t), d, 0.01f)
+        }
+    }
+
     @Test fun `01-12 tempete - la lune voilee puis decouverte`() {
         assertEquals(1f, Horreur666.stormVeil(0f), 0.001f)
         val minT = (Math.PI / 0.21).toFloat()

@@ -106,4 +106,14 @@ class AbattoirSound666Test {
         // coin le plus loin du 1er foyer (0,52 ; 0,40) : < 0,63 diagonale ; bord minimum 0,78 × 1,10 = 0,86
         assertEquals(true, 1.10f * 0.78f > 0.63f)
     }
+
+    @org.junit.Test fun `02-12 bulles et flammes - hasard fige et vacillement borne`() {
+        val f = com.nuvio.tv.ui.components.BurnFilm666
+        for (i in 0..300) {
+            val r = f.rnd(i % 4, i)
+            assertEquals(true, r >= 0f && r < 1f)
+            assertEquals(r, f.rnd(i % 4, i), 0f)                          // le même à chaque image
+            assertEquals(true, f.flicker(i * 0.13f, i) in 0.6f..1.4f)
+        }
+    }
 }

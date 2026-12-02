@@ -390,12 +390,82 @@ fun StartupSplashScreen(
                 }
                 path.close(); return path
             }
-            // 1) la pellicule fondue autour des trous : brun carbonisé, puis la braise orange, puis le bord blanc
-            paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.16f + w * 0.012f), Color(0xFF2B1406).copy(alpha = 0.92f)) }
+            val diag = kotlin.math.hypot(w, h)
+            // 02/12 (exemple de David) : avant de percer, l'émulsion BOUT : des bulles qui gonflent autour du foyer
+            BURN_SEEDS.forEachIndexed { si, seed ->
+                val front = BurnFilm666.radius(b, (seed.delay - 0.12f).coerceAtLeast(0f), seed.reach) * diag
+                if (front <= 0f) return@forEachIndexed
+                val hole = BurnFilm666.radius(b, seed.delay, seed.reach) * diag
+                val cx = w * seed.fx; val cy = h * seed.fy
+                for (k in 0 until BurnFilm666.BUBBLES) {
+                    val a = BurnFilm666.rnd(si, k) * 6.283f
+                    val d = hole * 1.02f + (front * 1.25f + w * 0.025f - hole) * BurnFilm666.rnd(si, k + 100)
+                    if (d <= hole * 1.02f) continue
+                    val grow = (BurnFilm666.rnd(si, k + 200) * 0.7f + 0.3f) * (front / (diag * seed.reach)).coerceIn(0.25f, 1f)
+                    val br = w * (0.004f + 0.02f * BurnFilm666.rnd(si, k + 300) * BurnFilm666.rnd(si, k + 400)) * grow * 1.6f
+                    val bx = cx + d * kotlin.math.cos(a); val by = cy + d * kotlin.math.sin(a)
+                    drawCircle(Color(0xCC1A0C05), br, Offset(bx, by))
+                    drawCircle(Color(0xFFFF8A2A).copy(alpha = 0.35f), br * 0.82f, Offset(bx, by), blendMode = BlendMode.Plus)
+                    drawCircle(Color.White.copy(alpha = 0.75f), br, Offset(bx, by), style = androidx.compose.ui.graphics.drawscope.Stroke(width = (br * 0.12f).coerceAtLeast(1f)))
+                    drawCircle(Color.White.copy(alpha = 0.9f), br * 0.18f, Offset(bx - br * 0.4f, by - br * 0.4f))
+                }
+            }
+            // 1) la pellicule fondue autour des trous : noir carbonisé, puis la braise orange, puis le bord blanc
+            paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.18f + w * 0.014f), Color(0xFF140904).copy(alpha = 0.95f)) }
             paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.07f + w * 0.006f), Color(0xFFFF7A12).copy(alpha = 0.85f), blendMode = BlendMode.Plus) }
             paths.forEach { (seed, r) -> drawPath(blob(seed, r * 1.025f + w * 0.002f), Color(0xFFFFF0B8)) }
             // 2) les trous : on voit l'Abattoir à travers
             paths.forEach { (seed, r) -> drawPath(blob(seed, r), Color.Black, blendMode = BlendMode.Clear) }
+            // 3) 02/12 : les flammes qui lèchent le bord (montent vers le haut, vacillent)
+            paths.forEach { (seed, r) ->
+                val si = BURN_SEEDS.indexOf(seed)
+                val cx = w * seed.fx; val cy = h * seed.fy
+                for (k in 0 until BurnFilm666.FLAMES) {
+                    val a = (k + BurnFilm666.rnd(si, k + 500) * 0.8f) * 6.283f / BurnFilm666.FLAMES
+                    val rr = r * BurnFilm666.edge(a, seed.phase, wobble) * 1.05f + w * 0.006f
+                    val bx = cx + rr * kotlin.math.cos(a); val by = cy + rr * kotlin.math.sin(a)
+                    // vers l'extérieur, tiré vers le haut (la chaleur monte)
+                    var dx = kotlin.math.cos(a); var dy = kotlin.math.sin(a) - 1.1f
+                    val n = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f); dx /= n; dy /= n
+                    val flick = BurnFilm666.flicker(drip * 6.283f * 3f, si * 31 + k)
+                    val len = w * (0.018f + 0.05f * BurnFilm666.rnd(si, k + 600)) * flick * (0.6f + 0.8f * b)
+                    val half = w * (0.006f + 0.008f * BurnFilm666.rnd(si, k + 700))
+                    val px = -dy; val py = dx
+                    val tipX = bx + dx * len + px * len * 0.25f * (flick - 1f); val tipY = by + dy * len + py * len * 0.25f * (flick - 1f)
+                    val flame = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(bx + px * half, by + py * half)
+                        quadraticTo(bx + dx * len * 0.55f + px * half * 1.2f, by + dy * len * 0.55f + py * half * 1.2f, tipX, tipY)
+                        quadraticTo(bx + dx * len * 0.55f - px * half * 1.2f, by + dy * len * 0.55f - py * half * 1.2f, bx - px * half, by - py * half)
+                        close()
+                    }
+                    drawPath(
+                        flame,
+                        Brush.linearGradient(
+                            listOf(Color(0xFFFFF4C0), Color(0xFFFFA020), Color(0xFFE03A08).copy(alpha = 0.6f), Color.Transparent),
+                            start = Offset(bx, by), end = Offset(tipX, tipY)
+                        ),
+                        blendMode = BlendMode.Plus
+                    )
+                }
+            }
+            // 4) fumée qui monte et étincelles
+            BURN_SEEDS.forEachIndexed { si, seed ->
+                val r = BurnFilm666.radius(b, seed.delay, seed.reach) * diag
+                if (r <= 0f) return@forEachIndexed
+                val cx = w * seed.fx; val cy = h * seed.fy
+                for (k in 0 until 6) {
+                    val sx = cx + (BurnFilm666.rnd(si, k + 800) - 0.5f) * r * 1.6f
+                    val sy = cy - r * 0.6f - h * 0.12f * b * (0.5f + BurnFilm666.rnd(si, k + 900))
+                    val sr = w * (0.04f + 0.05f * BurnFilm666.rnd(si, k + 1000)) * (0.5f + b)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFF2A2522).copy(alpha = 0.35f), Color.Transparent), center = Offset(sx, sy), radius = sr), sr, Offset(sx, sy))
+                }
+                for (k in 0 until 14) {
+                    val a = BurnFilm666.rnd(si, k + 1100) * 6.283f
+                    val fly = r * (1.1f + 0.9f * ((BurnFilm666.rnd(si, k + 1200) + drip * 2f) % 1f))
+                    val ex = cx + fly * kotlin.math.cos(a); val ey = cy + fly * kotlin.math.sin(a) - h * 0.05f * b
+                    drawCircle(Color(0xFFFFC060).copy(alpha = 0.9f), w * 0.0018f, Offset(ex, ey), blendMode = BlendMode.Plus)
+                }
+            }
         }
     }
 }
@@ -412,6 +482,18 @@ private val BURN_SEEDS = listOf(
 /** 01/12 — règles pures (testées) de la brûlure de la pellicule. */
 internal object BurnFilm666 {
     const val POINTS = 72
+    const val BUBBLES = 34
+    const val FLAMES = 46
+
+    /** Hasard figé (le même à chaque image) entre 0 et 1. */
+    fun rnd(a: Int, b: Int): Float {
+        val x = kotlin.math.sin(a * 12.9898 + b * 78.233) * 43758.5453
+        return (x - kotlin.math.floor(x)).toFloat()
+    }
+
+    /** Vacillement d'une flamme : facteur entre 0,6 et 1,4. */
+    fun flicker(t: Float, i: Int): Float =
+        (1f + 0.25f * kotlin.math.sin(t + i * 1.7f) + 0.15f * kotlin.math.sin(t * 2.3f + i * 0.9f)).coerceIn(0.6f, 1.4f)
 
     /** Rayon d'un foyer (fraction de la diagonale de l'écran) à l'instant b (0 → 1) de la brûlure. */
     fun radius(b: Float, delay: Float, reach: Float): Float {
