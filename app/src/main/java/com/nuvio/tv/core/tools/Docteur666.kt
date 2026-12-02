@@ -104,7 +104,9 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
 """.trim()
 
     /** Règle pure (testée) : lit la réponse de Claude (tolère un bloc ```json). Null si illisible. */
-    fun parseAnswer(text: String): Answer? = runCatching {
+    fun parseAnswer(text: String): Answer? = strictAnswer(text) ?: looseAnswer(text)
+
+    private fun strictAnswer(text: String): Answer? = runCatching {
         val start = text.indexOf('{'); val end = text.lastIndexOf('}')
         if (start < 0 || end <= start) return null
         val o = JSONObject(text.substring(start, end + 1))
@@ -114,6 +116,22 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
         val target = o.optString("cible", "").trim().takeIf { it.isNotBlank() && it != "null" }
         Answer(diag, if (action == "pause" && target == null) "rien" else action, target, o.optBoolean("bug", false))
     }.getOrNull()
+
+    /**
+     * 02/12 (« réponse illisible » sur la Shield du haut) : un JSON pas tout à fait propre (guillemets non
+     * échappés dans le diagnostic, texte autour…). On récupère les champs un par un ; à défaut, le texte
+     * lui-même devient le diagnostic, et l'action reste « rien » (jamais d'action sur une réponse douteuse).
+     */
+    private fun looseAnswer(text: String): Answer? {
+        val clean = text.replace(Regex("""```[a-zA-Z]*"""), "").trim()
+        if (clean.isBlank()) return null
+        val diag = Regex(""""diagnostic"\s*:\s*"(.*?)"\s*,\s*"(?:action|cible|bug)"""", RegexOption.DOT_MATCHES_ALL)
+            .find(clean)?.groupValues?.get(1)?.replace("\\\"", "\"")?.trim()
+            ?: clean.replace(Regex("""[{}]"""), " ").replace(Regex("""\s+"""), " ").trim()
+        if (diag.isBlank()) return null
+        val bug = Regex(""""bug"\s*:\s*true""").containsMatchIn(clean)
+        return Answer(diag.take(600), "rien", null, bug)
+    }
 
     // ---------- l'appel ----------
 
@@ -126,7 +144,7 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
     fun diagnose(context: Context, panne: String): Result {
         val rapport = runCatching { Rapport666.build(context) }.getOrDefault("(rapport indisponible)")
         val user = scrub("PANNE QUI VIENT DE SONNER :\n$panne\n\nRAPPORT DE LA SHIELD :\n" + rapport.take(60_000))
-        return when (val c = callClaude(context, SYSTEM, user, 500)) {
+        return when (val c = callClaude(context, SYSTEM, user, 900)) {
             is Call.Failed -> Result.Skipped(c.why)
             is Call.Done -> parseAnswer(c.text)?.let { Result.Ok(it, c.costMicros) } ?: Result.Skipped("réponse illisible")
         }

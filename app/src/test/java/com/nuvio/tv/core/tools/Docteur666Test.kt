@@ -37,6 +37,14 @@ class Docteur666Test {
 
 /** 02/12 : étages 1 (toutes les pannes), 2 (réparateur) et 3 (Juge). */
 class Cerveau666Test {
+    @Test fun `reponse pas propre - diagnostic recupere, jamais d'action`() {
+        val a = Docteur666.parseAnswer("{\"diagnostic\": \"Lumio666 renvoie \"502\" : c'est chez eux.\", \"action\": \"pause\", \"cible\": \"lumio666\", \"bug\": false}")!!
+        assertTrue(a.diagnostic.contains("502")); assertEquals("rien", a.action)
+        val b = Docteur666.parseAnswer("Le serveur de Lumio666 est en panne, rien à faire de ton côté.")!!
+        assertTrue(b.diagnostic.startsWith("Le serveur")); assertEquals("rien", b.action)
+        assertNull(Docteur666.parseAnswer("   "))
+    }
+
     @Test fun `bug lu, faux par defaut`() {
         assertTrue(Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rien\",\"bug\":true}")!!.bug)
         assertFalse(Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rien\"}")!!.bug)

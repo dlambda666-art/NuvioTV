@@ -71,7 +71,21 @@ Réponds UNIQUEMENT par un objet JSON {"<nom exact>": "VF|VOSTFR|VO|?", ...}, sa
 """.trim()
 
     /** Règle pure (testée) : lit la réponse ; seuls les noms demandés et les verdicts connus sont gardés. */
-    fun parseVerdicts(text: String, asked: List<String>): Map<String, String> = runCatching {
+    fun parseVerdicts(text: String, asked: List<String>): Map<String, String> =
+        strictVerdicts(text, asked).ifEmpty { looseVerdicts(text, asked) }
+
+    /** 02/12 : JSON pas tout à fait propre → on lit les paires « "nom": "VF" » une par une. */
+    private fun looseVerdicts(text: String, asked: List<String>): Map<String, String> {
+        val byKey = asked.associateBy { key(it) }
+        val out = HashMap<String, String>()
+        Regex(""""([^"\n]{4,300})"\s*:\s*"(VF|VOSTFR|VOST|VO|\?)"""", RegexOption.IGNORE_CASE).findAll(text).forEach { m ->
+            val k = key(m.groupValues[1]); val v = m.groupValues[2].uppercase().let { if (it == "VOST") "VOSTFR" else it }
+            if (byKey.containsKey(k)) out[k] = v
+        }
+        return out
+    }
+
+    private fun strictVerdicts(text: String, asked: List<String>): Map<String, String> = runCatching {
         val start = text.indexOf('{'); val end = text.lastIndexOf('}')
         if (start < 0 || end <= start) return emptyMap()
         val o = JSONObject(text.substring(start, end + 1))
