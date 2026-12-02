@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -1255,10 +1256,18 @@ private fun TocRow666(title: String, roman: String, selected: Boolean, modifier:
     ) {
         Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(roman, modifier = Modifier.width(38.dp), color = Color(0xFF9C8B78), style = MaterialTheme.typography.bodySmall)
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            // 02/12 (David : titres coupés) : le chapitre choisi fait défiler son titre en entier
+            Text(
+                title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                modifier = if (selected) Modifier.basicMarquee666() else Modifier
+            )
         }
     }
 }
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.basicMarquee666(): Modifier =
+    this.then(Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 600, velocity = 40.dp))
 
 /** 01/12 : une ligne qu'on ne fait que lire, mais qu'on peut atteindre à la télécommande (la page défile jusqu'à elle). */
 @Composable

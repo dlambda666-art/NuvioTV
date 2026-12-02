@@ -6,8 +6,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -95,12 +98,26 @@ fun Synopsis666(data: Synopsis666Data?, modifier: Modifier = Modifier, lines: In
             }
             d.description?.let {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    it,
-                    maxLines = lines,
-                    overflow = TextOverflow.Ellipsis,
-                    style = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, color = textGreen666, shadow = shadow666)
-                )
+                // 02/12 (David : résumés coupés dans le cimetière) : plus de « … » : si le résumé dépasse,
+                // il défile tout doucement dans sa fenêtre de $lines lignes (comme un générique), puis revient au début.
+                val scroll = androidx.compose.foundation.rememberScrollState()
+                androidx.compose.runtime.LaunchedEffect(it) {
+                    scroll.scrollTo(0)
+                    while (true) {
+                        kotlinx.coroutines.delay(2_500L)
+                        val max = scroll.maxValue
+                        if (max <= 0) break
+                        scroll.animateScrollTo(max, androidx.compose.animation.core.tween(durationMillis = (max * 45).coerceIn(1_500, 20_000), easing = androidx.compose.animation.core.LinearEasing))
+                        kotlinx.coroutines.delay(3_000L)
+                        scroll.animateScrollTo(0, androidx.compose.animation.core.tween(600))
+                    }
+                }
+                Box(Modifier.heightIn(max = (23 * lines).dp).verticalScroll(scroll, enabled = false)) {
+                    Text(
+                        it,
+                        style = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, color = textGreen666, shadow = shadow666)
+                    )
+                }
             }
             if (d.genres.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
