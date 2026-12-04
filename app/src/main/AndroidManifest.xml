@@ -113,6 +113,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- 04/12 : réponse d'Android à l'installation d'une mise à jour (sans écran « OK / Ouvrir ») -->
+        <receiver
+            android:name=".core.wake.InstallResult666"
+            android:exported="false" />
+
         <!-- FrankenStream (16/11) : toujours revenir à FrankenStream (accessibilité, activée une fois) -->
         <service
             android:name=".core.wake.Return666Service"

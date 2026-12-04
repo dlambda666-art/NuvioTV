@@ -320,7 +320,8 @@ class UpdateViewModel @Inject constructor(
         }
 
         _uiState.update { it.copy(showUnknownSourcesDialog = false) }
-        ApkInstaller.launchInstall(context, apkFile)
+        // 04/12 : installation par session (copie du fichier) : hors du fil principal
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { ApkInstaller.launchInstall(context, apkFile) }
     }
 
     fun openUnknownSourcesSettings() {

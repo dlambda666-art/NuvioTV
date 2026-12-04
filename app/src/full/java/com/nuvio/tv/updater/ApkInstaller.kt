@@ -30,7 +30,42 @@ object ApkInstaller {
         }
     }
 
+    /**
+     * 04/12 (David : la Shield revenait parfois sur l'écran « OK / Ouvrir » de l'installation) : on installe
+     * par une session Android (juste la fenêtre de confirmation, plus d'écran de fin qui reste derrière).
+     * En cas de souci, on retombe sur l'ancienne méthode. À appeler hors du fil principal.
+     */
     fun launchInstall(context: Context, apkFile: File) {
+        com.nuvio.tv.core.wake.InstallResult666.fallback = { ctx, path -> launchInstallLegacy(ctx, File(path)) }
+        com.nuvio.tv.core.wake.WakeLaunch666.markRelaunchAfterUpdate(context)
+        val ok = runCatching {
+            val installer = context.packageManager.packageInstaller
+            val params = android.content.pm.PackageInstaller.SessionParams(
+                android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL
+            ).apply {
+                setAppPackageName(context.packageName)
+                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+            val id = installer.createSession(params)
+            installer.openSession(id).use { session ->
+                session.openWrite("frank.apk", 0, apkFile.length()).use { out ->
+                    apkFile.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val result = Intent(context, com.nuvio.tv.core.wake.InstallResult666::class.java)
+                    .setPackage(context.packageName)
+                    .putExtra(com.nuvio.tv.core.wake.InstallResult666.EXTRA_APK, apkFile.absolutePath)
+                val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                val pending = android.app.PendingIntent.getBroadcast(context, id, result, flags)
+                session.commit(pending.intentSender)
+            }
+        }.isSuccess
+        if (!ok) launchInstallLegacy(context, apkFile)
+    }
+
+    /** L'ancienne méthode : l'écran d'installation d'Android (laisse « OK / Ouvrir » à la fin). */
+    fun launchInstallLegacy(context: Context, apkFile: File) {
         val authority = "${BuildConfig.APPLICATION_ID}.fileprovider"
         val uri = FileProvider.getUriForFile(context, authority, apkFile)
 
