@@ -78,6 +78,7 @@ object WakeLaunch666 {
     /** Garde en mémoire (même si l'appli est tuée par une mise à jour) que FrankenStream était à l'écran. */
     fun onResumed(context: Context, r: Boolean) {
         onResumed(r)
+        Garde666.markFront(context, r)   // 04/12 : pour le gardien (autre processus)
         runCatching { context.getSharedPreferences(PREFS_OPEN, Context.MODE_PRIVATE).edit().putBoolean("was_front", r).apply() }
         if (r) Rescue666.onFrankInFront(context)
     }

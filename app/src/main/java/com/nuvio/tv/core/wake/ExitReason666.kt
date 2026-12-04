@@ -44,7 +44,9 @@ object ExitReason666 {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         runCatching { backfill(context, context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager) }
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val info = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull() ?: return
+        // 04/12 : seulement le processus principal (pas le gardien ni celui des images d'aperçu)
+        val info = am.getHistoricalProcessExitReasons(context.packageName, 0, 6)
+            .firstOrNull { it.processName == context.packageName } ?: return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (info.timestamp <= prefs.getLong("seen", 0L)) return
         prefs.edit().putLong("seen", info.timestamp).apply()
@@ -64,6 +66,8 @@ object ExitReason666 {
             else -> prefs.getString("crash_pending", null)
         }
         prefs.edit().remove("crash_pending").apply()
+        // 04/12 : ce qu'Android dit de la fermeture (signal, mémoire au moment de mourir) → Rapport
+        val details = details(info)
         // 02/12 : un plantage ou un blocage → le Docteur Frank l'examine (et si c'est un bug, le réparateur)
         if (info.reason == ApplicationExitInfo.REASON_CRASH || info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
             info.reason == ApplicationExitInfo.REASON_ANR
@@ -74,15 +78,34 @@ object ExitReason666 {
                     (where?.let { "\nLignes du code au moment du problème :\n$it" } ?: "")
             )
         }
-        if (!where.isNullOrBlank()) {
+        if (!where.isNullOrBlank() || details.isNotBlank()) {
             val list = prefs.getString("traces", "").orEmpty().split("\n\n").filter { it.isNotBlank() }.takeLast(4)
             val entry = "%02d/%02d %02d:%02d · %s\n%s".format(
                 java.time.Instant.ofEpochMilli(info.timestamp).atZone(java.time.ZoneId.systemDefault()).dayOfMonth,
                 java.time.Instant.ofEpochMilli(info.timestamp).atZone(java.time.ZoneId.systemDefault()).monthValue,
-                t.hour, t.minute, why, where
+                t.hour, t.minute, why, listOfNotNull(details.ifBlank { null }, where?.ifBlank { null }).joinToString("\n")
             )
             prefs.edit().putString("traces", (list + entry).joinToString("\n\n")).apply()
         }
+    }
+
+    /** 04/12 : ce qu'Android a noté sur la mort de Frank (et, pour un plantage natif, les bibliothèques en cause). */
+    private fun details(info: ApplicationExitInfo): String {
+        val base = "Android : ${info.description.orEmpty().take(120).ifBlank { "-" }} · code ${info.status} · " +
+            "importance ${info.importance} · mémoire au moment de mourir ${info.pss / 1024} Mo (pss), ${info.rss / 1024} Mo (rss)"
+        val native = if (info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) runCatching {
+            info.traceInputStream?.use { nativeHints(it.readBytes()) }
+        }.getOrNull() else null
+        return listOfNotNull(base, native?.ifBlank { null }?.let { "natif : $it" }).joinToString("\n")
+    }
+
+    /** Règle pure (testée) : dans un rapport de plantage natif (binaire), les noms lisibles utiles (.so, abort…). */
+    fun nativeHints(bytes: ByteArray, max: Int = 10): String {
+        val runs = Regex("""[\x20-\x7e]{6,}""").findAll(String(bytes, Charsets.ISO_8859_1)).map { it.value.trim() }
+        return runs.filter { r ->
+            r.contains(".so") || r.contains("Abort", true) || r.contains("signal", true) || r.startsWith("SIG") ||
+                r.contains("Thread", false) || r.contains("fault", true)
+        }.map { it.take(140) }.distinct().take(max).joinToString(" | ")
     }
 
     /** Règle pure (testée) : les 14 premières lignes « at … » du fil principal d'un rapport de blocage Android. */
@@ -112,7 +135,11 @@ object ExitReason666 {
         Thread.setDefaultUncaughtExceptionHandler { thread, e ->
             runCatching {
                 app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putString("crash_pending", "fil « ${thread.name} »\n" + crashFrames(e)).commit()
+                    .putString("crash_pending", "fil « ${thread.name} »\n" + crashFrames(e) +
+                        // 04/12 : plus de fils possibles (pthread_create) → qui les occupe ?
+                        (if (e is OutOfMemoryError || e.cause is OutOfMemoryError)
+                            "\nfils : " + (Mem666.now()?.threads ?: "?") + " · " + Mem666.threadFamilies() else "")
+                    ).commit()
             }
             previous?.uncaughtException(thread, e)
         }

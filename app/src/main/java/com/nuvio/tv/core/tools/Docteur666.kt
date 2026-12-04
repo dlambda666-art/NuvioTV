@@ -163,6 +163,9 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
         val body = JSONObject()
             .put("model", MODEL)
             .put("max_tokens", maxTokens)
+            // 04/12 (« réponse illisible » encore) : Haiku 5.5 réfléchit d'office, et sa réflexion mangeait
+            // toute la réponse permise sur les gros plantages → aucun texte. Réflexion coupée : réponse directe.
+            .put("thinking", JSONObject().put("type", "disabled"))
             .put("system", system)
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
         val conn = (URL(API).openConnection() as HttpURLConnection).apply {
@@ -191,6 +194,7 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
                 (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.filter { it.optString("type") == "text" }
                     .joinToString("") { it.optString("text") }
             }.orEmpty()
+            if (text.isBlank()) return Call.Failed("réponse vide (${resp.optString("stop_reason", "?")})")
             Call.Done(text, cost)
         } catch (t: Throwable) {
             Call.Failed("pas de réponse (${t.javaClass.simpleName})")

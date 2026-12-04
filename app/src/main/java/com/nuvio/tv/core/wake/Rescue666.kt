@@ -42,9 +42,9 @@ object Rescue666 {
 
     /** Battement du lecteur (toutes les 5 s pendant un film) ; 0 = film fermé normalement. */
     fun beat(context: Context, now: Long = System.currentTimeMillis()) =
-        runCatching { p(context).edit().putLong("beat", now).apply() }
+        runCatching { p(context).edit().putLong("beat", now).apply(); Garde666.markBeat(context, now); Mem666.sample(context) }
 
-    fun stopBeat(context: Context) = runCatching { p(context).edit().putLong("beat", 0L).apply() }
+    fun stopBeat(context: Context) = runCatching { p(context).edit().putLong("beat", 0L).apply(); Garde666.markBeat(context, 0L) }
 
     fun lastBeat(context: Context): Long = runCatching { p(context).getLong("beat", 0L) }.getOrDefault(0L)
 

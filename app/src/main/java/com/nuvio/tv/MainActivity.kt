@@ -385,7 +385,10 @@ open class MainActivity : ComponentActivity() {
         // rien d'urgent pour afficher l'accueil)
         run {
             val appCtx666 = applicationContext
-            Thread { runCatching { com.nuvio.tv.core.wake.ExitReason666.logLastExit(appCtx666) } }.apply { priority = Thread.MIN_PRIORITY }.start()
+            Thread {
+                runCatching { com.nuvio.tv.core.wake.ExitReason666.logLastExit(appCtx666) }
+                runCatching { com.nuvio.tv.core.wake.Garde666.flushRevives(appCtx666) }
+            }.apply { priority = Thread.MIN_PRIORITY }.start()
         }
         runCatching { com.nuvio.tv.core.wake.ExitReason666.installCrashCatcher(this) }
         com.nuvio.tv.core.tools.Light666.init(this)
@@ -434,6 +437,9 @@ open class MainActivity : ComponentActivity() {
 
         // 666TV : 666TV s'ouvre tout seul quand la TV s'allume (droit « par-dessus les autres applis »).
         com.nuvio.tv.core.wake.WakeLaunch666.start(this)
+        // 04/12 : le gardien (petit processus à part) rouvre Frank s'il meurt (plantage, fermé par Android)
+        runCatching { com.nuvio.tv.core.wake.Garde666.attach(this) }
+        runCatching { com.nuvio.tv.core.wake.Mem666.start(this) }
         if (intent?.getBooleanExtra(com.nuvio.tv.core.wake.WakeLaunch666.EXTRA_WAKE, false) == true) {
             com.nuvio.tv.core.wake.WakeLaunch666.notifyWake()
         }

@@ -81,6 +81,8 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 15/11 : le petit processus des images d'aperçu (FFmpeg) ne lance rien d'autre
         val proc666 = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else null
         if (proc666?.endsWith(":thumbs666") == true) return
+        // 04/12 : le gardien (rouvre Frank s'il meurt) ne charge rien de Frank
+        if (proc666?.endsWith(com.nuvio.tv.core.wake.Garde666.PROCESS_SUFFIX) == true) return
         // 01/12 : chronomètre du démarrage (Rapport pour Claude)
         com.nuvio.tv.core.tools.Start666.processStarted()
         SentryInitializer.start(this, sentrySettingsDataStore)

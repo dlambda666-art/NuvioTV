@@ -113,6 +113,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- 04/12 : le gardien, dans un petit processus à part : rouvre Frank au réveil ou s'il meurt en plein film -->
+        <service
+            android:name=".core.wake.GardeService"
+            android:exported="false"
+            android:process=":garde"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Rouvre FrankenStream s'il se ferme" />
+        </service>
+
         <!-- 04/12 : réponse d'Android à l'installation d'une mise à jour (sans écran « OK / Ouvrir ») -->
         <receiver
             android:name=".core.wake.InstallResult666"

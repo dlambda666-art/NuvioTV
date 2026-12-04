@@ -132,6 +132,11 @@ object Rapport666 {
         if (traces.isBlank()) line("(aucun noté)") else traces.lines().forEach { out.append(cleanTrace(it)).append('\n') }
         line()
 
+        // 04/12 : fils et mémoire de chaque vie de Frank (Frank qui se ferme sur la Shield du haut)
+        line("== Mémoire et fils (chaque vie de Frank) ==")
+        runCatching { com.nuvio.tv.core.wake.Mem666.lines(context) }.getOrDefault(emptyList()).forEach { line(it) }
+        line()
+
         // 26/11 (David : pertes de son au début des films, Shield du bas) : les 10 premières minutes de chaque film
         line("== Son (début des derniers films) ==")
         val son = runCatching { Son666.entries(context) }.getOrDefault(emptyList())
