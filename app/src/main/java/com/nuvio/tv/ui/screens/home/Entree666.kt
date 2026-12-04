@@ -44,8 +44,8 @@ fun Entree666Layer(modifier: Modifier = Modifier) {
         List(if (light) 70 else 110) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
     }
     val sprites: List<ImageBitmap> = listOf(
-        com.nuvio.tv.R.drawable.ghost_666_0, com.nuvio.tv.R.drawable.ghost_666_1,
-        com.nuvio.tv.R.drawable.ghost_666_2, com.nuvio.tv.R.drawable.ghost_666_3
+        com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
+        com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
     ).map { ImageBitmap.imageResource(it) }
     val ghosts = remember { mutableListOf<EntreeGhost>() }
     val ghostRng = remember { java.util.Random() }
@@ -114,7 +114,9 @@ fun Entree666Layer(modifier: Modifier = Modifier) {
                             bmp, srcOffset = IntOffset.Zero, srcSize = IntSize(bmp.width, bmp.height),
                             dstOffset = IntOffset((-width / 2).toInt(), (-height / 2).toInt()),
                             dstSize = IntSize(width.toInt(), height.toInt()),
-                            alpha = a.coerceIn(0f, 1f), blendMode = BlendMode.Plus
+                            // 04/12 (David : carré noir derrière le spectre quand la morgue ou la pierre s'ouvre) :
+                            // sprites détourés (fond transparent), dessinés normalement → plus de carré pendant le fondu
+                            alpha = a.coerceIn(0f, 1f)
                         )
                     }
                 }
