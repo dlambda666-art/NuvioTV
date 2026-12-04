@@ -198,7 +198,7 @@ private val BloodShine = Color(0x55C8A096)
 
 /** À poser juste au-dessus de l'image de fond (Crop, aligné en haut à droite). */
 @Composable
-fun Abattoir666Layer(visible: Boolean, modifier: Modifier = Modifier) {
+fun Abattoir666Layer(visible: Boolean, modifier: Modifier = Modifier, fade: () -> Float = { 1f }) {
     val opening = Door666.opening || Morgue666.opening
     // la porte : le néon meurt d'abord (1,2 s dans le noir), puis le cimetière apparaît
     val alpha by animateFloatAsState(
@@ -213,7 +213,7 @@ fun Abattoir666Layer(visible: Boolean, modifier: Modifier = Modifier) {
     // 23/11 : le son de l'Abattoir ne joue plus ici en boucle : une fois, à l'ouverture des portes du cinéma
     if (alpha <= 0f) return
     // 04/12 (David) : plus d'Abattoir : l'entrée est le cimetière de l'écran de veille (lune + neige)
-    Entree666Layer(modifier.graphicsLayer { this.alpha = alpha })
+    Entree666Layer(modifier, alpha = alpha * fade().coerceIn(0f, 1f))
 }
 
 private fun DrawScope.drawDrop(d: Abattoir666.Drop, x: Float, y0: Float, u: Float, alpha: Float) {

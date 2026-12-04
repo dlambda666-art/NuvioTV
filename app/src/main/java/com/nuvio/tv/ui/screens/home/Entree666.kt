@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.IntSize
  * et la neige par rafales de l'écran de veille. Derrière les tuiles (morgue, pierre), jamais par-dessus.
  * Léger : un seul Canvas, ~25 images/s, 110 flocons (70 sur la Shield du haut).
  * 04/12 (2) (David : « garde les spectres, sans leur son ; on le garde pour l'écran de veille ») : les
+ * (4/12, 3) : pas de calque transparent (graphicsLayer alpha) pendant l'ouverture de la morgue / de la pierre :
+ * les spectres (JPG sur fond noir, lumière additive) y faisaient un carré noir. Le fondu passe par [alpha].
  * spectres de l'écran de veille passent aussi, en silence ; un passage sur trois, le grand qui fonce vers nous.
  */
 private class EntreeGhost(
@@ -37,7 +39,7 @@ private class EntreeGhost(
 private val GHOST_FACES_LEFT = booleanArrayOf(false, true, false, true)
 
 @Composable
-fun Entree666Layer(modifier: Modifier = Modifier) {
+fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val light = com.nuvio.tv.core.tools.Light666.active
     val flakes = remember {
         val rng = java.util.Random(666)
@@ -68,12 +70,12 @@ fun Entree666Layer(modifier: Modifier = Modifier) {
         drawCircle(
             Brush.radialGradient(0f to Color(0x78FF6E50), 0.82f to Color(0x64F02819), 1f to Color.Transparent,
                 center = Offset(mx, my), radius = r * 1.1f),
-            radius = r * 1.1f, center = Offset(mx, my), blendMode = BlendMode.Plus
+            radius = r * 1.1f, center = Offset(mx, my), alpha = alpha, blendMode = BlendMode.Plus
         )
         drawCircle(
             Brush.radialGradient(0.3f to Color(0xA0FF3C28), 0.6f to Color(0x3CD21414), 1f to Color.Transparent,
                 center = Offset(mx, my), radius = r * 3.6f),
-            radius = r * 3.6f, center = Offset(mx, my), blendMode = BlendMode.Plus
+            radius = r * 3.6f, center = Offset(mx, my), alpha = alpha, blendMode = BlendMode.Plus
         )
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
@@ -128,7 +130,7 @@ fun Entree666Layer(modifier: Modifier = Modifier) {
             val y = ((f[1] + t * 0.12f * sp) % 1.05f) * h
             val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
                 kotlin.math.sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
-            drawCircle(Color.White.copy(alpha = (110 + 120 * sp) / 255f), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
+            drawCircle(Color.White.copy(alpha = (110 + 120 * sp) / 255f * alpha), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
         }
     }
 }

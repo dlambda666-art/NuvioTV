@@ -190,11 +190,11 @@ internal fun ModernHeroMediaLayer(
             )
         }
         // 666TVF : le fond abattoir est vivant (sang qui goutte, néon qui clignote), derrière les tuiles
+        // 04/12 : le fondu passe par fade (un calque transparent ferait un carré noir derrière les spectres)
         Abattoir666Layer(
             visible = displayedBackdrop == COLLECTIONS_BACKDROP_666,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = 1f - transitionProgressState.value }
+            modifier = Modifier.fillMaxSize(),
+            fade = { 1f - transitionProgressState.value }
         )
         if (shouldPlay) {
             val trailerUrlVal = heroTrailerUrl()

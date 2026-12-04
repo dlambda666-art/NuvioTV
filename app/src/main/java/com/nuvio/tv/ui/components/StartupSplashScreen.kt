@@ -218,13 +218,23 @@ fun StartupSplashScreen(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = maxWidth
             val h = maxHeight
-            // le médaillon de Riho, au centre de l'écran noir
+            // 04/12 (David) : le nom FrankenStream (Creepster, vert / mauve, comme au cinéma), bien centré, sans Frank
+            val lw = w * 0.42f
+            val lh = lw * (404f / 800f)
+            Image(
+                painter = painterResource(R.drawable.splash_logo_666),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(width = lw, height = lh)
+                    .offset(x = (w - lw) / 2, y = (h - lh) / 2)
+            )
+            // le médaillon de Riho, sous le nom, s'il faut charger
             Image(
                 painter = painterResource(R.drawable.riho_666),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(w * 0.172f)
-                    .offset(x = w * 0.5f - w * 0.086f, y = h * 0.5f - w * 0.086f)
+                    .size(w * 0.11f)
+                    .offset(x = w * 0.5f - w * 0.055f, y = h * 0.8f - w * 0.055f)
                     .graphicsLayer { rotationZ = spin; alpha = riho.value }
             )
         }
