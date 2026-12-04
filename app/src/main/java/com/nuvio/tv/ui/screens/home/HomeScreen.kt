@@ -186,6 +186,12 @@ fun HomeScreen(
         }
         // Wait until catalog loading has completed with content AND the CW
         // pipeline has completed its first emission.
+        // 04/12 (David : plus de cinéma ; l'entrée n'a que la morgue et la pierre) : l'entrée s'affiche dès que
+        // la morgue (Continuer à regarder) et la pierre sont prêtes ; les catalogues du cimetière (Top 10…)
+        // finissent de charger derrière.
+        if (!homeStableGateReleased && hasCollectionContent && initialCwResolved && modernPresentationReady) {
+            homeStableGateReleased = true
+        }
         if (!homeStableGateReleased &&
             catalogLoadingStarted &&
             !uiState.isLoading &&

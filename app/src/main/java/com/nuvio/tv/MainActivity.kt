@@ -1698,18 +1698,18 @@ open class MainActivity : ComponentActivity() {
                             startupLoadingState.complete = true
                         }
                     }
-                    // 666TV : au réveil de la Shield, l'ouverture (pentagramme + orage) se rejoue ~4 s.
+                    // 04/12 (David) : au réveil, plus de cinéma : on est directement dans le cimetière, avec Machine Head
                     val wakeNonce by com.nuvio.tv.core.wake.WakeLaunch666.wakeNonce.collectAsState()
-                    var wakeSplashActive by remember { mutableStateOf(false) }
+                    val wakeCtx666 = LocalContext.current
                     LaunchedEffect(wakeNonce) {
                         if (wakeNonce > 0) {
-                            wakeSplashActive = true
-                            kotlinx.coroutines.delay(4_000L)
-                            wakeSplashActive = false
+                            runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.preload(wakeCtx666) }
+                            kotlinx.coroutines.delay(400L)
+                            runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.onDoorsOpening(wakeCtx666) }
                         }
                     }
-                    // 666TV : l'écran d'ouverture animé est toujours affiché.
-                    val showSplash = wakeSplashActive || shouldShowStartupSplash(
+                    // 04/12 : écran noir + Riho seulement pendant le chargement du démarrage
+                    val showSplash = shouldShowStartupSplash(
                         enabled = true || startupSplashEnabled,
                         complete = startupLoadingState.complete,
                         destination = startupDestination

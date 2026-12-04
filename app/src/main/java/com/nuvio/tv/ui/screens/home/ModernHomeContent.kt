@@ -182,7 +182,8 @@ fun ModernHomeContent(
         uiState.homeRows.any { it is HomeRow.CollectionRow }
     }
     val hasCatalogs = uiState.catalogRows.isNotEmpty()
-    if (hasCollections && !hasCatalogs && uiState.installedAddonsCount > 0 && uiState.isLoading) {
+    // 04/12 : l'entrée (morgue + pierre) n'attend plus les catalogues ; seule une page de catégories attend
+    if (hasCollections && !hasCatalogs && uiState.installedAddonsCount > 0 && uiState.isLoading && forcedBackdrop666 != null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // 25/11 (David) : derrière les portes du cinéma on voit déjà l'Abattoir, pas un écran noir avec
             // le petit pentacle ; le pentacle ne tourne que si ça charge encore une fois le cinéma parti
@@ -198,10 +199,9 @@ fun ModernHomeContent(
                 LoadingIndicator()
             } else {
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.fond_collections_666),
+                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_entree_666),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    alignment = Alignment.TopEnd,
                     modifier = Modifier.fillMaxSize()
                 )
                 Abattoir666Layer(visible = true, modifier = Modifier.fillMaxSize())

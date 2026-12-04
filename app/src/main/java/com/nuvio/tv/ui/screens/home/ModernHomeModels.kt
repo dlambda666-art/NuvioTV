@@ -702,4 +702,4 @@ internal val MORGUE_BACKDROP_666: String =
     "android.resource://${com.nuvio.tv.BuildConfig.APPLICATION_ID}/${com.nuvio.tv.R.drawable.bg_morgue_666}"
 
 internal val COLLECTIONS_BACKDROP_666: String =
-    "android.resource://${com.nuvio.tv.BuildConfig.APPLICATION_ID}/${com.nuvio.tv.R.drawable.fond_collections_666}"
+    "android.resource://${com.nuvio.tv.BuildConfig.APPLICATION_ID}/${com.nuvio.tv.R.drawable.bg_entree_666}"

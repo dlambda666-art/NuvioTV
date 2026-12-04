@@ -487,8 +487,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             }
             item {
                 ActionRow(
-                    "Ouvrir sur l'Abattoir : " + if (abattoirOpen) "activé" else "coupé",
-                    "Au réveil de la Shield et en revenant de l'accueil Nvidia, tu arrives sur l'Abattoir (jamais pendant un film). Coupé : tu retrouves l'écran où tu étais.",
+                    "Ouvrir sur l'entrée du cimetière : " + if (abattoirOpen) "activé" else "coupé",
+                    "Au réveil de la Shield et en revenant de l'accueil Nvidia, tu arrives à l'entrée du cimetière (jamais pendant un film). Coupé : tu retrouves l'écran où tu étais.",
                     onClick = {
                         abattoirOpen = !abattoirOpen
                         com.nuvio.tv.core.wake.WakeLaunch666.setAbattoirOnOpen(context, abattoirOpen)
@@ -565,17 +565,6 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     }
                 )
             }
-            item {
-                var bzzt by remember { mutableStateOf(com.nuvio.tv.ui.screens.home.Abattoir666.buzzEnabled(context)) }
-                ActionRow(
-                    "Bzzt du néon de l'abattoir : " + if (bzzt) "activé" else "coupé",
-                    "Le petit grésillement quand le néon coupe (toutes les 9 s et à la cloche)",
-                    onClick = {
-                        bzzt = !bzzt
-                        com.nuvio.tv.ui.screens.home.Abattoir666.setBuzzEnabled(context, bzzt)
-                    }
-                )
-            }
             // 18/11 : son d'ambiance de l'Abattoir (fichier choisi sur la Shield, coupé par défaut)
             item {
                 var snd by remember { mutableStateOf(com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)) }
@@ -592,8 +581,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 }
                 Column {
                     ActionRow(
-                        "Son de l'Abattoir : " + com.nuvio.tv.ui.screens.home.AbattoirSound666.modeLabel(snd.mode),
-                        "Une fois (~20 s), quand les portes de l'Abattoir s'ouvrent après le cinéma ; jamais pendant un film. OK : marche / arrêt",
+                        "Son de l'entrée (Machine Head) : " + com.nuvio.tv.ui.screens.home.AbattoirSound666.modeLabel(snd.mode),
+                        "Une fois (~20 s), en arrivant dans le cimetière (au lancement et au réveil) ; jamais pendant un film. OK : marche / arrêt",
                         onClick = {
                             com.nuvio.tv.ui.screens.home.AbattoirSound666.nextMode(context)
                             snd = com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)

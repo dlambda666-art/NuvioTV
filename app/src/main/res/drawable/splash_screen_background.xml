@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FrankenStream (15/11) : dès le lancement, la salle de cinéma avec Frank (plus l ancien enfer). -->
+<!-- 04/12 : au lancement, écran noir (le médaillon de Riho n'apparaît que si le chargement dure). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/splash_background" />
         </shape>
-    </item>
-    <item>
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/splash_window_666" />
     </item>
 </layer-list>
