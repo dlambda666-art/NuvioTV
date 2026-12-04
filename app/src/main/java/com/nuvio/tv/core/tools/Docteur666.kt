@@ -143,7 +143,12 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
     /** À appeler hors du fil principal. */
     fun diagnose(context: Context, panne: String): Result {
         val rapport = runCatching { Rapport666.build(context) }.getOrDefault("(rapport indisponible)")
-        val user = scrub("PANNE QUI VIENT DE SONNER :\n$panne\n\nRAPPORT DE LA SHIELD :\n" + rapport.take(60_000))
+        // 04/12 : le Docteur avait pris un vieux plantage (lecteur M6+, retiré le 26/11) pour un bug actuel
+        val today = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.FRANCE).format(java.util.Date())
+        val contexte = "Nous sommes le $today. Les plantages et blocages notés il y a plus de 3 jours datent sans doute " +
+            "d'une version d'avant et peuvent être déjà corrigés : ne les compte comme un bug (bug = true) que s'ils se " +
+            "répètent ces 3 derniers jours."
+        val user = scrub("$contexte\n\nPANNE QUI VIENT DE SONNER :\n$panne\n\nRAPPORT DE LA SHIELD :\n" + rapport.take(60_000))
         return when (val c = callClaude(context, SYSTEM, user, 900)) {
             is Call.Failed -> Result.Skipped(c.why)
             is Call.Done -> parseAnswer(c.text)?.let { Result.Ok(it, c.costMicros) } ?: Result.Skipped("réponse illisible")
