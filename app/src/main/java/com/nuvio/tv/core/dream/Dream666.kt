@@ -224,7 +224,8 @@ private class Dream666View(context: Context) : View(context) {
     /** The Thing : tempête de neige, toutes les nuits (23/11 : fond enneigé de David). */
     private val snowNight = com.nuvio.tv.core.horreur.Horreur666.snowNight(System.currentTimeMillis() / 86_400_000L)
     private val flakes = List(if (Light666.active) 90 else 170) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
-    private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    // 5/12 (David : « tout ce qui est neige devient rouge sang ») : flocons rouge sang
+    private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(200, 16, 30) }
     private fun drawSnow(canvas: Canvas, t: Float, w: Float, h: Float) {
         if (!snowNight) return
         for (f in flakes) {
@@ -233,7 +234,7 @@ private class Dream666View(context: Context) : View(context) {
             // 02/12 (David : « qu'elle tombe dans tous les sens, droite, gauche, droite ») : le vent tourne par rafales
             val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
                 sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
-            snowPaint.alpha = (110 + 120 * sp).toInt()
+            snowPaint.alpha = (130 + 120 * sp).toInt().coerceAtMost(255)
             canvas.drawCircle(x, y, 1.8f + 3.6f * sp, snowPaint)
         }
         // le blizzard : un voile blanc qui pulse

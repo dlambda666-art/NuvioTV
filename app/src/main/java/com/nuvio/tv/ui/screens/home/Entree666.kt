@@ -241,19 +241,20 @@ fun moonShadowPath666(c: Offset, r: Float, phase: Float): Path {
     return Path().apply { op(disc, litOnDisc, PathOperation.Difference) }
 }
 
-/** 5/12 : nappes de brouillard (6 grandes taches floues) qui glissent lentement au ras du sol. */
+/** 5/12 : nappes de brouillard qui glissent lentement au ras du sol. (5/12, 2 : David ne le voyait pas → plus
+ *  épais, plus large, gris pâle bien visible sur la neige rouge.) */
 private fun DrawScope.drawFog666(t: Float, alpha: Float) {
     val w = size.width; val h = size.height
-    for (i in 0 until 6) {
-        val speed = 0.006f + i * 0.0025f
-        val x = (((i * 0.19f + t * speed) % 1.3f) - 0.15f) * w
-        val y = h * (0.66f + (i % 3) * 0.09f) + kotlin.math.sin(t * 0.21f + i) * h * 0.012f
-        val rw = w * (0.22f + (i % 2) * 0.08f)
-        val a = (0.13f + (i % 3) * 0.03f) * alpha
+    for (i in 0 until 8) {
+        val speed = 0.008f + i * 0.003f
+        val x = (((i * 0.17f + t * speed) % 1.4f) - 0.2f) * w
+        val y = h * (0.62f + (i % 4) * 0.08f) + kotlin.math.sin(t * 0.21f + i) * h * 0.012f
+        val rw = w * (0.30f + (i % 2) * 0.10f)
+        val a = (0.34f + (i % 3) * 0.06f) * alpha
         translate(x, y) {
             scale(1f, 0.28f, pivot = Offset.Zero) {
                 drawCircle(
-                    Brush.radialGradient(0f to Color.White.copy(alpha = a), 0.6f to Color.White.copy(alpha = a * 0.45f), 1f to Color.Transparent,
+                    Brush.radialGradient(0f to Color(0xFFD8DCE4).copy(alpha = a), 0.6f to Color(0xFFD8DCE4).copy(alpha = a * 0.5f), 1f to Color.Transparent,
                         center = Offset.Zero, radius = rw),
                     radius = rw, center = Offset.Zero
                 )
