@@ -258,7 +258,7 @@ object Horreur666 {
     @Suppress("UNUSED_PARAMETER")
     fun chestbursterFor(context: Context, seriesIds: List<String>): Boolean = chestburster(seriesIds)
 
-    /** Règle pure (testée) : taille du chestburster à l'instant t : il jaillit (rebond), reste, puis s'efface après 4 s. */
+    /** Règle pure (testée) : taille du chestburster à l'instant t : il jaillit (rebond) puis reste. */
     fun burstScale(tMs: Long): Float = when {
         tMs < 0 -> 0f
         tMs < 450 -> { val k = tMs / 450f; (k * (1.25f - 0.25f * k)).coerceAtMost(1.15f) }
@@ -266,12 +266,8 @@ object Horreur666 {
         else -> 1f
     }
 
-    fun burstAlpha(tMs: Long): Float = when {
-        tMs < 0 -> 0f
-        tMs < 4_000 -> 1f
-        tMs < 5_000 -> 1f - (tMs - 4_000) / 1_000f
-        else -> 0f
-    }
+    /** 5/12 (David : « le chestburster disparaît très vite ») : il reste tant que l'annonce est là. */
+    fun burstAlpha(tMs: Long): Float = if (tMs < 0) 0f else 1f
 
     /**
      * Règle pure (testée) : le facehugger sort de l'œuf une ouverture sur deux (25/11 : toutes les 30 s).

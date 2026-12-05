@@ -237,7 +237,7 @@ object Announce666 {
                 clipChildren = false
                 beast.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(1_600).setDuration(600)
                     .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
-                    .withEndAction { beast.animate().alpha(0f).setStartDelay(3_400).setDuration(1_000).start() }.start()
+                    .start()   // 5/12 (David) : il reste tant que l'annonce est affichée
             }
             val container = LinearLayout(app).apply {
                 orientation = LinearLayout.HORIZONTAL

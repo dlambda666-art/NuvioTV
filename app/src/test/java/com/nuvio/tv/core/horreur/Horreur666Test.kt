@@ -157,7 +157,8 @@ class Horreur666Test {
         assertFalse(Horreur666.chestburster(listOf("alerte:comet666")))
         assertFalse(Horreur666.chestburster(listOf("sport:ufc", "retard:tt1")))
         assertEquals(1f, Horreur666.burstScale(2_000), 0.001f)
-        assertEquals(0f, Horreur666.burstAlpha(6_000), 0.001f)
+        assertEquals(1f, Horreur666.burstAlpha(60_000), 0.001f)   // 5/12 : reste tant que l'annonce est là
+        assertEquals(0f, Horreur666.burstAlpha(-1), 0.001f)
         assertEquals(1f, Horreur666.burstAlpha(1_000), 0.001f)
     }
 
