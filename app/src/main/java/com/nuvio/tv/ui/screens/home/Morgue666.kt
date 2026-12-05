@@ -391,7 +391,17 @@ fun Morgue666Overlay(
         LaunchedEffect(wall) { delay(80); runCatching { requesters[focusSlot.coerceAtMost(((items.size - wall * Drawers666.PER_WALL) - 1).coerceAtLeast(0))].requestFocus() } }
         androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.fillMaxSize().background(Color.Black)
-                .focusProperties { onExit = { cancelFocusChange() } }
+                // 5/12 (David : « dans la morgue, le menu latéral ne répond plus ») : le focus ne sort plus du mur
+                // par le haut, le bas ni la droite, mais il peut partir vers le menu latéral (gauche, ou le menu
+                // qui le demande)
+                .focusProperties {
+                    onExit = {
+                        if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Up ||
+                            requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Down ||
+                            requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Right
+                        ) cancelFocusChange()
+                    }
+                }
                 .focusGroup()
         ) {
             val sw = maxWidth; val sh = maxHeight
