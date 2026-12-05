@@ -394,6 +394,10 @@ fun Morgue666Overlay(
         ) {
             val sw = maxWidth; val sh = maxHeight
             Image(painterResource(R.drawable.bg_morgue_tiroirs_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            // 5/12 : de temps en temps, un spectre passe derrière les tiroirs (en silence)
+            var settled666 by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { delay(900); settled666 = true }
+            MorgueGhost666Layer(open = { settled666 && Morgue666.open }, modifier = Modifier.fillMaxSize())
             // 666TVF (07/11) : à la place du néon du plafond, le titre en néon vert fluo (il grésille)
             NeonTitle666(Modifier.align(Alignment.TopCenter).offset(y = sh * 0.035f))
             for (slot in 0 until Drawers666.PER_WALL) {

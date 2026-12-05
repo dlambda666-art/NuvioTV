@@ -79,7 +79,10 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         )
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
-        if (t >= ghostClock[0] && ghosts.size < 2) {
+        // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
+        // (avant, ils traversaient la morgue à moitié effacés)
+        if (alpha < 0.99f) { ghosts.clear(); ghostClock[0] = t + 2f }
+        if (alpha >= 0.99f && t >= ghostClock[0] && ghosts.size < 2) {
             ghostClock[1] += 1f
             val near = ghostClock[1].toInt() % 3 == 0 && ghosts.none { it.near }
             ghosts += if (near) EntreeGhost(0, true, t, 4.2f + ghostRng.nextFloat() * 1.2f, true, 0.32f, 0f, ghostRng.nextFloat() * 6f)
@@ -131,6 +134,67 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
                 kotlin.math.sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
             drawCircle(Color.White.copy(alpha = (110 + 120 * sp) / 255f * alpha), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
+        }
+    }
+}
+
+/**
+ * 5/12 (David : « des spectres dans une morgue, ce n'est pas forcément gênant ») : le spectre de la morgue.
+ * De temps en temps (toutes les 12 à 22 s), un seul passe lentement d'un bout à l'autre du mur, en haut,
+ * derrière les tiroirs, en silence. Jamais pendant les fondus d'entrée et de sortie.
+ */
+@Composable
+fun MorgueGhost666Layer(open: () -> Boolean, modifier: Modifier = Modifier) {
+    val sprites: List<ImageBitmap> = listOf(
+        com.nuvio.tv.R.drawable.ghost_666_1, com.nuvio.tv.R.drawable.ghost_666_2, com.nuvio.tv.R.drawable.ghost_666_3
+    ).map { ImageBitmap.imageResource(it) }
+    val rng = remember { java.util.Random() }
+    // passage en cours : [début (s), durée, sprite, depuis la gauche (1/0), hauteur (fraction), phase] ; début < 0 = aucun
+    val pass = remember { floatArrayOf(-1f, 0f, 0f, 0f, 0f, 0f) }
+    val next = remember { floatArrayOf(4f) }
+    var t by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        var last = 0L
+        while (true) {
+            withFrameNanos { now -> if (now - last >= 40_000_000L) { last = now; t = (now - start) / 1_000_000_000f } }
+        }
+    }
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        if (!open()) { pass[0] = -1f; return@Canvas }
+        if (pass[0] >= 0f && t - pass[0] > pass[1]) { pass[0] = -1f; next[0] = t + 12f + rng.nextFloat() * 10f }
+        if (pass[0] < 0f && t >= next[0]) {
+            pass[0] = t; pass[1] = 9f + rng.nextFloat() * 4f; pass[2] = rng.nextInt(sprites.size).toFloat()
+            pass[3] = if (rng.nextBoolean()) 1f else 0f; pass[4] = 0.14f + rng.nextFloat() * 0.16f; pass[5] = rng.nextFloat() * 6f
+        }
+        if (pass[0] < 0f) return@Canvas
+        val sprite = pass[2].toInt()
+        val bmp = sprites[sprite]
+        val p = ((t - pass[0]) / pass[1]).coerceIn(0f, 1f)
+        val fromLeft = pass[3] > 0.5f
+        val wave = kotlin.math.sin(p * 12f + pass[5])
+        val height = h * 0.22f
+        val width = height * bmp.width / bmp.height
+        val x0 = if (fromLeft) -0.15f else 1.15f
+        val x1 = if (fromLeft) 1.15f else -0.15f
+        val cx = w * (x0 + (x1 - x0) * p)
+        val cy = h * pass[4] + wave * h * 0.015f
+        val a = (if (p < 0.2f) p / 0.2f else if (p > 0.8f) (1f - p) / 0.2f else 1f) * 0.6f
+        // sprites 1 et 3 regardent vers la gauche (comme dans l'écran de veille)
+        val facesLeft = GHOST_FACES_LEFT[sprite + 1]
+        val flip = (!fromLeft) != facesLeft
+        translate(cx, cy) {
+            rotate(wave * 3f, pivot = Offset.Zero) {
+                scale(if (flip) -1f else 1f, 1f, pivot = Offset.Zero) {
+                    drawImage(
+                        bmp, srcOffset = IntOffset.Zero, srcSize = IntSize(bmp.width, bmp.height),
+                        dstOffset = IntOffset((-width / 2).toInt(), (-height / 2).toInt()),
+                        dstSize = IntSize(width.toInt(), height.toInt()),
+                        alpha = a, blendMode = BlendMode.Plus
+                    )
+                }
+            }
         }
     }
 }
