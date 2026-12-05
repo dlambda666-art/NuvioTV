@@ -14,6 +14,11 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -63,20 +68,29 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             }
         }
     }
+    val moonPhase = remember { com.nuvio.tv.core.horreur.Moon666.phase() }
+    val epitaph = remember { com.nuvio.tv.core.horreur.Epitaphe666.lines(com.nuvio.tv.core.horreur.Epitaphe666.current) }
     Canvas(modifier) {
         val w = size.width; val h = size.height
-        // la lune (même éclat que dans le cimetière derrière la pierre)
+        val illum = com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase)
+        // la lune (même éclat que dans le cimetière derrière la pierre) — 5/12 : éclat selon la vraie phase
         val mx = w * (1144f / 1920f); val my = h * (161f / 1072f); val r = w * (50f / 1920f)
         drawCircle(
             Brush.radialGradient(0f to Color(0x78FF6E50), 0.82f to Color(0x64F02819), 1f to Color.Transparent,
                 center = Offset(mx, my), radius = r * 1.1f),
-            radius = r * 1.1f, center = Offset(mx, my), alpha = alpha, blendMode = BlendMode.Plus
+            radius = r * 1.1f, center = Offset(mx, my), alpha = alpha * (0.15f + 0.85f * illum), blendMode = BlendMode.Plus
         )
         drawCircle(
             Brush.radialGradient(0.3f to Color(0xA0FF3C28), 0.6f to Color(0x3CD21414), 1f to Color.Transparent,
                 center = Offset(mx, my), radius = r * 3.6f),
-            radius = r * 3.6f, center = Offset(mx, my), alpha = alpha, blendMode = BlendMode.Plus
+            radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
         )
+        // 5/12 : la partie de la lune dans l'ombre, selon la vraie phase du jour
+        drawMoonPhase666(Offset(w * (1146f / 1920f), h * (163f / 1072f)), w * (53f / 1920f), moonPhase, alpha)
+        // 5/12 : le brouillard au ras du sol, qui rampe lentement entre les tombes
+        drawFog666(t, alpha)
+        // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
+        if (epitaph != null) drawEpitaph666(epitaph, alpha)
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
         // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
@@ -197,4 +211,100 @@ fun MorgueGhost666Layer(open: () -> Boolean, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/**
+ * 5/12 : l'ombre de la lune pour une phase donnée (hémisphère nord : la lune croissante est éclairée à
+ * droite). Une ombre presque noire, un peu rougeâtre, qui laisse deviner le disque (lumière cendrée).
+ */
+fun DrawScope.drawMoonPhase666(c: Offset, r: Float, phase: Float, alpha: Float = 1f) {
+    drawPath(moonShadowPath666(c, r, phase), Color(0xFF140A0C), alpha = 0.9f * alpha)
+}
+
+/** Le contour de la partie dans l'ombre (aussi utilisé par l'écran de veille). */
+fun moonShadowPath666(c: Offset, r: Float, phase: Float): Path {
+    val disc = Path().apply { addOval(Rect(c, r)) }
+    val k = kotlin.math.cos(2 * Math.PI * phase).toFloat()
+    val rx = r * kotlin.math.abs(k)
+    val ell = Path().apply { addOval(Rect(c.x - rx, c.y - r, c.x + rx, c.y + r)) }
+    val waxing = phase < 0.5f
+    val half = Path().apply {
+        if (waxing) addRect(Rect(c.x, c.y - r - 1, c.x + r + 1, c.y + r + 1))
+        else addRect(Rect(c.x - r - 1, c.y - r - 1, c.x, c.y + r + 1))
+    }
+    val halfDisc = Path().apply { op(disc, half, PathOperation.Intersect) }
+    val crescent = if (waxing) phase < 0.25f else phase > 0.75f
+    val lit = Path().apply { op(halfDisc, ell, if (crescent) PathOperation.Difference else PathOperation.Union) }
+    val litOnDisc = Path().apply { op(lit, disc, PathOperation.Intersect) }
+    return Path().apply { op(disc, litOnDisc, PathOperation.Difference) }
+}
+
+/** 5/12 : nappes de brouillard (6 grandes taches floues) qui glissent lentement au ras du sol. */
+private fun DrawScope.drawFog666(t: Float, alpha: Float) {
+    val w = size.width; val h = size.height
+    for (i in 0 until 6) {
+        val speed = 0.006f + i * 0.0025f
+        val x = (((i * 0.19f + t * speed) % 1.3f) - 0.15f) * w
+        val y = h * (0.66f + (i % 3) * 0.09f) + kotlin.math.sin(t * 0.21f + i) * h * 0.012f
+        val rw = w * (0.22f + (i % 2) * 0.08f)
+        val a = (0.13f + (i % 3) * 0.03f) * alpha
+        translate(x, y) {
+            scale(1f, 0.28f, pivot = Offset.Zero) {
+                drawCircle(
+                    Brush.radialGradient(0f to Color.White.copy(alpha = a), 0.6f to Color.White.copy(alpha = a * 0.45f), 1f to Color.Transparent,
+                        center = Offset.Zero, radius = rw),
+                    radius = rw, center = Offset.Zero
+                )
+            }
+        }
+    }
+}
+
+/** 5/12 : texte gravé (creux sombre + arête claire) sur la grande tombe de droite. */
+private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float) {
+    val w = size.width; val h = size.height
+    val cx = w * (1775f / 1920f)
+    var y = h * (700f / 1072f)
+    val maxW = w * (128f / 1920f)
+    val base = w / 1920f
+    val dark = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = android.graphics.Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
+        color = android.graphics.Color.argb((210 * alpha).toInt(), 28, 30, 34)
+    }
+    val light = android.graphics.Paint(dark).apply { color = android.graphics.Color.argb((120 * alpha).toInt(), 225, 228, 235) }
+    lines.forEachIndexed { i, raw ->
+        val size = base * when (i) { 0 -> 26f; else -> if (raw.startsWith("†")) 15f else 19f }
+        dark.textSize = size; light.textSize = size
+        // le titre peut passer sur deux lignes ; au-delà, coupé
+        val parts = if (i == 1) wrap(raw, dark, maxW).take(3) else listOf(ellipsize(raw, dark, maxW))
+        for (p in parts) {
+            drawContext.canvas.nativeCanvas.drawText(p, cx + base, y + base, light)
+            drawContext.canvas.nativeCanvas.drawText(p, cx, y, dark)
+            y += size * 1.25f
+        }
+        if (i == 0) y += size * 0.2f
+    }
+}
+
+private fun ellipsize(s: String, p: android.graphics.Paint, maxW: Float): String {
+    if (p.measureText(s) <= maxW) return s
+    var e = s
+    while (e.length > 1 && p.measureText("$e…") > maxW) e = e.dropLast(1)
+    return "$e…"
+}
+
+private fun wrap(s: String, p: android.graphics.Paint, maxW: Float): List<String> {
+    val out = mutableListOf<String>(); var line = ""
+    for (word in s.split(' ')) {
+        val tryLine = if (line.isEmpty()) word else "$line $word"
+        if (p.measureText(tryLine) <= maxW) line = tryLine else { if (line.isNotEmpty()) out += line; line = word }
+    }
+    if (line.isNotEmpty()) out += line
+    return out.mapIndexed { i, l -> if (i == 2 && out.size > 3) ellipsize("$l…", p, maxW) else ellipsize(l, p, maxW) }
+}
+
+/** Pour les autres écrans (cimetière derrière la pierre) : l'ombre de la lune selon la vraie phase. */
+object MoonPhaseDraw666 {
+    fun DrawScope.draw(c: Offset, r: Float, phase: Float) = drawMoonPhase666(c, r, phase)
 }

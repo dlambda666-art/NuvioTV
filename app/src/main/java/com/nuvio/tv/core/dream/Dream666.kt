@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.dream
 
+import androidx.compose.ui.graphics.asAndroidPath
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -306,7 +307,15 @@ private class Dream666View(context: Context) : View(context) {
             floatArrayOf(0.3f, 0.6f, 1f), Shader.TileMode.CLAMP)
         canvas.drawCircle(mx, my, halo, moonPaint)
         moonPaint.shader = null
+        // 5/12 : la vraie phase de la lune (même calcul que dans les cimetières)
+        // l'ombre est calculée une fois (la phase ne change pas pendant l'écran de veille)
+        val shadow = moonShadow ?: com.nuvio.tv.ui.screens.home.moonShadowPath666(
+            androidx.compose.ui.geometry.Offset(mx + 2f * scale, my + 2f * scale), 53f * scale, com.nuvio.tv.core.horreur.Moon666.phase()
+        ).asAndroidPath().also { moonShadow = it }
+        canvas.drawPath(shadow, moonShadowPaint)
     }
+    private var moonShadow: android.graphics.Path? = null
+    private val moonShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 20, 10, 12) }
 
     /** La lumière rouge de la lune sur le cimetière (fixe). */
     private fun drawMoonLight(canvas: Canvas, w: Float, h: Float, now: Long) {

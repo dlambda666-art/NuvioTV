@@ -99,9 +99,11 @@ object AbattoirSound666 {
         val now = System.currentTimeMillis()
         val since = if (lastDoorsAt == 0L) -1L else now - lastDoorsAt
         // pendant le cinéma Frank est déjà devant (WakeLaunch666.resumed peut arriver un poil après)
-        if (shouldPlayAtDoors(s.mode, s.uri != null, front || com.nuvio.tv.ui.components.Splash666.showing, inPlayer, isPlaying, since)) {
+        // 5/12 : soir de pleine lune → le loup hurle à la place de Machine Head
+        val uri = if (com.nuvio.tv.core.horreur.Moon666.isFull()) com.nuvio.tv.core.horreur.Moon666.wolfUri(context) else s.uri
+        if (shouldPlayAtDoors(s.mode, uri != null, front || com.nuvio.tv.ui.components.Splash666.showing, inPlayer, isPlaying, since)) {
             lastDoorsAt = now
-            play(context, s.uri!!, s.volume)
+            play(context, uri!!, s.volume)
         }
     }
 
@@ -140,7 +142,7 @@ object AbattoirSound666 {
 
     fun preload(context: Context) {
         val s = settings(context)
-        val uri = s.uri ?: return
+        val uri = (if (com.nuvio.tv.core.horreur.Moon666.isFull()) com.nuvio.tv.core.horreur.Moon666.wolfUri(context) else s.uri) ?: return
         if (s.mode == 0 || (ready != null && readyUri == uri)) return
         val app = context.applicationContext
         handler.post {

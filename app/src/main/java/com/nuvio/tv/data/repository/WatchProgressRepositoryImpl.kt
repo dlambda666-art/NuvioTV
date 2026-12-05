@@ -745,6 +745,10 @@ class WatchProgressRepositoryImpl @Inject constructor(
         profileId: Int,
         syncRemote: Boolean
     ) {
+        // 5/12 : le dernier fini est gravé sur la tombe de l'entrée
+        if (progress.isCompleted()) runCatching {
+            com.nuvio.tv.core.horreur.Epitaphe666.note(progress.name, progress.season, progress.episode, progress.lastWatched)
+        }
         if (progress.contentType.equals("series", ignoreCase = true) ||
             progress.contentType.equals("tv", ignoreCase = true)) {
             traktSettingsDataStore.removeDismissedNextUpKeysForContent(progress.contentId, profileId)

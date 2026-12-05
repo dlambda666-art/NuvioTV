@@ -1050,6 +1050,7 @@ private fun Cimetiere666(
         // 02/12 (David) : le nouveau fond (Gemini) a déjà le ciel de visages ; on n'ajoute que l'éclat de la lune
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             // 01/12 (3) (David : la lune hyper brillante, sans pulse, dans les deux cimetières)
+            val moonPhase666 = androidx.compose.runtime.remember { com.nuvio.tv.core.horreur.Moon666.phase() }
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val mx = size.width * (1144f / 1920f); val my = size.height * (161f / 1072f)
                 val r = size.width * (50f / 1920f)
@@ -1065,8 +1066,13 @@ private fun Cimetiere666(
                         0.3f to androidx.compose.ui.graphics.Color(0xA0FF3C28), 0.6f to androidx.compose.ui.graphics.Color(0x3CD21414),
                         1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 3.6f
                     ),
-                    radius = r * 3.6f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus
+                    radius = r * 3.6f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
+                    alpha = 0.1f + 0.9f * com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase666)
                 )
+                // 5/12 : la vraie phase de la lune
+                with(com.nuvio.tv.ui.screens.home.MoonPhaseDraw666) {
+                    draw(androidx.compose.ui.geometry.Offset(size.width * (1146f / 1920f), size.height * (163f / 1072f)), size.width * (53f / 1920f), moonPhase666)
+                }
             }
         }
         if (tombs == null || tombs.folders.isEmpty()) {
