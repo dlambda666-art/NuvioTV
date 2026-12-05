@@ -439,6 +439,15 @@ open class MainActivity : ComponentActivity() {
         com.nuvio.tv.core.wake.WakeLaunch666.start(this)
         // 04/12 : le gardien (petit processus à part) rouvre Frank s'il meurt (plantage, fermé par Android)
         runCatching { com.nuvio.tv.core.wake.Garde666.attach(this) }
+        // 5/12 : premier écran après une mise à jour → noté (Rapport « Dernières mises à jour »)
+        runCatching {
+            val v = packageManager.getPackageInfo(packageName, 0).versionName
+            val p = getSharedPreferences("666tv_maj", MODE_PRIVATE)
+            if (p.getString("seen_version", null) != v) {
+                p.edit().putString("seen_version", v).apply()
+                com.nuvio.tv.core.wake.Maj666.note(this, "Frank $v s'ouvre (premier écran de cette version)")
+            }
+        }
         runCatching { com.nuvio.tv.core.wake.Mem666.start(this) }
         if (intent?.getBooleanExtra(com.nuvio.tv.core.wake.WakeLaunch666.EXTRA_WAKE, false) == true) {
             com.nuvio.tv.core.wake.WakeLaunch666.notifyWake()

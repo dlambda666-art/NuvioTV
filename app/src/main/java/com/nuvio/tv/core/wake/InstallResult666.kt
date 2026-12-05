@@ -15,7 +15,14 @@ import android.util.Log
  */
 class InstallResult666 : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val status0 = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        Maj666.note(context, "réponse d'Android à l'installation : " + when (status0) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> "demande ta confirmation"
+            PackageInstaller.STATUS_SUCCESS -> "installée"
+            PackageInstaller.STATUS_FAILURE_ABORTED -> "annulée"
+            else -> "échec ($status0) " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty().take(80)
+        })
+        when (val status = status0) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return

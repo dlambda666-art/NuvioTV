@@ -133,6 +133,9 @@ object Rapport666 {
         line()
 
         // 04/12 : fils et mémoire de chaque vie de Frank (Frank qui se ferme sur la Shield du haut)
+        line("== Dernières mises à jour (étapes) ==")
+        runCatching { com.nuvio.tv.core.wake.Maj666.lines(context) }.getOrDefault(emptyList()).take(15).forEach { line(it) }
+        line()
         line("== Mémoire et fils (chaque vie de Frank) ==")
         runCatching { com.nuvio.tv.core.wake.Mem666.lines(context) }.getOrDefault(emptyList()).forEach { line(it) }
         line()

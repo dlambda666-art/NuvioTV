@@ -38,6 +38,7 @@ object ApkInstaller {
     fun launchInstall(context: Context, apkFile: File) {
         com.nuvio.tv.core.wake.InstallResult666.fallback = { ctx, path -> launchInstallLegacy(ctx, File(path)) }
         com.nuvio.tv.core.wake.WakeLaunch666.markRelaunchAfterUpdate(context)
+        com.nuvio.tv.core.wake.Maj666.note(context, "installation lancée (session Android)")
         val ok = runCatching {
             val installer = context.packageManager.packageInstaller
             val params = android.content.pm.PackageInstaller.SessionParams(

@@ -100,6 +100,7 @@ object WakeLaunch666 {
         val p = context.getSharedPreferences(PREFS_OPEN, Context.MODE_PRIVATE)
         val relaunch = shouldRelaunchAfterUpdate(p.getBoolean("relaunch_update", false), p.getBoolean("was_front", false))
         p.edit().putBoolean("relaunch_update", false).apply()
+        Maj666.note(context, "Frank remplacé par la nouvelle version · réouverture : " + if (relaunch) "oui" else "non (il était derrière une autre appli)")
         start(context)
         if (relaunch) {
             // 20/11 : le service « Toujours revenir » rouvrira Frank (Android refuse souvent l'ouverture directe)
