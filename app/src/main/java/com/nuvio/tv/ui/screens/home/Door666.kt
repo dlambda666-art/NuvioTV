@@ -31,6 +31,14 @@ object Door666 {
         autoEnter = value
     }
 
+    /**
+     * 5/12 (David : « la morgue s'est ouverte toute seule » au lancement) : une porte ne s'ouvre d'elle-même
+     * que si TU viens d'y arriver avec la télécommande. Le focus posé tout seul (lancement, réveil, retour)
+     * ne déclenche plus rien : on reste devant la porte, OK pour entrer.
+     */
+    @Volatile var lastKeyAt: Long = 0L
+    fun userJustMoved(now: Long = android.os.SystemClock.uptimeMillis()): Boolean = now - lastKeyAt in 0..1_500L
+
     /** Début du lever de la dalle dans le GIF : le fond commence alors à passer au cimetière. */
     const val LIFT_MS = 600L  // + fondu de 4 s = entrée à OPEN_MS
 
@@ -51,6 +59,7 @@ fun DoorAutoEnter666(isFocused: Boolean, focusGifUrl: String?, onEnter: () -> Un
     val enter = rememberUpdatedState(onEnter)
     LaunchedEffect(isFocused, focusGifUrl) {
         if (!isFocused || !Door666.isDoor(focusGifUrl)) return@LaunchedEffect
+        if (!Door666.userJustMoved()) return@LaunchedEffect
         try {
             delay(Door666.LIFT_MS)
             Door666.opening = true                    // le fond passe au cimetière pendant que la dalle monte

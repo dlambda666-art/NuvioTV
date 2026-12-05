@@ -202,6 +202,8 @@ fun MorgueTile666(
         if (Morgue666.calmUntilBlur) return@LaunchedEffect
         // 666TVF (10/11) : la morgue ne s'ouvre pas sous l'écran d'ouverture
         if (com.nuvio.tv.ui.components.Splash666.showing) return@LaunchedEffect
+        // 5/12 : seulement si tu viens d'y arriver avec la télécommande (pas au lancement / au réveil)
+        if (!Door666.userJustMoved()) return@LaunchedEffect
         delay(Door666.LIFT_MS)
         leaves = true
         Morgue666.opening = true                 // le fond passe à la morgue pendant que les battants s'ouvrent
@@ -380,7 +382,7 @@ fun Morgue666Overlay(
         modifier = modifier
     ) {
         BackHandler(enabled = Morgue666.open) { Morgue666.open = false; Morgue666.opening = false }
-        LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) { Morgue666.open = false; Morgue666.opening = false } }
+        LaunchedEffect(items.isEmpty()) { if (items.isEmpty()) { Morgue666.open = false; Morgue666.opening = false; Morgue666.calmUntilBlur = false } }
         var wall by remember { mutableStateOf(0) }
         val walls = Drawers666.walls(items.size)
         if (wall >= walls) wall = walls - 1

@@ -1872,6 +1872,9 @@ open class MainActivity : ComponentActivity() {
     private val bellRung666 = mutableSetOf<String>()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode in setOf(
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        ) com.nuvio.tv.ui.screens.home.Door666.lastKeyAt = android.os.SystemClock.uptimeMillis()
         if (announcements666.value.isNotEmpty() && !com.nuvio.tv.core.tools.Announce666.inPlayer() &&
             event.keyCode in setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK)
         ) {
