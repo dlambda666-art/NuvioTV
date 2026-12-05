@@ -98,7 +98,21 @@ class Dream666Service : DreamService() {
         isInteractive = false
         isFullscreen = true
         Light666.init(this)
-        setContentView(Dream666View(this))
+        setContentView(Dream666View(this).also { view666 = it })
+    }
+
+    private var view666: Dream666View? = null
+
+    // 5/12 : la plainte des spectres s'arrête dès que l'écran de veille se termine
+    override fun onDreamingStopped() {
+        view666?.stopVoice()
+        super.onDreamingStopped()
+    }
+
+    override fun onDetachedFromWindow() {
+        view666?.stopVoice()
+        view666 = null
+        super.onDetachedFromWindow()
     }
 }
 
@@ -376,12 +390,23 @@ private class Dream666View(context: Context) : View(context) {
         lastVoiceAt = now
         runCatching {
             // 666TVF (03/11) : la longue plainte (19 s), à plein volume
-            android.media.MediaPlayer.create(context, R.raw.voix_spectre_666)?.apply {
+            voice?.let { old -> runCatching { old.release() } }
+            voice = android.media.MediaPlayer.create(context, R.raw.voix_spectre_666)?.apply {
                 setVolume(1f, 1f)
-                setOnCompletionListener { it.release() }
+                setOnCompletionListener { mp -> runCatching { mp.release() }; if (voice === mp) voice = null }
                 start()
             }
         }
+    }
+
+    /** 5/12 (David : « le hououou des spectres continue sur les films après la sortie de veille ») : la plainte
+     *  dure 19 s ; elle s'arrête net dès qu'on quitte l'écran de veille. */
+    private var voice: android.media.MediaPlayer? = null
+    fun stopVoice() {
+        val mp = voice ?: return
+        voice = null
+        runCatching { mp.stop() }
+        runCatching { mp.release() }
     }
 
     private fun drawGhost(canvas: Canvas, g: Ghost, now: Long, w: Float, h: Float, flash: Float) {
@@ -441,7 +466,7 @@ private class Dream666View(context: Context) : View(context) {
     }.getOrNull()
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); handler.post(tick) }
-    override fun onDetachedFromWindow() { handler.removeCallbacks(tick); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { handler.removeCallbacks(tick); stopVoice(); super.onDetachedFromWindow() }
 
     private fun drawScene(canvas: Canvas, w: Float, h: Float, now: Long, t: Float, driftX: Float, driftY: Float) {
 
