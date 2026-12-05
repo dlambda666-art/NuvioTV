@@ -205,6 +205,10 @@ private fun TrackInfo.knownOtherLanguage666(): Boolean {
 /** 666TV : le lien n'a montré aucune image au bout de 35 s (chargement sans fin). */
 internal const val STARTUP_TIMEOUT_666 = "Le lien ne démarre pas"
 internal const val SAME_SPOT_666 = "Le fichier coince toujours au même endroit"
+
+/** 5/12 (2) (David : « je rewind un peu et ça me sort du film ») : un chargement juste après un saut
+ *  (retour en arrière, avance) est normal ; il ne compte jamais comme un passage abîmé. */
+@Volatile internal var lastSeekAt666: Long = 0L
 // 01/12 (David : reprise depuis la morgue, titre qui pulse sans fin) : 15 s au lieu de 25
 private const val STARTUP_TIMEOUT_MS_666 = 15_000L
 
@@ -248,6 +252,7 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
             if (_uiState.value.error != null || !com.nuvio.tv.core.tools.Net666.linked(context)) return@collect
             val pos = _playbackTimeline.value.currentPosition
             val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastSeekAt666 < 8_000L) return@collect   // chargement dû à un saut : normal
             if (SourceFailoverRules.sameSpotAgain666(stalls, pos, now)) {
                 Log.i(PlayerRuntimeController.TAG, "Stalled again at the same spot (${pos}ms) → next link")
                 stalls.clear()

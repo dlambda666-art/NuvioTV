@@ -1114,6 +1114,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                 prepare()
 
                 addListener(object : Player.Listener {
+                    // 5/12 : tout saut (retour en arrière, avance, reprise, changement de piste) → le chargement
+                    // qui suit n'est pas un passage abîmé du fichier
+                    override fun onPositionDiscontinuity(
+                        oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
+                    ) {
+                        if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
+                            lastSeekAt666 = android.os.SystemClock.elapsedRealtime()
+                    }
+
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (isReleasingPlayer) return
                         logScrobbleDiagnostic(
