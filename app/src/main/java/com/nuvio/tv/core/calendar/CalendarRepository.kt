@@ -151,9 +151,19 @@ class CalendarRepository @Inject constructor(
             .map { Triple(it.lastWatched, it.contentId, SeriesSeed(it.contentId, it.name, it.poster, it.addonBaseUrl)) } +
             watched.filter { it.contentType.isSeriesType() && it.watchedAt >= recentLimit }
                 .map { Triple(it.watchedAt, it.contentId, SeriesSeed(it.contentId, it.title, it.poster, null)) }
-        recent.sortedByDescending { it.first }.forEach { (_, id, seed) -> seeds.putIfAbsent(id, seed) }
         val library = withTimeoutOrNull(12_000) { libraryRepository.libraryItems.firstOrNull { it.isNotEmpty() } }
             ?: withTimeoutOrNull(2_000) { libraryRepository.libraryItems.first() }.orEmpty()
+        // 5/12 (David : « NXT, il continue à me le proposer alors que je l'ai retiré de la bibliothèque ») : une
+        // série retirée de la bibliothèque n'est plus suivie, même si tu l'as regardée ces 90 derniers jours —
+        // jusqu'à ce que tu la remettes, ou que tu en regardes un nouvel épisode après l'avoir retirée.
+        val dropped = runCatching {
+            Unfollow666.update(appContext, library.filter { it.type.isSeriesType() }.map { it.id to it.name },
+                recent.map { it.second to it.third.name })
+        }.getOrDefault(emptyMap())
+        recent.sortedByDescending { it.first }.forEach { (at, id, seed) ->
+            if (Unfollow666.isDropped(dropped, id, at)) return@forEach
+            seeds.putIfAbsent(id, seed)
+        }
         library.filter { it.type.isSeriesType() }.forEach {
             val existing = seeds[it.id]
             if (existing == null) {
