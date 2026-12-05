@@ -177,4 +177,16 @@ class SourceFailoverRulesTest {
         assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 3_600_000, nowPosMs = 3_600_000))
         assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_612_000))
     }
+
+    @org.junit.Test fun `meme endroit qui recoince - passage abime du fichier`() {
+        val stalls = listOf(3_600_000L to 100_000L)
+        // revenu en arrière, il recoince 2 s plus loin, 3 min plus tard → autre lien
+        org.junit.Assert.assertTrue(SourceFailoverRules.sameSpotAgain666(stalls, 3_602_000L, 280_000L))
+        // ailleurs dans le film → simple attente réseau
+        org.junit.Assert.assertFalse(SourceFailoverRules.sameSpotAgain666(stalls, 3_700_000L, 280_000L))
+        // même attente qui clignote (moins de 10 s) → rien
+        org.junit.Assert.assertFalse(SourceFailoverRules.sameSpotAgain666(stalls, 3_600_500L, 104_000L))
+        // tout début du film → rien
+        org.junit.Assert.assertFalse(SourceFailoverRules.sameSpotAgain666(listOf(1_000L to 0L), 2_000L, 60_000L))
+    }
 }

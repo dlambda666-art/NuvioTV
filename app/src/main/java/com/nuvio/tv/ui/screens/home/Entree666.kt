@@ -147,7 +147,9 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             val y = ((f[1] + t * 0.12f * sp) % 1.05f) * h
             val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
                 kotlin.math.sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
-            drawCircle(Color.White.copy(alpha = (110 + 120 * sp) / 255f * alpha), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
+            // 5/12 (David : « neige qui tombe en sang ») : flocons rouge sang, du grenat au cramoisi
+            val blood = if (f[3] > 3.14f) Color(0xFFE81A2A) else Color(0xFFB00C1C)
+            drawCircle(blood.copy(alpha = (130 + 120 * sp) / 255f * alpha), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
         }
     }
 }

@@ -95,6 +95,15 @@ internal object SourceFailoverRules {
      * 01/12 — règle pure (testée) : au bout du délai de démarrage, le lien est-il resté bloqué ? Pas
      * d'image du tout, ou une image mais toujours en chargement sans avoir avancé d'une seconde.
      */
+    /**
+     * 5/12 (David, Avengers : « ça charge au même endroit, même en revenant en arrière » ; un autre lien passait) —
+     * règle pure (testée) : le lecteur recoince à moins de 4 s d'un endroit où il a déjà coincé, au moins 10 s
+     * plus tard (pas la même attente) → c'est un passage abîmé du fichier. [stalls] : (position, heure) des
+     * précédentes attentes sur ce lien.
+     */
+    fun sameSpotAgain666(stalls: List<Pair<Long, Long>>, posMs: Long, nowMs: Long): Boolean =
+        posMs > 5_000L && stalls.any { (p, at) -> kotlin.math.abs(posMs - p) <= 4_000L && nowMs - at >= 10_000L }
+
     fun stuckAtStart666(firstFrame: Boolean, buffering: Boolean, startPosMs: Long, nowPosMs: Long): Boolean =
         !firstFrame || (buffering && nowPosMs - startPosMs < 1_000L)
 
@@ -195,6 +204,7 @@ private fun TrackInfo.knownOtherLanguage666(): Boolean {
 
 /** 666TV : le lien n'a montré aucune image au bout de 35 s (chargement sans fin). */
 internal const val STARTUP_TIMEOUT_666 = "Le lien ne démarre pas"
+internal const val SAME_SPOT_666 = "Le fichier coince toujours au même endroit"
 // 01/12 (David : reprise depuis la morgue, titre qui pulse sans fin) : 15 s au lieu de 25
 private const val STARTUP_TIMEOUT_MS_666 = 15_000L
 
@@ -225,6 +235,26 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                     Log.w(PlayerRuntimeController.TAG, "No first frame after ${STARTUP_TIMEOUT_MS_666}ms → next link")
                     _uiState.update { it.copy(error = STARTUP_TIMEOUT_666) }
                 }
+            }
+        }
+    }
+    // 5/12 : le lecteur coince deux fois au même endroit (passage abîmé du fichier) → autre lien, même seconde
+    scope.launch {
+        var url666: String? = null
+        val stalls = mutableListOf<Pair<Long, Long>>()
+        _uiState.map { it.currentStreamUrl to it.isBuffering }.distinctUntilChanged().collect { (url, buffering) ->
+            if (url != url666) { url666 = url; stalls.clear() }
+            if (!buffering || url.isNullOrBlank() || !hasRenderedFirstFrame || userPausedManually) return@collect
+            if (_uiState.value.error != null || !com.nuvio.tv.core.tools.Net666.linked(context)) return@collect
+            val pos = _playbackTimeline.value.currentPosition
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (SourceFailoverRules.sameSpotAgain666(stalls, pos, now)) {
+                Log.i(PlayerRuntimeController.TAG, "Stalled again at the same spot (${pos}ms) → next link")
+                stalls.clear()
+                _uiState.update { it.copy(error = SAME_SPOT_666) }
+            } else {
+                stalls += pos to now
+                if (stalls.size > 12) stalls.removeAt(0)
             }
         }
     }
@@ -327,6 +357,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
                 showLoadingOverlay = it.loadingOverlayEnabled,
                 showStreamSourceIndicator = true,
                 streamSourceIndicatorText = if (error == NO_FRENCH_AUDIO_666) "Pas de VF dans ce fichier : recherche du suivant…"
+                    else if (error == SAME_SPOT_666) "Passage abîmé dans ce fichier : recherche d'un autre lien…"
                     else "Lien indisponible : recherche du suivant…"
             )
         }
@@ -405,6 +436,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
             it.copy(
                 showStreamSourceIndicator = true,
                 streamSourceIndicatorText = if (error == NO_FRENCH_AUDIO_666) "Pas de VF → $name"
+                    else if (error == SAME_SPOT_666) "Passage abîmé dans ce fichier → $name"
                     else if (SourceFailoverRules.isServerRefusal(error)) "Lien refusé par la source → $name"
                     else "Lien indisponible → $name"
             )
