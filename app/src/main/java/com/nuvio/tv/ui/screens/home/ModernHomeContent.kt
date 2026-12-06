@@ -1199,47 +1199,7 @@ fun ModernHomeContent(
                     .padding(start = rowHorizontalPadding, bottom = rowsViewportHeight + NuvioTheme.spacing.sm)
             )
 
-            // 23/11 (David) : un seul bouton dans l'Abattoir dégagé, sous le corps pendu, avec le titre du
-            // programme en cours. Un appui = reprise directe (enregistrement d'abord, comme la morgue).
-            // Le curseur arrive dessus après le cinéma (la morgue ne s'ouvre plus toute seule).
-            if (Home666.ABATTOIR_DEGAGE) {
-                val firstCw = uiState.continueWatchingItems.firstOrNull()
-                val bodyButtonRequester = remember { FocusRequester() }
-                val firstCwState = rememberUpdatedState(firstCw)
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        if (com.nuvio.tv.ui.components.Splash666.focusHeroOnce && !com.nuvio.tv.ui.components.Splash666.showing &&
-                            firstCwState.value != null && !Morgue666.open
-                        ) {
-                            kotlinx.coroutines.delay(150)
-                            runCatching { bodyButtonRequester.requestFocus() }
-                            kotlinx.coroutines.delay(350)
-                            runCatching { bodyButtonRequester.requestFocus() }
-                            com.nuvio.tv.ui.components.Splash666.focusHeroOnce = false
-                        }
-                        kotlinx.coroutines.delay(200)
-                    }
-                }
-                if (firstCw != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.matchParentSize()) {
-                    val spot = Home666.bodyButtonSpot(maxWidth.value, maxHeight.value, rowsViewportHeight.value)
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier
-                            .offset(x = (spot.centerX - 220f).dp, y = spot.top.dp)
-                            .width(440.dp),
-                        contentAlignment = Alignment.TopCenter
-                    ) {
-                        Hero666PlayButton(
-                            visible = true,
-                            focusRequester = bodyButtonRequester,
-                            onMoveDown = { runCatching { contentFocusRequester.requestFocus() } },
-                            label = Home666.bodyButtonLabel(Morgue666.lastLabel(firstCw)),
-                            onClick = { firstCwState.value?.let { latestOnContinueWatchingClick(it) } },
-                            compact = true
-                        )
-                        // 25/11 (David) : le viseur de Predator vise maintenant le front de Frank (dessiné dans l'Abattoir)
-                    }
-                }
-            }
+            // 6/12 (David) : plus de bouton « Reprendre » au-dessus de la morgue (la reprise est dans la morgue)
 
             val latestOnFocusedRowKeyChanged by rememberUpdatedState(onFocusedRowKeyChanged)
             val onActiveRowKeyChangeLambda = remember {

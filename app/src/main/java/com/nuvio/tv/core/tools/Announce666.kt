@@ -233,15 +233,57 @@ object Announce666 {
                 }
                 // même hauteur que la carte (elle ne la fait pas grandir), il déborde en grossissant
                 // 24/11 (retouche de David) : au bout à droite du bandeau, il regarde vers le texte
-                addView(beast, android.widget.FrameLayout.LayoutParams(dp(159), dp(150), Gravity.TOP or Gravity.START).apply { leftMargin = dp(247); topMargin = dp(18) })
+                // 6/12 (David : « il arrive 2 s après l'annonce, perce le bandeau, avec une giclée de sang ») :
+                // le trou déchiré derrière lui, la giclée devant ; il monte du trou en grossissant
+                val d = resources.displayMetrics.density
+                val start666 = longArrayOf(-1L)
+                fun since() = if (start666[0] < 0) -1L else android.os.SystemClock.uptimeMillis() - start666[0]
+                val tearView = object : android.view.View(app) {
+                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                    override fun onDraw(c: android.graphics.Canvas) {
+                        val t = since(); if (t < 0) return
+                        val cx = width / 2f; val cy = height * 0.78f; val open = (t / 250f).coerceIn(0f, 1f)
+                        val path = android.graphics.Path()
+                        com.nuvio.tv.core.horreur.Horreur666.burstTear().forEachIndexed { i, (dx, dy) ->
+                            val x = cx + dx * d * open; val y = cy + dy * d * open
+                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
+                        p.style = android.graphics.Paint.Style.FILL; p.color = Color.rgb(18, 0, 2); c.drawPath(path, p)
+                        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = Color.rgb(138, 10, 18); c.drawPath(path, p)
+                        if (t < 400) postInvalidateOnAnimation()
+                    }
+                }
+                val splashView = object : android.view.View(app) {
+                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(176, 16, 28) }
+                    override fun onDraw(c: android.graphics.Canvas) {
+                        val t = since(); if (t < 0) return
+                        val cx = width / 2f; val cy = height * 0.78f
+                        for (s in com.nuvio.tv.core.horreur.Horreur666.burstSplash(t)) {
+                            p.alpha = (255 * s[3]).toInt(); c.drawCircle(cx + s[0] * d, cy + s[1] * d, s[2] * d, p)
+                        }
+                        if (t < 1_000) postInvalidateOnAnimation()
+                    }
+                }
+                val lp = { android.widget.FrameLayout.LayoutParams(dp(159), dp(150), Gravity.TOP or Gravity.START).apply { leftMargin = dp(247); topMargin = dp(18) } }
+                addView(tearView, lp())
+                addView(beast, lp())
+                addView(splashView, lp())
                 clipChildren = false
-                beast.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(1_600).setDuration(600)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
-                    .start()   // 5/12 (David) : il reste tant que l'annonce est affichée
+                clipToPadding = false
+                beast.translationY = dp(40).toFloat()
+                postDelayed({
+                    start666[0] = android.os.SystemClock.uptimeMillis()
+                    tearView.invalidate(); splashView.invalidate()
+                    beast.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(600)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
+                        .start()   // 5/12 (David) : il reste tant que l'annonce est affichée
+                }, com.nuvio.tv.core.horreur.Horreur666.BURST_DELAY_MS)
             }
             val container = LinearLayout(app).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
+                clipChildren = false   // 6/12 : la giclée du chestburster déborde du bandeau
                 addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
                 addView(boxHolder, LinearLayout.LayoutParams(dp(420), LinearLayout.LayoutParams.WRAP_CONTENT))
             }

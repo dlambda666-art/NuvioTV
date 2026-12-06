@@ -355,11 +355,28 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
                 androidx.compose.runtime.LaunchedEffect(cryAt) {
                     bt.longValue = -1L
                     if (cryAt == 0L || System.currentTimeMillis() - cryAt > 60_000L) return@LaunchedEffect
-                    kotlinx.coroutines.delay(1_600)   // après le titre à l'envers
+                    // 6/12 (David) : 2 s après l'annonce, il perce le bandeau
+                    kotlinx.coroutines.delay(com.nuvio.tv.core.horreur.Horreur666.BURST_DELAY_MS)
                     val start = System.currentTimeMillis()
                     while (bt.longValue < 5_200) { bt.longValue = System.currentTimeMillis() - start; kotlinx.coroutines.delay(16) }
                 }
                 val tms = bt.longValue
+                // 6/12 : le trou déchiré dans le bandeau (derrière la bête), puis la giclée de sang (devant)
+                if (tms >= 0) androidx.compose.foundation.Canvas(
+                    Modifier.align(androidx.compose.ui.Alignment.TopStart).offset(x = 247.dp, y = 18.dp).width(159.dp).height(150.dp)
+                ) {
+                    val cx = size.width / 2; val cy = size.height * 0.78f
+                    val open = (tms / 250f).coerceIn(0f, 1f)
+                    val tear = androidx.compose.ui.graphics.Path().apply {
+                        com.nuvio.tv.core.horreur.Horreur666.burstTear().forEachIndexed { i, (dx, dy) ->
+                            val x = cx + dx.dp.toPx() * open; val y = cy + dy.dp.toPx() * open
+                            if (i == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                        close()
+                    }
+                    drawPath(tear, Color(0xFF120002))
+                    drawPath(tear, Color(0xFF8A0A12), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
+                }
                 if (tms >= 0) androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.chestburster_666),
                     contentDescription = null,
@@ -373,8 +390,18 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
                             scaleX = sc; scaleY = sc
                             alpha = com.nuvio.tv.core.horreur.Horreur666.burstAlpha(tms)
                             translationX = if (tms < 700) (kotlin.math.sin(tms / 18.0) * 6).toFloat() else 0f
+                            // 6/12 : il sort du trou (monte depuis le bandeau)
+                            translationY = (1f - (tms / 450f).coerceIn(0f, 1f)) * 40.dp.toPx()
                         }
                 )
+                if (tms >= 0) androidx.compose.foundation.Canvas(
+                    Modifier.align(androidx.compose.ui.Alignment.TopStart).offset(x = 247.dp, y = 18.dp).width(159.dp).height(150.dp)
+                ) {
+                    val cx = size.width / 2; val cy = size.height * 0.78f
+                    for (d in com.nuvio.tv.core.horreur.Horreur666.burstSplash(tms)) {
+                        drawCircle(Color(0xFFB0101C).copy(alpha = d[3]), radius = d[2].dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx + d[0].dp.toPx(), cy + d[1].dp.toPx()))
+                    }
+                }
             }
         }
     }

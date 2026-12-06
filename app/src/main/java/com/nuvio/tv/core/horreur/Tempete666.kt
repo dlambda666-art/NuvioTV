@@ -1,0 +1,78 @@
+package com.nuvio.tv.core.horreur
+
+import kotlin.math.cos
+import kotlin.math.sin
+
+/**
+ * 6/12 (David : « la neige rouge qui tombe, j'en veux plus, presque une tempête, dans tous les sens ; les nuages
+ * trop pâles, on dirait qu'ils n'existent pas ; on accentue les éclairs ; tout ça sans son ») : le temps qu'il
+ * fait sur le cimetière, commun à l'entrée et à l'écran de veille. Règles pures (testées), le dessin est ailleurs.
+ */
+object Tempete666 {
+    /** Nombre de flocons : tempête (la Shield du haut, plus juste, en a moins). */
+    fun flakeCount(light: Boolean) = if (light) 170 else 280
+
+    /**
+     * Position (fractions de l'écran, 0..1) d'un flocon [x0, y0, vitesse 0.4..1, phase 0..2π] au temps t (s).
+     * Il tombe vite, le vent forcit et tourne par rafales (gauche, droite), et chaque flocon tourbillonne
+     * (de petites boucles, parfois il remonte un instant) : la neige va dans tous les sens.
+     */
+    fun flake(f: FloatArray, t: Float): Pair<Float, Float> {
+        val sp = f[2]; val ph = f[3]
+        val gust = Horreur666.windDrift(t * 1.7f + ph * 0.25f) * 2.4f * sp
+        val swirlX = sin(t * (1.6f + sp) + ph) * 0.045f
+        val swirlY = cos(t * (1.9f + sp * 0.7f) + ph * 1.3f) * 0.05f
+        val x = ((f[0] + gust + swirlX) % 1f + 1f) % 1f
+        val y = ((f[1] + t * (0.17f + 0.13f * sp) + swirlY) % 1.08f + 1.08f) % 1.08f - 0.04f
+        return x to y
+    }
+
+    /** Taille d'un flocon (px à 1920 de large) : de fins grains aux gros paquets. */
+    fun flakeRadius(sp: Float) = 1.6f + 4.2f * sp
+
+    /**
+     * Nuages : 7 masses sombres éclairées par la lune rouge, qui filent en haut du ciel et passent devant la lune.
+     * [x0, hauteur, taille, vitesse] → centre x (fraction, peut sortir de l'écran pour entrer/sortir en douceur).
+     */
+    fun cloudX(c: FloatArray, t: Float): Float = ((c[0] + t * 0.018f * c[3]) % 1.7f) - 0.35f
+
+    /**
+     * Éclairs : un toutes les 7 à 15 s, avec deux coups (le second plus faible) comme un vrai orage.
+     * Intensité 0..1 du flash, [since] = ms depuis le début de l'éclair.
+     */
+    fun flash(since: Long): Float = when {
+        since < 0 -> 0f
+        since < 90 -> 1f
+        since < 160 -> 0.25f
+        since < 260 -> 0.75f
+        since < 900 -> 0.75f * (1f - (since - 260) / 640f)
+        else -> 0f
+    }
+
+    fun nextBoltDelayMs(r: kotlin.random.Random) = 7_000L + r.nextLong(8_000L)
+
+    /** Zébrure ramifiée (points en fractions d'écran) : un tronc qui descend jusqu'aux arbres, et 2-3 branches. */
+    fun bolt(r: kotlin.random.Random): List<List<Pair<Float, Float>>> {
+        val trunk = mutableListOf<Pair<Float, Float>>()
+        var x = 0.08f + r.nextFloat() * 0.84f; var y = 0f
+        trunk += x to y
+        while (y < 0.5f) {
+            x += (r.nextFloat() - 0.5f) * 0.05f
+            y += 0.025f + r.nextFloat() * 0.04f
+            trunk += x to y
+        }
+        val all = mutableListOf<List<Pair<Float, Float>>>(trunk)
+        repeat(2 + r.nextInt(2)) {
+            val from = trunk[1 + r.nextInt((trunk.size - 2).coerceAtLeast(1))]
+            val dir = if (r.nextBoolean()) 1f else -1f
+            val b = mutableListOf(from)
+            var bx = from.first; var by = from.second
+            repeat(3 + r.nextInt(3)) {
+                bx += dir * (0.01f + r.nextFloat() * 0.03f); by += 0.02f + r.nextFloat() * 0.03f
+                b += bx to by
+            }
+            all += b
+        }
+        return all
+    }
+}

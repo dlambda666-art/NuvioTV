@@ -266,6 +266,41 @@ object Horreur666 {
         else -> 1f
     }
 
+    /**
+     * 6/12 (David : « le chestburster arrive 2 s après l'annonce, il perce le bandeau comme dans le film, une
+     * giclée de sang accompagne le perçage ») : délai depuis le cri, et la giclée.
+     */
+    const val BURST_DELAY_MS = 3_600L
+
+    /**
+     * Règle pure (testée) : la giclée, en dp autour du point de perçage. Chaque goutte : [dx, dy, rayon, opacité].
+     * Les gouttes jaillissent (surtout vers le haut et les côtés), retombent, puis restent en taches sur le bandeau.
+     */
+    fun burstSplash(tMs: Long): List<FloatArray> {
+        if (tMs < 0) return emptyList()
+        val r = java.util.Random(1979)   // l'année d'Alien
+        val t = (tMs.coerceAtMost(900L)) / 1000f
+        return List(28) {
+            val a = (-Math.PI / 2 + (r.nextFloat() - 0.5f) * Math.PI * 1.5).toFloat()
+            val v = 120f + r.nextFloat() * 260f
+            val size = 2f + r.nextFloat() * 6f
+            val dx = kotlin.math.cos(a) * v * t
+            val dy = kotlin.math.sin(a) * v * t + 420f * t * t
+            val alpha = if (tMs < 900) 1f else 0.85f
+            floatArrayOf(dx, dy, if (tMs < 900) size else size * 1.35f, alpha)
+        }
+    }
+
+    /** Règle pure (testée) : le trou déchiré dans le bandeau (contour irrégulier), points en dp autour du centre. */
+    fun burstTear(): List<Pair<Float, Float>> {
+        val r = java.util.Random(666)
+        return List(22) { i ->
+            val a = i / 22f * 6.2832f
+            val k = 0.7f + r.nextFloat() * 0.5f
+            kotlin.math.cos(a) * 46f * k to kotlin.math.sin(a) * 26f * k
+        }
+    }
+
     /** 5/12 (David : « le chestburster disparaît très vite ») : il reste tant que l'annonce est là. */
     fun burstAlpha(tMs: Long): Float = if (tMs < 0) 0f else 1f
 

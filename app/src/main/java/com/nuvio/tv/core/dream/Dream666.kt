@@ -199,8 +199,8 @@ private class Dream666View(context: Context) : View(context) {
     }
     private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(240, 245, 255); style = Paint.Style.STROKE; strokeWidth = 4f
-        strokeJoin = Paint.Join.ROUND; setShadowLayer(24f, 0f, 0f, Color.rgb(170, 190, 255))
+        color = Color.rgb(240, 245, 255); style = Paint.Style.STROKE; strokeWidth = 6f
+        strokeJoin = Paint.Join.ROUND; setShadowLayer(40f, 0f, 0f, Color.rgb(170, 190, 255))
     }
 
     private val start = System.currentTimeMillis()
@@ -243,20 +243,20 @@ private class Dream666View(context: Context) : View(context) {
 
     /** The Thing : tempête de neige, toutes les nuits (23/11 : fond enneigé de David). */
     private val snowNight = com.nuvio.tv.core.horreur.Horreur666.snowNight(System.currentTimeMillis() / 86_400_000L)
-    private val flakes = List(if (Light666.active) 90 else 170) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
+    private val flakes = List(com.nuvio.tv.core.horreur.Tempete666.flakeCount(Light666.active)) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
     // 5/12 (David : « tout ce qui est neige devient rouge sang ») : flocons rouge sang
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(200, 16, 30) }
     private fun drawSnow(canvas: Canvas, t: Float, w: Float, h: Float) {
-        if (!snowNight) return
+        // 6/12 (David : « presque une tempête, dans tous les sens ») : toutes les nuits, et beaucoup plus
+        val k = w / 1920f
         for (f in flakes) {
             val sp = f[2]
-            val y = ((f[1] + t * 0.12f * sp) % 1.05f) * h
-            // 02/12 (David : « qu'elle tombe dans tous les sens, droite, gauche, droite ») : le vent tourne par rafales
-            val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
-                sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
+            val (fx, fy) = com.nuvio.tv.core.horreur.Tempete666.flake(f, t)
+            snowPaint.color = if (f[3] > 3.14f) Color.rgb(232, 26, 42) else Color.rgb(176, 12, 28)
             snowPaint.alpha = (130 + 120 * sp).toInt().coerceAtMost(255)
-            canvas.drawCircle(x, y, 1.8f + 3.6f * sp, snowPaint)
+            canvas.drawCircle(fx * w, fy * h, com.nuvio.tv.core.horreur.Tempete666.flakeRadius(sp) * k, snowPaint)
         }
+        snowPaint.color = Color.rgb(200, 16, 30)
         // le blizzard : un voile blanc qui pulse
         snowPaint.alpha = (8 + 8 * sin(t * 0.7f)).toInt().coerceAtLeast(0)   // fond déjà enneigé : voile léger
         canvas.drawRect(0f, 0f, w, h, snowPaint)
@@ -501,10 +501,11 @@ private class Dream666View(context: Context) : View(context) {
 
         // Éclair (flash + zébrure), de temps en temps.
         if (now >= nextBolt) {
-            boltAt = now; nextBolt = now + 9_000L + rng.nextLong(16_000L); bolt = makeBolt(w, h)
+            // 6/12 (David : « on accentue les éclairs ») : plus souvent, ramifiés, deux coups
+            boltAt = now; nextBolt = now + com.nuvio.tv.core.horreur.Tempete666.nextBoltDelayMs(rng); bolt = makeBolt(w, h)
         }
         val sinceBolt = now - boltAt
-        val flash = if (boltAt > 0 && sinceBolt < 700) (1f - sinceBolt / 700f) else 0f
+        val flash = if (boltAt > 0) com.nuvio.tv.core.horreur.Tempete666.flash(sinceBolt) else 0f
 
         // Spectres : apparition, puis les lointains derrière les tombes.
         ghosts.removeAll { now - it.start > it.duration }
@@ -545,13 +546,23 @@ private class Dream666View(context: Context) : View(context) {
 
         // Nuages qui passent.
         for (c in clouds) {
-            val x = ((c[0] + t * 0.06f * c[3]) % 1.6f - 0.3f) * w
+            val x = com.nuvio.tv.core.horreur.Tempete666.cloudX(c, t) * w
             val y = c[1] * h
             val r = c[2] * w
-            fogPaint.shader = android.graphics.RadialGradient(
-                x, y, r, Color.argb(if (light) 55 else 85, 40, 44, 52), Color.TRANSPARENT, Shader.TileMode.CLAMP
-            )
-            canvas.drawOval(x - r * 1.6f, y - r * 0.55f, x + r * 1.6f, y + r * 0.55f, fogPaint)
+            // 6/12 (David : « trop pâles, on dirait qu'ils n'existent pas ») : masses bien sombres, liseré rouge, l'éclair les illumine
+            for (k in 0 until 4) {
+                val px = x + (k - 1.5f) * r * 0.55f
+                val py = y + sin(k * 1.7f + c[0] * 9f) * r * 0.12f
+                val pr = r * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
+                fogPaint.shader = android.graphics.RadialGradient(px, py, pr,
+                    intArrayOf(Color.argb(if (light) 190 else 225, 20, 16, 24), Color.argb(if (light) 150 else 180, 30, 22, 30), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(px, py, pr, fogPaint)
+                fogPaint.shader = android.graphics.RadialGradient(px, py - pr * 0.15f, pr,
+                    intArrayOf(Color.TRANSPARENT, Color.argb((70 + 120 * flash).toInt().coerceAtMost(255), 200, 60, 50), Color.TRANSPARENT),
+                    floatArrayOf(0.55f, 0.85f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawCircle(px, py - pr * 0.15f, pr, fogPaint)
+            }
         }
         // Brouillard qui dérive en bas de l'écran.
         for (pf in puffs) {
@@ -567,7 +578,7 @@ private class Dream666View(context: Context) : View(context) {
 
         if (flash > 0f) {
             bolt?.let { boltPaint.alpha = (255 * flash).toInt(); canvas.drawPath(it, boltPaint) }
-            paint.color = Color.WHITE; paint.alpha = (90 * flash).toInt(); canvas.drawRect(0f, 0f, w, h, paint)
+            paint.color = Color.WHITE; paint.alpha = (110 * flash).toInt(); canvas.drawRect(0f, 0f, w, h, paint)
             paint.alpha = 255
         }
 
@@ -707,14 +718,11 @@ private class Dream666View(context: Context) : View(context) {
         }
     }
 
+    // 6/12 : zébrure ramifiée (tronc + branches), la même que sur l'entrée
     private fun makeBolt(w: Float, h: Float): Path {
         val p = Path()
-        var x = w * (0.1f + rng.nextFloat() * 0.8f); var y = 0f
-        p.moveTo(x, y)
-        while (y < h * 0.42f) {
-            x += (rng.nextFloat() - 0.5f) * w * 0.05f
-            y += h * (0.03f + rng.nextFloat() * 0.04f)
-            p.lineTo(x, y)
+        for (seg in com.nuvio.tv.core.horreur.Tempete666.bolt(rng)) {
+            seg.forEachIndexed { j, (bx, by) -> if (j == 0) p.moveTo(bx * w, by * h) else p.lineTo(bx * w, by * h) }
         }
         return p
     }

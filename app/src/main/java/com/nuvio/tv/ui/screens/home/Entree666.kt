@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -48,8 +49,16 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val light = com.nuvio.tv.core.tools.Light666.active
     val flakes = remember {
         val rng = java.util.Random(666)
-        List(if (light) 70 else 110) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
+        List(com.nuvio.tv.core.horreur.Tempete666.flakeCount(light)) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
     }
+    // 6/12 : nuages qui passent devant la lune, et l'orage (éclairs muets)
+    val clouds = remember {
+        val rng = java.util.Random(13)
+        List(7) { floatArrayOf(rng.nextFloat() * 1.7f, 0.02f + rng.nextFloat() * 0.2f, 0.10f + rng.nextFloat() * 0.12f, 0.6f + rng.nextFloat() * 0.9f) }
+    }
+    val boltRng = remember { kotlin.random.Random(System.nanoTime()) }
+    val storm = remember { longArrayOf(System.currentTimeMillis() + 4_000L, 0L) }   // prochain éclair, début du dernier
+    var bolt by remember { mutableStateOf<List<List<Pair<Float, Float>>>>(emptyList()) }
     val sprites: List<ImageBitmap> = listOf(
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
         com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
@@ -87,6 +96,47 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         )
         // 5/12 : la partie de la lune dans l'ombre, selon la vraie phase du jour
         drawMoonPhase666(Offset(w * (1146f / 1920f), h * (163f / 1072f)), w * (53f / 1920f), moonPhase, alpha)
+        // 6/12 : l'orage — un éclair toutes les 7 à 15 s (deux coups), sans son
+        val nowMs = System.currentTimeMillis()
+        if (alpha >= 0.99f && nowMs >= storm[0]) {
+            storm[1] = nowMs; storm[0] = nowMs + com.nuvio.tv.core.horreur.Tempete666.nextBoltDelayMs(boltRng)
+            bolt = com.nuvio.tv.core.horreur.Tempete666.bolt(boltRng)
+        }
+        val flash = if (storm[1] > 0) com.nuvio.tv.core.horreur.Tempete666.flash(nowMs - storm[1]) else 0f
+        // 6/12 (David : « les nuages trop pâles, on dirait qu'ils n'existent pas ») : vraies masses sombres,
+        // bord éclairé de rouge par la lune, qui passent devant elle ; l'éclair les illumine
+        for (c in clouds) {
+            val cx = com.nuvio.tv.core.horreur.Tempete666.cloudX(c, t) * w
+            val cy = c[1] * h; val cr = c[2] * w
+            for (k in 0 until 4) {
+                val px = cx + (k - 1.5f) * cr * 0.55f
+                val py = cy + kotlin.math.sin(k * 1.7f + c[0] * 9f) * cr * 0.12f
+                val pr = cr * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
+                drawCircle(
+                    Brush.radialGradient(0f to Color(0xF0141018), 0.6f to Color(0xC81E161E), 1f to Color.Transparent,
+                        center = Offset(px, py), radius = pr),
+                    radius = pr, center = Offset(px, py), alpha = alpha * 0.85f
+                )
+                // liseré rouge côté lune + éclat de l'éclair
+                drawCircle(
+                    Brush.radialGradient(0.55f to Color.Transparent, 0.85f to Color(0x55C83228), 1f to Color.Transparent,
+                        center = Offset(px, py - pr * 0.15f), radius = pr),
+                    radius = pr, center = Offset(px, py - pr * 0.15f), alpha = alpha * (0.6f + flash), blendMode = BlendMode.Plus
+                )
+                if (flash > 0f) drawCircle(Color(0xFFC8D2FF), radius = pr * 0.8f, center = Offset(px, py), alpha = alpha * 0.35f * flash, blendMode = BlendMode.Plus)
+            }
+        }
+        if (flash > 0f && bolt.isNotEmpty()) {
+            for ((i, seg) in bolt.withIndex()) {
+                val p = Path().apply {
+                    seg.forEachIndexed { j, (bx, by) -> if (j == 0) moveTo(bx * w, by * h) else lineTo(bx * w, by * h) }
+                }
+                val main = i == 0
+                drawPath(p, Color(0xFF8CA0FF), alpha = alpha * 0.30f * flash, style = androidx.compose.ui.graphics.drawscope.Stroke(width = if (main) 26f else 14f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = BlendMode.Plus)
+                drawPath(p, Color(0xFFDCE4FF), alpha = alpha * 0.7f * flash, style = androidx.compose.ui.graphics.drawscope.Stroke(width = if (main) 9f else 5f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round), blendMode = BlendMode.Plus)
+                drawPath(p, Color.White, alpha = alpha * flash, style = androidx.compose.ui.graphics.drawscope.Stroke(width = if (main) 3.5f else 2f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            }
+        }
         // 5/12 : le brouillard au ras du sol, qui rampe lentement entre les tombes
         drawFog666(t, alpha)
         // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
@@ -142,15 +192,18 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             }
         }
         // la neige : le vent tourne par rafales (droite, gauche, droite), comme dans l'écran de veille
+        // 6/12 (David) : presque une tempête, dans tous les sens
+        val k666 = w / 1920f
         for (f in flakes) {
             val sp = f[2]
-            val y = ((f[1] + t * 0.12f * sp) % 1.05f) * h
-            val x = ((f[0] + com.nuvio.tv.core.horreur.Horreur666.windDrift(t + f[3] * 0.4f) * sp +
-                kotlin.math.sin(t * 1.3f + f[3]) * 0.018f) % 1f + 1f) % 1f * w
+            val (fx, fy) = com.nuvio.tv.core.horreur.Tempete666.flake(f, t)
+            val x = fx * w; val y = fy * h
             // 5/12 (David : « neige qui tombe en sang ») : flocons rouge sang, du grenat au cramoisi
             val blood = if (f[3] > 3.14f) Color(0xFFE81A2A) else Color(0xFFB00C1C)
-            drawCircle(blood.copy(alpha = (130 + 120 * sp) / 255f * alpha), radius = 1.8f + 3.6f * sp, center = Offset(x, y))
+            drawCircle(blood.copy(alpha = (130 + 120 * sp) / 255f * alpha), radius = com.nuvio.tv.core.horreur.Tempete666.flakeRadius(sp) * k666, center = Offset(x, y))
         }
+        // l'éclair blanchit tout le cimetière un instant
+        if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
     }
 }
 
