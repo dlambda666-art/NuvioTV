@@ -101,7 +101,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
         )
         // 5/12 : la partie de la lune dans l'ombre, selon la vraie phase du jour
-        drawMoonPhase666(Offset(w * (1146f / 1920f), h * (163f / 1072f)), w * (53f / 1920f), moonPhase, alpha)
+        drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
         // 6/12 : l'orage — un éclair toutes les 7 à 15 s (deux coups), sans son
         val nowMs = System.currentTimeMillis()
         if (alpha >= 0.99f && nowMs >= storm[0]) {
@@ -294,25 +294,31 @@ fun MorgueGhost666Layer(open: () -> Boolean, modifier: Modifier = Modifier) {
  * droite). Une ombre presque noire, un peu rougeâtre, qui laisse deviner le disque (lumière cendrée).
  */
 fun DrawScope.drawMoonPhase666(c: Offset, r: Float, phase: Float, alpha: Float = 1f) {
-    drawPath(moonShadowPath666(c, r, phase), Color(0xFF140A0C), alpha = 0.9f * alpha)
+    drawPath(moonShadowPath666(c, r, phase), Color(0xFF140A0C), alpha = 0.86f * alpha)
 }
 
-/** Le contour de la partie dans l'ombre (aussi utilisé par l'écran de veille). */
+/**
+ * Le contour de la partie dans l'ombre (aussi utilisé par l'écran de veille).
+ * 6/12 (David : « c'est normal, la lune ? » — une demi-lune noire au lieu du fin croissant du jour) : les
+ * opérations sur les formes (différence d'ovales) donnaient une moitié pleine sur la Shield. On trace
+ * maintenant l'ombre directement : un demi-cercle côté ombre + la courbe du terminateur (demi-ellipse).
+ */
 fun moonShadowPath666(c: Offset, r: Float, phase: Float): Path {
-    val disc = Path().apply { addOval(Rect(c, r)) }
-    val k = kotlin.math.cos(2 * Math.PI * phase).toFloat()
+    val k = kotlin.math.cos(2 * Math.PI * phase).toFloat()          // > 0 : croissant ; < 0 : gibbeuse
     val rx = r * kotlin.math.abs(k)
-    val ell = Path().apply { addOval(Rect(c.x - rx, c.y - r, c.x + rx, c.y + r)) }
-    val waxing = phase < 0.5f
-    val half = Path().apply {
-        if (waxing) addRect(Rect(c.x, c.y - r - 1, c.x + r + 1, c.y + r + 1))
-        else addRect(Rect(c.x - r - 1, c.y - r - 1, c.x, c.y + r + 1))
+    val waxing = phase < 0.5f                                         // croissante : éclairée à droite
+    val circle = Rect(c, r)
+    val ellipse = Rect(c.x - rx, c.y - r, c.x + rx, c.y + r)
+    val crescent = k > 0f
+    return Path().apply {
+        moveTo(c.x, c.y - r)
+        // demi-cercle côté ombre : à droite si décroissante, à gauche si croissante
+        arcTo(circle, -90f, if (waxing) -180f else 180f, false)
+        // retour par le terminateur : il mord sur le côté éclairé (croissant) ou sur le côté ombre (gibbeuse)
+        val throughLeft = if (waxing) !crescent else crescent
+        arcTo(ellipse, 90f, if (throughLeft) 180f else -180f, false)
+        close()
     }
-    val halfDisc = Path().apply { op(disc, half, PathOperation.Intersect) }
-    val crescent = if (waxing) phase < 0.25f else phase > 0.75f
-    val lit = Path().apply { op(halfDisc, ell, if (crescent) PathOperation.Difference else PathOperation.Union) }
-    val litOnDisc = Path().apply { op(lit, disc, PathOperation.Intersect) }
-    return Path().apply { op(disc, litOnDisc, PathOperation.Difference) }
 }
 
 /** 5/12 : nappes de brouillard qui glissent lentement au ras du sol. (5/12, 2 : David ne le voyait pas → plus
