@@ -245,7 +245,14 @@ object NuvioExoPlayerPerformanceHelper {
      * Calculates the safe ExoPlayer native target buffer size limit in MB based on RAM tier thresholds.
      */
     fun getSafeNativeMemoryLimitMb(context: Context): Int =
-        heapSafeMb666(ramTierLimitMb666(context), Runtime.getRuntime().maxMemory() / (1024L * 1024L))
+        bits32Cap666(heapSafeMb666(ramTierLimitMb666(context), Runtime.getRuntime().maxMemory() / (1024L * 1024L)), android.os.Process.is64Bit())
+
+    /**
+     * 6/12 (Rapport du haut : la tube fait tourner Frank en 32 bits ; il mourait à ~2,9 Go de mémoire
+     * virtuelle, la limite d'un processus 32 bits — « pthread_create failed », plantage code 6 en plein film).
+     * Règle pure (testée) : en 32 bits, la réserve du lecteur ne dépasse pas 150 Mo.
+     */
+    fun bits32Cap666(limitMb: Int, is64Bit: Boolean): Int = if (is64Bit) limitMb else limitMb.coerceAtMost(150)
 
     /**
      * 01/12 (David : réserve du lecteur selon la Shield, tube 2 Go / Pro 3 Go) : la réserve suit déjà la

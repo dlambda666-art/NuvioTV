@@ -51,4 +51,15 @@ class Garde666Test {
         val h = ExitReason666.nativeHints(bytes)
         assertTrue(h, h.contains("libffmpegJNI.so") && h.contains("SIGSEGV") && h.contains("Abort message"))
     }
+
+    @Test fun `petite Shield - on attend 20 s avant de rouvrir Frank apres une mise a jour`() {
+        assertEquals(20_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = false, totalRamMb = 3000))
+        assertEquals(20_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 2000))
+        assertEquals(0L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 3000))
+    }
+
+    @Test fun `32 bits - reserve du lecteur 150 Mo au plus`() {
+        assertEquals(150, com.nuvio.tv.ui.screens.player.NuvioExoPlayerPerformanceHelper.bits32Cap666(250, false))
+        assertEquals(250, com.nuvio.tv.ui.screens.player.NuvioExoPlayerPerformanceHelper.bits32Cap666(250, true))
+    }
 }

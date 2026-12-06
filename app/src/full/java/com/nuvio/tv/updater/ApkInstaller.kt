@@ -39,6 +39,11 @@ object ApkInstaller {
         com.nuvio.tv.core.wake.InstallResult666.fallback = { ctx, path -> launchInstallLegacy(ctx, File(path)) }
         com.nuvio.tv.core.wake.WakeLaunch666.markRelaunchAfterUpdate(context)
         com.nuvio.tv.core.wake.Maj666.note(context, "installation lancée (session Android)")
+        // 6/12 (gels de la tube pendant la mise à jour) : le gardien se tient tranquille, et Frank rend un maximum
+        // de mémoire avant qu'Android installe et prépare la nouvelle version
+        com.nuvio.tv.core.wake.Garde666.markUpdating(context)
+        runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
+        runCatching { System.gc() }
         val ok = runCatching {
             val installer = context.packageManager.packageInstaller
             val params = android.content.pm.PackageInstaller.SessionParams(

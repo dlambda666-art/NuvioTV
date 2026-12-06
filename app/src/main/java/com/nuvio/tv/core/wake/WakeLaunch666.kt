@@ -105,9 +105,24 @@ object WakeLaunch666 {
         if (relaunch) {
             // 20/11 : le service « Toujours revenir » rouvrira Frank (Android refuse souvent l'ouverture directe)
             Rescue666.markUpdatePending(context)
-            launchApp(context)
+            // 6/12 (David : « après la mise à jour en haut, écran noir, plus une touche ne marche ») : sur une petite
+            // Shield (32 bits / 2 Go), Android finit de préparer la nouvelle version juste après l'installation ;
+            // rouvrir Frank en même temps l'étranglait. On laisse 20 s de répit.
+            val delay = updateRelaunchDelayMs(android.os.Process.is64Bit(), totalRamMb(context))
+            if (delay > 0) {
+                Maj666.note(context, "réouverture dans ${delay / 1000} s (petite Shield : on la laisse respirer)")
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launchApp(context.applicationContext) }, delay)
+            } else launchApp(context)
         }
     }
+
+    /** Règle pure (testée) : délai avant de rouvrir Frank après une mise à jour. */
+    fun updateRelaunchDelayMs(is64Bit: Boolean, totalRamMb: Long): Long = if (!is64Bit || totalRamMb in 1..2600) 20_000L else 0L
+
+    fun totalRamMb(context: Context): Long = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem / (1024 * 1024)
+    }.getOrDefault(0L)
 
     /** 16/11 : après un démarrage, on réessaie d'ouvrir FrankenStream (Android laisse parfois l'accueil Nvidia devant). */
     val BOOT_RETRIES_MS = listOf(5_000L, 15_000L, 30_000L, 60_000L)

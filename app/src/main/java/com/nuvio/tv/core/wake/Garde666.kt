@@ -49,6 +49,11 @@ object Garde666 {
         runCatching { File(dir(context), "beat").writeText(at.toString()) }
     }
 
+    /** 6/12 : une mise à jour s'installe → le gardien ne rouvre rien pendant 4 min (Android est occupé). */
+    fun markUpdating(context: Context) { runCatching { File(dir(context), "maj").writeText(System.currentTimeMillis().toString()) } }
+    fun updatingRecently(context: Context, now: Long = System.currentTimeMillis()): Boolean =
+        runCatching { now - File(dir(context), "maj").readText().trim().toLong() in 0..240_000L }.getOrDefault(false)
+
     fun wasFront(context: Context): Boolean = runCatching { File(dir(context), "front").readText().trim() == "1" }.getOrDefault(false)
     fun lastBeat(context: Context): Long = runCatching { File(dir(context), "beat").readText().trim().toLong() }.getOrDefault(0L)
 
@@ -165,6 +170,7 @@ class GardeService : Service() {
     }
 
     private fun revive(why: String) {
+        if (Garde666.updatingRecently(this)) return   // 6/12 : pas pendant une mise à jour
         revives.addLast(System.currentTimeMillis())
         runCatching { File(File(filesDir, "garde666").apply { mkdirs() }, "revives").appendText("${System.currentTimeMillis()} $why\n") }
         if (!WakeLaunch666.canAutoLaunch(this)) return
