@@ -58,6 +58,16 @@ object ExitReason666 {
             "🧟 Frank s'est fermé à %02d:%02d : %s%s".format(t.hour, t.minute, why, if (inPlayer) " (pendant un film)" else ""),
             Build.MODEL ?: "Shield"
         )
+        // 6/12 (cerveau) : mort pendant un film faute de mémoire (ou tué / plantage natif) → réserve plus petite ;
+        // mort juste après une mise à jour → version suspecte
+        if (inPlayer && info.reason in setOf(ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_CRASH_NATIVE,
+                ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE)) {
+            com.nuvio.tv.core.tools.Cerveau666.memoryStrike(context, why, info.timestamp)
+        }
+        if (info.reason == ApplicationExitInfo.REASON_CRASH || info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+            info.reason == ApplicationExitInfo.REASON_ANR) {
+            com.nuvio.tv.core.tools.Cerveau666.deathAfterUpdate(context, info.timestamp)
+        }
         // 23/11 : où Frank était bloqué / a planté (les lignes du code, jamais de lien ni de clé) → Rapport pour Claude
         val where = when (info.reason) {
             ApplicationExitInfo.REASON_ANR -> runCatching {

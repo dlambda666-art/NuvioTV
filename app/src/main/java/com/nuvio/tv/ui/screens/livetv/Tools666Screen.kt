@@ -339,6 +339,20 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             if (chapter == "docteur") {
             // ---------- 01/12 : le Docteur Frank ----------
             item { Section("Docteur Frank", "Quand la cloche sonne pour une panne, Claude examine le Rapport et écrit son diagnostic dans le journal de bord. Il peut retester ou mettre un cavalier en pause 24 h, rien d'autre.") }
+            // 6/12 : le cerveau de Frank (ce qu'il a appris tout seul sur cette Shield)
+            item { Section("Le cerveau de Frank", "Ce que Frank a appris tout seul sur cette Shield : cavaliers, mémoire, heures, génériques. Rien ne sort de la Shield.") }
+            item {
+                var learned by remember { mutableStateOf(com.nuvio.tv.core.tools.Cerveau666.lines(context)) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ReadRow666 { Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        learned.forEach { Text("🧠 $it", color = Color(0xFFBDB5AA)) }
+                    } }
+                    ActionRow("🗑 Tout oublier", "Efface tout ce que Frank a appris (il recommence à apprendre de zéro)", onClick = {
+                        com.nuvio.tv.core.tools.Cerveau666.forget(context)
+                        learned = com.nuvio.tv.core.tools.Cerveau666.lines(context)
+                    })
+                }
+            }
             item { ReadRow666 { Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                 val has = com.nuvio.tv.core.tools.Docteur666.hasKey(context)
                 Text(if (has) "✓ Clé Claude présente sur cette Shield" else "✗ Pas encore de clé Claude sur cette Shield", color = if (has) com.nuvio.tv.ui.components.Font666.Green else Blood)

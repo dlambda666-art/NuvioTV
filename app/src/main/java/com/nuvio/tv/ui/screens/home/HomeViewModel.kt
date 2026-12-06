@@ -84,7 +84,9 @@ class HomeViewModel @Inject constructor(
     internal val cwEnrichmentCache: ContinueWatchingEnrichmentCache,
     internal val profileManager: com.nuvio.tv.core.profile.ProfileManager,
     internal val tvRecommendationManager: TvRecommendationManager,
-    internal val calendarRepository: com.nuvio.tv.core.calendar.CalendarRepository
+    internal val calendarRepository: com.nuvio.tv.core.calendar.CalendarRepository,
+    // 6/12 (cerveau) : pour préparer d'avance les liens de la morgue aux heures habituelles
+    internal val streamRepository666: com.nuvio.tv.domain.repository.StreamRepository? = null
 ) : ViewModel() {
     companion object {
         internal const val TAG = "HomeViewModel"
@@ -125,6 +127,47 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, HomeUiState())
 
     private fun nextUpKey666(i: NextUpInfo) = "${i.contentId}:${i.season}:${i.episode}"
+
+    /**
+     * 6/12 (cerveau) : aux heures où tu regardes d'habitude, Frank (au premier plan, pas pendant un film) prépare
+     * les liens du premier titre de la morgue : en appuyant sur Reprendre, ils sont déjà là (cache de 15 min).
+     * Au plus 3 préparations par titre et par jour.
+     */
+    private fun startHabit666() {
+        val repo = streamRepository666 ?: return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            delay(90_000L)
+            var lastKey: String? = null
+            var lastAt = 0L
+            var day = 0L
+            var countForKey = 0
+            while (true) {
+                runCatching {
+                    val now = System.currentTimeMillis()
+                    if (now / 86_400_000L != day) { day = now / 86_400_000L; countForKey = 0; lastKey = null }
+                    if (!com.nuvio.tv.core.wake.WakeLaunch666.resumed || com.nuvio.tv.core.tools.Lien666.playing) return@runCatching
+                    if (!com.nuvio.tv.core.tools.Cerveau666.isUsualHour(appContext, now)) return@runCatching
+                    val target = when (val first = _uiState.value.continueWatchingItems.firstOrNull()) {
+                        is ContinueWatchingItem.InProgress -> first.progress.let { listOf(it.contentType, it.videoId, it.season, it.episode) }
+                        is ContinueWatchingItem.NextUp -> first.info.takeIf { it.hasAired }?.let { listOf(it.contentType, it.videoId, it.season, it.episode) }
+                        null -> null
+                    } ?: return@runCatching
+                    val key = target[1] as String
+                    if (key != lastKey) { lastKey = key; countForKey = 0 }
+                    if (countForKey >= 3 || now - lastAt < 14 * 60_000L) return@runCatching
+                    countForKey++
+                    lastAt = now
+                    android.util.Log.i(TAG, "cerveau : liens de la morgue préparés d'avance")
+                    kotlinx.coroutines.withTimeoutOrNull(90_000L) {
+                        repo.getStreamsFromAllAddons(
+                            type = target[0] as String, videoId = key, season = target[2] as Int?, episode = target[3] as Int?, forceRefresh = false
+                        ).collect { }
+                    }
+                }
+                delay(5 * 60_000L)
+            }
+        }
+    }
 
     private fun startNoVfYet666() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -365,6 +408,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         startNoVfYet666()
+        startHabit666()
         // Accumulates individual watched status changes and flushes them as a single
         // update after 150ms of inactivity, preventing N separate recompositions.
         viewModelScope.launch {

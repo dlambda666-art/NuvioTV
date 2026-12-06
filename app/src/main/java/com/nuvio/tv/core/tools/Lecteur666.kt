@@ -10,10 +10,34 @@ import android.content.Context
 object Lecteur666 {
     private const val PREFS = "666tv_lecteur"
     @Volatile private var startedAt = 0L
+    /** 6/12 (cerveau) : le cavalier du lien en cours, et ce qu'on a déjà appris de ce démarrage. */
+    @Volatile private var cavalier: String? = null
+    @Volatile private var firstImageSeen = false
+    @Volatile private var failNoted = false
 
-    fun start(context: Context, what: String) {
+    fun start(context: Context, what: String, cavalier: String? = null) {
         startedAt = android.os.SystemClock.elapsedRealtime()
+        this.cavalier = cavalier
+        firstImageSeen = false
+        failNoted = false
         note(context, "▶ $what")
+    }
+
+    /** Première image : notée, et le cerveau apprend que ce cavalier démarre (et en combien de temps). */
+    fun firstImage(context: Context, engine: String) {
+        note(context, "première image ($engine)")
+        if (firstImageSeen) return
+        firstImageSeen = true
+        val ms = if (startedAt > 0) android.os.SystemClock.elapsedRealtime() - startedAt else 0L
+        Cerveau666.sourceOk(context, cavalier, ms)
+        Cerveau666.playStarted(context)
+    }
+
+    /** Le lien a lâché : avant la première image = démarrage raté, après = coupure. Une fois par lien. */
+    fun linkFailed(context: Context, atStart: Boolean = false) {
+        if (failNoted) return
+        failNoted = true
+        if (firstImageSeen && !atStart) Cerveau666.sourceCut(context, cavalier) else Cerveau666.sourceFail(context, cavalier)
     }
 
     fun note(context: Context, step: String) = runCatching {

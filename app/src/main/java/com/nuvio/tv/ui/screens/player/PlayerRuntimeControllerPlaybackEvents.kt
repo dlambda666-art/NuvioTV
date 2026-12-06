@@ -215,7 +215,7 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
                                 (pos > 0L || (playingNow && !cacheBuffering && playerDuration > 0L))
                             if (firstFrameReady) {
                                 hasRenderedFirstFrame = true
-                                com.nuvio.tv.core.tools.Lecteur666.note(context, "première image (${currentInternalPlayerEngine.name})")
+                                com.nuvio.tv.core.tools.Lecteur666.firstImage(context, currentInternalPlayerEngine.name)
                                 // 6/12 : il a fallu changer de lecteur → on retient celui qui marche pour ce titre
                                 if (startupEngineFailoverTriggered) runCatching {
                                     com.nuvio.tv.core.tools.Moteur666.remember(context,
@@ -1253,6 +1253,7 @@ fun PlayerRuntimeController.onEvent(
             } else {
                 SeekParameters.NEXT_SYNC
             }
+            if (event.deltaMs > 0L) learnUserSeek666(current, target)
             seekPlaybackTo(target, seekParameters)
             updatePlaybackTimeline(currentPosition = target)
             scheduleProgressSyncAfterSeek()
@@ -1281,6 +1282,7 @@ fun PlayerRuntimeController.onEvent(
             if (_playbackTimeline.value.isLive) return
             val target = pendingPreviewSeekPosition
             if (target != null) {
+                currentPlaybackPositionMs()?.let { from -> if (target > from) learnUserSeek666(from, target) }
                 seekPlaybackTo(target, SeekParameters.CLOSEST_SYNC)
                 updatePlaybackTimeline(currentPosition = target)
                 pendingPreviewSeekPosition = null

@@ -144,6 +144,7 @@ class UpdateViewModel @Inject constructor(
                             }
                         )
                     }
+                    if (remoteNewer) predownload666()
                 }
                 .onFailure { error ->
                     _uiState.update {
@@ -250,8 +251,22 @@ class UpdateViewModel @Inject constructor(
         }
     }
 
-    fun downloadUpdate() {
+    fun downloadUpdate() = downloadUpdate(autoInstall = true)
+
+    /**
+     * 6/12 (cerveau) : dès qu'une version est trouvée (hors film), Frank la télécharge en silence ; en appuyant
+     * sur la bannière, l'installation démarre tout de suite (plus d'attente du téléchargement).
+     */
+    private fun predownload666() {
+        val st = _uiState.value
+        if (!st.isUpdateAvailable || st.isDownloading || st.downloadedApkPath != null) return
+        if (com.nuvio.tv.core.tools.Lien666.playing) return
+        downloadUpdate(autoInstall = false)
+    }
+
+    private fun downloadUpdate(autoInstall: Boolean) {
         val update = _uiState.value.update ?: return
+        if (_uiState.value.isDownloading) return
 
         viewModelScope.launch {
             _uiState.update {
@@ -285,7 +300,7 @@ class UpdateViewModel @Inject constructor(
                             errorMessage = null
                         )
                     }
-                    installUpdateOrRequestPermission()
+                    if (autoInstall) installUpdateOrRequestPermission()
                 }
                 .onFailure { error ->
                     _uiState.update {
@@ -293,8 +308,8 @@ class UpdateViewModel @Inject constructor(
                             isDownloading = false,
                             downloadProgress = null,
                             downloadedApkPath = null,
-                            errorMessage = error.message ?: context.getString(R.string.update_error_download_failed),
-                            showBanner = true
+                            errorMessage = if (autoInstall) error.message ?: context.getString(R.string.update_error_download_failed) else null,
+                            showBanner = autoInstall || it.showBanner
                         )
                     }
                 }

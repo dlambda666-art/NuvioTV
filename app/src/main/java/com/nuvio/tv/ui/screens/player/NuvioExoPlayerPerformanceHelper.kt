@@ -245,7 +245,9 @@ object NuvioExoPlayerPerformanceHelper {
      * Calculates the safe ExoPlayer native target buffer size limit in MB based on RAM tier thresholds.
      */
     fun getSafeNativeMemoryLimitMb(context: Context): Int =
-        bits32Cap666(heapSafeMb666(ramTierLimitMb666(context), Runtime.getRuntime().maxMemory() / (1024L * 1024L)), android.os.Process.is64Bit())
+        // 6/12 (cerveau) : moins si Frank est déjà mort pendant un film sur cette Shield (remonte après 5 jours sans souci)
+        com.nuvio.tv.core.tools.Cerveau666.memCapMb(context,
+            bits32Cap666(heapSafeMb666(ramTierLimitMb666(context), Runtime.getRuntime().maxMemory() / (1024L * 1024L)), android.os.Process.is64Bit()))
 
     /**
      * 6/12 (Rapport du haut : la tube fait tourner Frank en 32 bits ; il mourait à ~2,9 Go de mémoire

@@ -432,6 +432,8 @@ object StreamAutoPlaySelector {
                         .thenBy { if (isRemux(it)) 1 else 0 }
                         // 666TVF : équipe de release qui a déjà marché sur cette série
                         .thenBy { com.nuvio.tv.core.tools.Proven666.activeRank(it) }
+                        // 6/12 (cerveau) : un cavalier qui rate souvent chez toi passe après les autres
+                        .thenBy { com.nuvio.tv.core.tools.Cerveau666.cavalierRank(cavalier666(it)) }
                         // 666TVF (11/11) : un 1080p prêt passe avant un 4K à télécharger
                         .thenBy { cacheRank(it) }
                         .thenByDescending { it.qualityValue }

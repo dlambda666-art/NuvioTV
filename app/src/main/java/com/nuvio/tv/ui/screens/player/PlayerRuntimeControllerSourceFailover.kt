@@ -230,7 +230,8 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 val st = _uiState.value
                 val host = runCatching { android.net.Uri.parse(url).host }.getOrNull().orEmpty()
                 com.nuvio.tv.core.tools.Lecteur666.start(context,
-                    "${st.contentName ?: st.title} · lien « ${(st.currentStreamName ?: st.currentStreamAddonName).orEmpty().lines().firstOrNull().orEmpty().take(50)} » ($host) · départ à ${_playbackTimeline.value.currentPosition / 1000} s")
+                    "${st.contentName ?: st.title} · lien « ${(st.currentStreamName ?: st.currentStreamAddonName).orEmpty().lines().firstOrNull().orEmpty().take(50)} » ($host) · départ à ${_playbackTimeline.value.currentPosition / 1000} s",
+                    com.nuvio.tv.core.player.StreamAutoPlaySelector.cavalierFromBinge666(currentStreamBingeGroup) ?: st.currentStreamAddonName)
             }
             watchdog = scope.launch {
                 // 6/12 (David : « Reprendre depuis la morgue reste sur l'écran noir ») : le Rapport montrait une
@@ -249,6 +250,7 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 )
                 if (state.currentStreamUrl == url && neverMoved666 && state.error == null && !userPausedManually) {
                     Log.w(PlayerRuntimeController.TAG, "No first frame after ${STARTUP_TIMEOUT_MS_666}ms → next link")
+                    com.nuvio.tv.core.tools.Lecteur666.linkFailed(context, atStart = true)
                     com.nuvio.tv.core.tools.Lecteur666.note(context, "la lecture n'avance pas après 16 s (image : ${if (hasRenderedFirstFrame) "oui" else "non"}, chargement : ${if (state.isBuffering) "oui" else "non"}) → lien suivant")
                     _uiState.update { it.copy(error = STARTUP_TIMEOUT_666) }
                 }
@@ -421,6 +423,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
 
         if (next == null) {
             Log.w(PlayerRuntimeController.TAG, "Source failover: no other ready link")
+            com.nuvio.tv.core.tools.Lecteur666.linkFailed(context)
             com.nuvio.tv.core.tools.Lecteur666.note(context, "aucun autre lien prêt (erreur : ${error.take(60)}) → arrêt")
             sourceFailoverExhausted = true
             // 02/12 : plus aucun lien ne marche → le Docteur Frank examine (journal de bord)
@@ -448,6 +451,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
         SourceFailoverRules.failoverKey(next)?.let { sourceFailoverTriedKeys += it }
         val name = SourceFailoverRules.displayName(next)
         Log.i(PlayerRuntimeController.TAG, "Source failover ${sourceFailoverCount}/${SourceFailoverRules.MAX_FAILOVERS} → $name")
+        com.nuvio.tv.core.tools.Lecteur666.linkFailed(context)
         com.nuvio.tv.core.tools.Lecteur666.note(context, "erreur « ${error.take(60)} » → autre lien : $name")
         switchToSourceStream(next)
 

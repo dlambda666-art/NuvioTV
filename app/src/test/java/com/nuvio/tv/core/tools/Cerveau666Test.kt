@@ -1,0 +1,57 @@
+package com.nuvio.tv.core.tools
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 6/12 : le cerveau de Frank (règles pures). */
+class Cerveau666Test {
+    @Test
+    fun `cavalier a eviter seulement apres assez d'essais`() {
+        assertFalse(Cerveau666.isBad(0, 3))          // trop tôt pour juger
+        assertTrue(Cerveau666.isBad(1, 4))
+        assertFalse(Cerveau666.isBad(5, 3))
+        assertEquals(0.5f, Cerveau666.reliability(0, 0), 0.001f)
+        assertEquals(Triple(21, 10, 2), Cerveau666.aged(42, 20, 5))
+        assertEquals(Triple(10, 5, 1), Cerveau666.aged(10, 5, 1))
+    }
+
+    @Test
+    fun `reserve du lecteur baisse puis remonte`() {
+        assertEquals(150, Cerveau666.learnedCapMb(150, 0))
+        assertEquals(125, Cerveau666.learnedCapMb(150, 1))
+        assertEquals(105, Cerveau666.learnedCapMb(150, 2))
+        assertEquals(80, Cerveau666.learnedCapMb(150, 9))   // jamais sous 80 Mo
+        assertEquals(75, Cerveau666.learnedCapMb(75, 3))    // déjà petit : inchangé
+        assertEquals(2, Cerveau666.activeStrikes(2, 4))
+        assertEquals(1, Cerveau666.activeStrikes(2, 5))
+        assertEquals(0, Cerveau666.activeStrikes(2, 30))
+    }
+
+    @Test
+    fun `heures habituelles`() {
+        val day = 86_400_000L
+        val now = 40 * day
+        val starts = listOf(now - day to 21, now - 2 * day to 21, now - 3 * day to 20)
+        assertTrue(Cerveau666.usualHour(starts, now, 21))
+        assertFalse(Cerveau666.usualHour(starts, now, 15))
+        val old = listOf(now - 30 * day to 21, now - 31 * day to 21, now - 32 * day to 21)
+        assertFalse(Cerveau666.usualHour(old, now, 21))
+    }
+
+    @Test
+    fun `generique appris quand deux episodes sont d'accord`() {
+        assertTrue(Cerveau666.looksLikeIntroSkip(62.0, 152.0))
+        assertFalse(Cerveau666.looksLikeIntroSkip(62.0, 70.0))        // simple petit saut
+        assertFalse(Cerveau666.looksLikeIntroSkip(30 * 60.0, 30 * 60.0 + 90))  // milieu d'épisode
+        assertNull(Cerveau666.learnedIntro(listOf(60.0 to 150.0)))
+        assertNull(Cerveau666.learnedIntro(listOf(60.0 to 150.0, 300.0 to 400.0)))
+        val l = Cerveau666.learnedIntro(listOf(60.0 to 150.0, 300.0 to 400.0, 70.0 to 160.0))
+        assertNotNull(l)
+        assertEquals(65.0, l!!.first, 0.01)
+        assertEquals(155.0, l.second, 0.01)
+    }
+}

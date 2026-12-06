@@ -1412,7 +1412,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         val isFirstFrame = !hasRenderedFirstFrame  // capture BEFORE flipping
                         hasRenderedFirstFrame = true
                         if (isFirstFrame) {
-                            com.nuvio.tv.core.tools.Lecteur666.note(context, "première image (${currentInternalPlayerEngine.name})")
+                            com.nuvio.tv.core.tools.Lecteur666.firstImage(context, currentInternalPlayerEngine.name)
                             // 6/12 : il a fallu changer de lecteur → on retient celui qui marche pour ce titre
                             if (startupEngineFailoverTriggered) runCatching {
                                 com.nuvio.tv.core.tools.Moteur666.remember(context,

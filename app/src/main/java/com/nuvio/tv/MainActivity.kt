@@ -446,9 +446,11 @@ open class MainActivity : ComponentActivity() {
             if (p.getString("seen_version", null) != v) {
                 p.edit().putString("seen_version", v).apply()
                 com.nuvio.tv.core.wake.Maj666.note(this, "Frank $v s'ouvre (premier écran de cette version)")
+                com.nuvio.tv.core.tools.Cerveau666.versionOpened(this, v)
             }
         }
         runCatching { com.nuvio.tv.core.wake.Mem666.start(this) }
+        com.nuvio.tv.core.tools.Cerveau666.init(this)
         if (intent?.getBooleanExtra(com.nuvio.tv.core.wake.WakeLaunch666.EXTRA_WAKE, false) == true) {
             com.nuvio.tv.core.wake.WakeLaunch666.notifyWake()
         }
