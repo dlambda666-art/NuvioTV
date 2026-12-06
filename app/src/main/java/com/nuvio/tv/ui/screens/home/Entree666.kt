@@ -124,7 +124,12 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
                     radius = pr, center = Offset(px, py), alpha = alpha * 0.85f
                 )
                 // 6/12 (David : « des nuages normaux, pas rouges ») : juste l'éclat de l'éclair
-                if (flash > 0f) drawCircle(Color(0xFFC8D2FF), radius = pr * 0.8f, center = Offset(px, py), alpha = alpha * 0.35f * flash, blendMode = BlendMode.Plus)
+                // 6/12 (2) (David : « des ronds en haut de l'écran à chaque éclair ») : l'éclat de l'éclair sur le nuage
+                // est maintenant un dégradé doux (avant : un disque plein, on voyait les ronds)
+                if (flash > 0f) drawCircle(
+                    Brush.radialGradient(0f to Color(0x60C8D2FF), 1f to Color.Transparent, center = Offset(px, py), radius = pr),
+                    radius = pr, center = Offset(px, py), alpha = alpha * flash, blendMode = BlendMode.Plus
+                )
             }
         }
         if (flash > 0f && bolt.isNotEmpty()) {
