@@ -226,6 +226,12 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
         _uiState.map { it.currentStreamUrl }.distinctUntilChanged().collect { url ->
             watchdog?.cancel()
             if (url.isNullOrBlank()) return@collect
+            run {
+                val st = _uiState.value
+                val host = runCatching { android.net.Uri.parse(url).host }.getOrNull().orEmpty()
+                com.nuvio.tv.core.tools.Lecteur666.start(context,
+                    "${st.contentName ?: st.title} · lien « ${(st.currentStreamName ?: st.currentStreamAddonName).orEmpty().lines().firstOrNull().orEmpty().take(50)} » ($host) · départ à ${_playbackTimeline.value.currentPosition / 1000} s")
+            }
             watchdog = scope.launch {
                 val startPos666 = _playbackTimeline.value.currentPosition
                 kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666)
@@ -237,6 +243,7 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 )
                 if (state.currentStreamUrl == url && neverMoved666 && state.error == null && !userPausedManually) {
                     Log.w(PlayerRuntimeController.TAG, "No first frame after ${STARTUP_TIMEOUT_MS_666}ms → next link")
+                    com.nuvio.tv.core.tools.Lecteur666.note(context, "rien après 15 s (image : ${if (hasRenderedFirstFrame) "oui" else "non"}, chargement : ${if (state.isBuffering) "oui" else "non"}) → lien suivant")
                     _uiState.update { it.copy(error = STARTUP_TIMEOUT_666) }
                 }
             }
@@ -301,7 +308,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
         waitForNetworkThenResume666()
         return
     }
-    if (contentType.equals("cloud", ignoreCase = true)) return
+    if (contentType.equals("cloud", ignoreCase = true)) { com.nuvio.tv.core.tools.Lecteur666.note(context, "erreur « ${error.take(60)} » sur un fichier du disque"); return }
     if (sourceFailoverJob?.isActive == true) return
     val requestKey = currentSourceRequestKey() ?: return
     if (requestKey != sourceFailoverRequestKey) {
@@ -408,6 +415,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
 
         if (next == null) {
             Log.w(PlayerRuntimeController.TAG, "Source failover: no other ready link")
+            com.nuvio.tv.core.tools.Lecteur666.note(context, "aucun autre lien prêt (erreur : ${error.take(60)}) → arrêt")
             sourceFailoverExhausted = true
             // 02/12 : plus aucun lien ne marche → le Docteur Frank examine (journal de bord)
             run {
@@ -434,6 +442,7 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
         SourceFailoverRules.failoverKey(next)?.let { sourceFailoverTriedKeys += it }
         val name = SourceFailoverRules.displayName(next)
         Log.i(PlayerRuntimeController.TAG, "Source failover ${sourceFailoverCount}/${SourceFailoverRules.MAX_FAILOVERS} → $name")
+        com.nuvio.tv.core.tools.Lecteur666.note(context, "erreur « ${error.take(60)} » → autre lien : $name")
         switchToSourceStream(next)
 
         hideStreamSourceIndicatorJob?.cancel()

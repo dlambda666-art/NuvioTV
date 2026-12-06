@@ -60,6 +60,10 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val storm = remember { longArrayOf(System.currentTimeMillis() + 4_000L, 0L) }   // prochain éclair, début du dernier
     var bolt by remember { mutableStateOf<List<List<Pair<Float, Float>>>>(emptyList()) }
     var figureSpot by remember { mutableStateOf(0) }
+    val figures: List<ImageBitmap> = listOf(
+        com.nuvio.tv.R.drawable.capuche_666_0, com.nuvio.tv.R.drawable.capuche_666_1,
+        com.nuvio.tv.R.drawable.capuche_666_2, com.nuvio.tv.R.drawable.capuche_666_3
+    ).map { ImageBitmap.imageResource(it) }
     val sprites: List<ImageBitmap> = listOf(
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
         com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
@@ -201,17 +205,17 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         }
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
-        // 6/12 (David) : à chaque éclair, une silhouette noire debout entre les tombes, puis plus rien
+        // 6/12 (David) : à chaque éclair, une silhouette encapuchonnée debout entre les tombes, puis plus rien
         if (flash > 0f) {
             val (fx, fy, fh) = com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS[figureSpot]
-            val path = Path().apply {
-                com.nuvio.tv.core.horreur.Tempete666.FIGURE_SHAPE.forEachIndexed { i, (px, py) ->
-                    val x = fx * w + px * fh * h; val y = fy * h + py * fh * h
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            }
-            drawPath(path, Color(0xFF040206), alpha = alpha * (flash * 1.2f).coerceAtMost(0.95f))
+            val bmp = figures[figureSpot]
+            val fhPx = fh * h; val fwPx = fhPx * bmp.width / bmp.height
+            drawImage(
+                bmp, srcOffset = IntOffset.Zero, srcSize = IntSize(bmp.width, bmp.height),
+                dstOffset = IntOffset((fx * w - fwPx / 2).toInt(), (fy * h - fhPx).toInt()),
+                dstSize = IntSize(fwPx.toInt(), fhPx.toInt()),
+                alpha = alpha * (flash * 1.3f).coerceAtMost(1f)
+            )
         }
     }
 }

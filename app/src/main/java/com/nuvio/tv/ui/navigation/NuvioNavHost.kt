@@ -247,6 +247,8 @@ private fun PlaybackNavHost(
                             val rec = kotlinx.coroutines.withTimeoutOrNull(4_000) {
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { record666Ready(context, item) }
                             }
+                            com.nuvio.tv.core.tools.Lecteur666.note(context, "Reprendre « ${item.toString().substringAfter("name=").substringBefore(",").take(40)} » : " +
+                                if (rec != null) "enregistrement sur le disque" else "pas d'enregistrement prêt (4 s) → lien en ligne")
                             if (rec != null) { playRecord666(navController, rec.first, false, images = rec.second); return@launch }
                             if (!playbackAvailability.canStream(item)) {
                                 Toast.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()

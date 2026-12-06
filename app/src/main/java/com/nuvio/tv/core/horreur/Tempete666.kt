@@ -50,19 +50,12 @@ object Tempete666 {
     }
 
     /**
-     * 6/12 (David : « la silhouette, à chaque coup d'éclair ») : une silhouette noire, encapuchonnée, debout entre
-     * les tombes, visible seulement pendant l'éclair. Une place différente à chaque éclair.
-     * Places (x du pied, y du pied, hauteur) en fractions de l'écran, calées sur le fond du cimetière.
+     * 6/12 (David : « la silhouette, à chaque coup d'éclair » + ses silhouettes encapuchonnées faites avec Gemini) :
+     * à chaque éclair, UNE des quatre silhouettes apparaît à sa place entre les tombes, le temps du flash.
+     * (x du pied, y du pied, hauteur) en fractions de l'écran ; l'index = l'image capuche_666_N.
      */
     val FIGURE_SPOTS = listOf(
-        Triple(0.355f, 0.585f, 0.15f), Triple(0.575f, 0.545f, 0.11f), Triple(0.735f, 0.570f, 0.13f), Triple(0.205f, 0.600f, 0.17f)
-    )
-
-    /** Contour de la silhouette (unité : hauteur 1, pied au centre en 0,0, la tête vers le haut = y négatif). */
-    val FIGURE_SHAPE = listOf(
-        0f to -1f, 0.07f to -0.97f, 0.10f to -0.88f, 0.09f to -0.80f, 0.16f to -0.74f, 0.20f to -0.62f,
-        0.19f to -0.40f, 0.22f to -0.20f, 0.26f to 0f, -0.26f to 0f, -0.22f to -0.20f, -0.19f to -0.40f,
-        -0.20f to -0.62f, -0.16f to -0.74f, -0.09f to -0.80f, -0.10f to -0.88f, -0.07f to -0.97f
+        Triple(0.215f, 0.66f, 0.26f), Triple(0.36f, 0.64f, 0.25f), Triple(0.575f, 0.57f, 0.15f), Triple(0.735f, 0.60f, 0.18f)
     )
 
     fun nextBoltDelayMs(r: kotlin.random.Random) = 7_000L + r.nextLong(8_000L)
