@@ -208,7 +208,7 @@ private class Dream666View(context: Context) : View(context) {
     private var boltAt = 0L
     private var bolt: Path? = null
     private var figureSpot666 = 0
-    private val capuches: List<Bitmap?> = listOf(R.drawable.capuche_666_0, R.drawable.capuche_666_1, R.drawable.capuche_666_2, R.drawable.capuche_666_3)
+    private val capuches: List<Bitmap?> = listOf(R.drawable.tueur_666_0, R.drawable.tueur_666_1, R.drawable.tueur_666_2, R.drawable.tueur_666_3)
         .map { id -> runCatching { BitmapFactory.decodeResource(resources, id, BitmapFactory.Options().apply { inScaled = false }) }.getOrNull() }
     // Nuages sombres qui filent en haut du ciel.
     private val clouds = List(9) { floatArrayOf(rng.nextFloat() * 1.3f, 0.03f + rng.nextFloat() * 0.25f, 0.12f + rng.nextFloat() * 0.18f, 0.6f + rng.nextFloat() * 0.8f) }
@@ -239,9 +239,8 @@ private class Dream666View(context: Context) : View(context) {
         canvas.drawBitmap(bmp, null, figDst, figurePaint)
         lastFigure.set(figDst); lastFigureAlpha = a; lastFigureAt = now
     }
-    private val figureBitmap: Bitmap? = runCatching {
-        BitmapFactory.decodeResource(resources, R.drawable.silhouette_666, BitmapFactory.Options().apply { inScaled = false })
-    }.getOrNull()
+    // 6/12 (David) : Michael retiré de l'écran de veille ; la place attend l'alien de David
+    private val figureBitmap: Bitmap? = null
     private val figureDim = android.graphics.LightingColorFilter(0xC8C8C8, 0)
 
     /** The Thing : tempête de neige, toutes les nuits (23/11 : fond enneigé de David). */
@@ -580,8 +579,8 @@ private class Dream666View(context: Context) : View(context) {
             bolt?.let { boltPaint.alpha = (255 * flash).toInt(); canvas.drawPath(it, boltPaint) }
             paint.color = Color.WHITE; paint.alpha = (110 * flash).toInt(); canvas.drawRect(0f, 0f, w, h, paint)
             // 6/12 (David) : à chaque éclair, une silhouette encapuchonnée entre les tombes
-            val (fx, fy, fh) = com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS[figureSpot666]
-            capuches[figureSpot666]?.let { bmp ->
+            for ((spotIndex, spot) in com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS.withIndex()) capuches[spotIndex]?.let { bmp ->
+                val (fx, fy, fh) = spot
                 val fhPx = fh * h; val fwPx = fhPx * bmp.width / bmp.height
                 paint.alpha = (255 * (flash * 1.3f).coerceAtMost(1f)).toInt()
                 canvas.drawBitmap(bmp, null, RectF(fx * w - fwPx / 2, fy * h - fhPx, fx * w + fwPx / 2, fy * h), paint)

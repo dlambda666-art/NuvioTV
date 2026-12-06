@@ -52,10 +52,12 @@ object Tempete666 {
     /**
      * 6/12 (David : « la silhouette, à chaque coup d'éclair » + ses silhouettes encapuchonnées faites avec Gemini) :
      * à chaque éclair, UNE des quatre silhouettes apparaît à sa place entre les tombes, le temps du flash.
-     * (x du pied, y du pied, hauteur) en fractions de l'écran ; l'index = l'image capuche_666_N.
+     * (x du pied, y du pied, hauteur) en fractions de l'écran ; l'index = l'image tueur_666_N.
      */
+    // 6/12 (2) : les quatre tueurs de David (Gemini, ses créatures à lui), TOUS ensemble à chaque éclair,
+    // éloignés les uns des autres dans le fond : le sac, la capuche aux cisailles, le crâne de cerf, la poupée.
     val FIGURE_SPOTS = listOf(
-        Triple(0.215f, 0.66f, 0.26f), Triple(0.36f, 0.64f, 0.25f), Triple(0.575f, 0.57f, 0.15f), Triple(0.735f, 0.60f, 0.18f)
+        Triple(0.215f, 0.66f, 0.27f), Triple(0.37f, 0.65f, 0.27f), Triple(0.575f, 0.575f, 0.17f), Triple(0.74f, 0.60f, 0.15f)
     )
 
     fun nextBoltDelayMs(r: kotlin.random.Random) = 7_000L + r.nextLong(8_000L)

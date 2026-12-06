@@ -61,8 +61,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     var bolt by remember { mutableStateOf<List<List<Pair<Float, Float>>>>(emptyList()) }
     var figureSpot by remember { mutableStateOf(0) }
     val figures: List<ImageBitmap> = listOf(
-        com.nuvio.tv.R.drawable.capuche_666_0, com.nuvio.tv.R.drawable.capuche_666_1,
-        com.nuvio.tv.R.drawable.capuche_666_2, com.nuvio.tv.R.drawable.capuche_666_3
+        com.nuvio.tv.R.drawable.tueur_666_0, com.nuvio.tv.R.drawable.tueur_666_1,
+        com.nuvio.tv.R.drawable.tueur_666_2, com.nuvio.tv.R.drawable.tueur_666_3
     ).map { ImageBitmap.imageResource(it) }
     val sprites: List<ImageBitmap> = listOf(
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
@@ -214,9 +214,9 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
         // 6/12 (David) : à chaque éclair, une silhouette encapuchonnée debout entre les tombes, puis plus rien
-        if (flash > 0f) {
-            val (fx, fy, fh) = com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS[figureSpot]
-            val bmp = figures[figureSpot]
+        if (flash > 0f) for ((spotIndex, spot) in com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS.withIndex()) {
+            val (fx, fy, fh) = spot
+            val bmp = figures[spotIndex]
             val fhPx = fh * h; val fwPx = fhPx * bmp.width / bmp.height
             drawImage(
                 bmp, srcOffset = IntOffset.Zero, srcSize = IntSize(bmp.width, bmp.height),
