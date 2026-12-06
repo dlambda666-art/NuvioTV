@@ -56,4 +56,21 @@ class Return666Test {
         assertFalse("be.orange.tv" in Return666.homesFrom("be.orange.tv", own))
         assertFalse(own in Return666.homesFrom(own, own))
     }
+
+    @Test
+    fun `chute sur YouTube apres RTL ramene au cimetiere`() {
+        val yt = "com.google.android.youtube.tv"
+        assertTrue(Return666.shouldReturnFromFallback(yt, "be.rtl.play", homes, own, true, -1))
+        // YouTube ouvert depuis Frank ou depuis l'accueil : on le laisse
+        assertFalse(Return666.shouldReturnFromFallback(yt, own, homes, own, true, -1))
+        assertFalse(Return666.shouldReturnFromFallback(yt, "com.google.android.tvlauncher", homes, own, true, -1))
+        assertFalse(Return666.shouldReturnFromFallback(yt, null, homes, own, true, -1))
+        // clavier / barre système ne comptent pas, écran éteint, porte de sortie de 10 s
+        assertFalse(Return666.shouldReturnFromFallback(yt, "com.android.systemui", homes, own, true, -1))
+        assertFalse(Return666.shouldReturnFromFallback(yt, "be.rtl.play", homes, own, false, -1))
+        assertFalse(Return666.shouldReturnFromFallback(yt, "be.rtl.play", homes, own, true, 4_000L))
+        // une autre appli que YouTube : rien
+        assertFalse(Return666.shouldReturnFromFallback("be.orange.tv", "be.rtl.play", homes, own, true, -1))
+        assertTrue(Return666.isTransient("com.google.android.inputmethod.latin"))
+    }
 }

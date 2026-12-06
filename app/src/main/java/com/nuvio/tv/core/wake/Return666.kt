@@ -69,6 +69,27 @@ object Return666 {
     private fun looksLikeSystemHome(pkg: String): Boolean =
         pkg in KNOWN_HOMES || Regex("""(^com\.google\.android\..*launcher|^com\.nvidia\..*launcher|^com\.android\.launcher|tvlauncher)""").containsMatchIn(pkg)
 
+    /**
+     * 6/12 (David) : en quittant RTL (ou une autre appli) proprement, la Shield retombe sur YouTube au lieu
+     * de l'accueil — YouTube n'a pas été choisi, c'est juste l'appli d'en dessous. Les applis « de chute ».
+     */
+    val FALLBACKS = setOf("com.google.android.youtube.tv", "com.google.android.youtube.tvunplugged")
+
+    /** Ce qui ne compte pas comme « appli d'avant » (clavier, barre système, réglages rapides…). */
+    fun isTransient(pkg: String): Boolean =
+        pkg in NEVER || pkg.contains("inputmethod") || pkg.endsWith(".ime") || pkg.contains("leanback.ime")
+
+    /**
+     * Règle pure (testée) : YouTube passe devant juste après une autre appli (RTL, Orange TV…) sans passer par
+     * l'accueil ni par Frank → c'est une chute après fermeture, retour au cimetière. YouTube ouvert depuis Frank
+     * ou depuis l'accueil reste ouvert. Même porte de sortie de 10 s que pour l'accueil.
+     */
+    fun shouldReturnFromFallback(foreground: String, previous: String?, homes: Set<String>, own: String,
+                                 screenOn: Boolean, sinceLastReturnMs: Long): Boolean =
+        screenOn && foreground in FALLBACKS && previous != null && previous != foreground && previous != own &&
+            previous !in homes && !isTransient(previous) &&
+            (sinceLastReturnMs < 0 || sinceLastReturnMs >= 10_000L)
+
     fun component(context: Context): String = context.packageName + "/" + Return666Service::class.java.name
 
     /** Le service est-il activé dans les réglages d'accessibilité de la Shield ? */
@@ -132,6 +153,8 @@ class Return666Service : AccessibilityService() {
     private var homes: Set<String> = emptySet()
     private var homesAt = 0L
     private var lastReturnAt = -1L
+    /** 6/12 : la dernière vraie appli au premier plan (hors clavier/barre système), pour repérer la chute sur YouTube. */
+    private var previousApp: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -189,7 +212,13 @@ class Return666Service : AccessibilityService() {
         if (now - homesAt > 3_600_000L) { homes = Return666.homes(this); homesAt = now }
         val screenOn = runCatching { (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive }.getOrDefault(true)
         val since = if (lastReturnAt < 0) -1L else now - lastReturnAt
-        if (!Return666.shouldReturn(pkg, homes, packageName, screenOn, since)) return
+        val before = previousApp
+        if (!Return666.isTransient(pkg) && pkg != before) previousApp = pkg
+        val fallback = Return666.shouldReturnFromFallback(pkg, before, homes, packageName, screenOn, since)
+        if (!fallback && !Return666.shouldReturn(pkg, homes, packageName, screenOn, since)) return
+        if (fallback) runCatching {
+            com.nuvio.tv.core.tools.Announce666.log(this, "🪦 Sortie de $before → $pkg pas demandé → retour au cimetière", "retour")
+        }
         lastReturnAt = now
         // petit délai : laisse l'accueil finir d'apparaître (sinon il repasse devant)
         handler.postDelayed({ Return666.bringBack(this) }, 350L)
