@@ -271,6 +271,7 @@ object Horreur666 {
      * giclée de sang accompagne le perçage ») : délai depuis le cri, et la giclée.
      */
     const val BURST_DELAY_MS = 3_600L
+    const val BEAST_HAS_OWN_TEAR = true
 
     /**
      * Règle pure (testée) : la giclée, en dp autour du point de perçage. Chaque goutte : [dx, dy, rayon, opacité].
@@ -293,6 +294,8 @@ object Horreur666 {
 
     /** Règle pure (testée) : le trou déchiré dans le bandeau (contour irrégulier), points en dp autour du centre. */
     fun burstTear(): List<Pair<Float, Float>> {
+        // 6/12 (2) : la bête de David (Gemini) arrive avec son propre papier déchiré → plus de trou dessiné
+        if (BEAST_HAS_OWN_TEAR) return emptyList()
         val r = java.util.Random(666)
         return List(22) { i ->
             val a = i / 22f * 6.2832f
