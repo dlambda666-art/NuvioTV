@@ -104,8 +104,8 @@ internal object SourceFailoverRules {
     fun sameSpotAgain666(stalls: List<Pair<Long, Long>>, posMs: Long, nowMs: Long): Boolean =
         posMs > 5_000L && stalls.any { (p, at) -> kotlin.math.abs(posMs - p) <= 4_000L && nowMs - at >= 10_000L }
 
-    fun stuckAtStart666(firstFrame: Boolean, buffering: Boolean, startPosMs: Long, nowPosMs: Long): Boolean =
-        !firstFrame || (buffering && nowPosMs - startPosMs < 1_000L)
+    fun stuckAtStart666(firstFrame: Boolean, buffering: Boolean, startPosMs: Long, nowPosMs: Long, wantsToPlay: Boolean = false): Boolean =
+        !firstFrame || ((buffering || wantsToPlay) && nowPosMs - startPosMs < 1_000L)
 
     /** 16/11 : erreur due au réseau de la maison (câble, box) plutôt qu'au lien. */
     fun isNetworkError(error: String): Boolean =
@@ -210,7 +210,7 @@ internal const val SAME_SPOT_666 = "Le fichier coince toujours au même endroit"
  *  (retour en arrière, avance) est normal ; il ne compte jamais comme un passage abîmé. */
 @Volatile internal var lastSeekAt666: Long = 0L
 // 01/12 (David : reprise depuis la morgue, titre qui pulse sans fin) : 15 s au lieu de 25
-private const val STARTUP_TIMEOUT_MS_666 = 15_000L
+private const val STARTUP_TIMEOUT_MS_666 = 16_000L
 
 /** À appeler une fois à la création du lecteur. */
 internal fun PlayerRuntimeController.observeSourceFailover() {
@@ -233,17 +233,23 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                     "${st.contentName ?: st.title} · lien « ${(st.currentStreamName ?: st.currentStreamAddonName).orEmpty().lines().firstOrNull().orEmpty().take(50)} » ($host) · départ à ${_playbackTimeline.value.currentPosition / 1000} s")
             }
             watchdog = scope.launch {
+                // 6/12 (David : « Reprendre depuis la morgue reste sur l'écran noir ») : le Rapport montrait une
+                // première image puis plus rien, et le chien de garde se taisait : il comparait la position de
+                // départ (0 s, avant le saut vers la reprise) à celle d'après le saut → « ça a avancé ».
+                // Maintenant : on mesure si la lecture AVANCE entre +8 s et +16 s (après le saut de reprise).
+                kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666 / 2)
                 val startPos666 = _playbackTimeline.value.currentPosition
-                kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666)
+                kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666 / 2)
                 val state = _uiState.value
                 // 01/12 : aussi quand une image est sortie mais que la lecture n'a jamais avancé (reprise à une
                 // position : le titre pulse toujours, le fichier ne suit pas)
                 val neverMoved666 = SourceFailoverRules.stuckAtStart666(
-                    hasRenderedFirstFrame, state.isBuffering, startPos666, _playbackTimeline.value.currentPosition
+                    hasRenderedFirstFrame, state.isBuffering, startPos666, _playbackTimeline.value.currentPosition,
+                    wantsToPlay = !userPausedManually
                 )
                 if (state.currentStreamUrl == url && neverMoved666 && state.error == null && !userPausedManually) {
                     Log.w(PlayerRuntimeController.TAG, "No first frame after ${STARTUP_TIMEOUT_MS_666}ms → next link")
-                    com.nuvio.tv.core.tools.Lecteur666.note(context, "rien après 15 s (image : ${if (hasRenderedFirstFrame) "oui" else "non"}, chargement : ${if (state.isBuffering) "oui" else "non"}) → lien suivant")
+                    com.nuvio.tv.core.tools.Lecteur666.note(context, "la lecture n'avance pas après 16 s (image : ${if (hasRenderedFirstFrame) "oui" else "non"}, chargement : ${if (state.isBuffering) "oui" else "non"}) → lien suivant")
                     _uiState.update { it.copy(error = STARTUP_TIMEOUT_666) }
                 }
             }

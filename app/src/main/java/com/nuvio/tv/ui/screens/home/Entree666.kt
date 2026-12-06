@@ -83,7 +83,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         }
     }
     val moonPhase = remember { com.nuvio.tv.core.horreur.Moon666.phase() }
-    val epitaph = remember { com.nuvio.tv.core.horreur.Epitaphe666.lines(com.nuvio.tv.core.horreur.Epitaphe666.current) }
+    // 6/12 : relu à chaque image (change dès qu'on a regardé autre chose)
+    val epCache = remember { arrayOfNulls<Any>(2) }
     Canvas(modifier) {
         val w = size.width; val h = size.height
         val illum = com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase)
@@ -146,7 +147,9 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // 5/12 : le brouillard au ras du sol, qui rampe lentement entre les tombes
         drawFog666(t, alpha)
         // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
-        if (epitaph != null) drawEpitaph666(epitaph, alpha)
+        val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
+        if (epCur != epCache[0]) { epCache[0] = epCur; epCache[1] = com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
+        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha) }
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
         // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
@@ -339,16 +342,17 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float) {
     val w = size.width; val h = size.height
     val cx = w * (1775f / 1920f)
     var y = h * (700f / 1072f)
-    val maxW = w * (128f / 1920f)
+    val maxW = w * (150f / 1920f)
     val base = w / 1920f
     val dark = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = android.graphics.Paint.Align.CENTER
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
-        color = android.graphics.Color.argb((210 * alpha).toInt(), 28, 30, 34)
+        color = android.graphics.Color.argb((245 * alpha).toInt(), 14, 14, 18)
     }
-    val light = android.graphics.Paint(dark).apply { color = android.graphics.Color.argb((120 * alpha).toInt(), 225, 228, 235) }
+    val light = android.graphics.Paint(dark).apply { color = android.graphics.Color.argb((170 * alpha).toInt(), 235, 238, 245) }
     lines.forEachIndexed { i, raw ->
-        val size = base * when (i) { 0 -> 26f; else -> if (raw.startsWith("†")) 15f else 19f }
+        // 6/12 (David : « je ne vois pas l'épitaphe ») : plus grand et plus contrasté (gravure sombre, reflet clair)
+        val size = base * when (i) { 0 -> 34f; else -> if (raw.startsWith("†")) 20f else 25f }
         dark.textSize = size; light.textSize = size
         // le titre peut passer sur deux lignes ; au-delà, coupé
         val parts = if (i == 1) wrap(raw, dark, maxW).take(3) else listOf(ellipsize(raw, dark, maxW))

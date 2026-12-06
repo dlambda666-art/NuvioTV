@@ -745,8 +745,9 @@ class WatchProgressRepositoryImpl @Inject constructor(
         profileId: Int,
         syncRemote: Boolean
     ) {
-        // 5/12 : le dernier fini est gravé sur la tombe de l'entrée
-        if (progress.isCompleted()) runCatching {
+        // 5/12 : le dernier vu est gravé sur la tombe de l'entrée (6/12, David : « le dernier film visionné »,
+        // pas seulement fini)
+        runCatching {
             com.nuvio.tv.core.horreur.Epitaphe666.note(progress.name, progress.season, progress.episode, progress.lastWatched)
         }
         if (progress.contentType.equals("series", ignoreCase = true) ||

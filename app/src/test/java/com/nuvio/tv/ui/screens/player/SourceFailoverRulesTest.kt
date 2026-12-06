@@ -175,6 +175,9 @@ class SourceFailoverRulesTest {
         assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = false, buffering = true, startPosMs = 0, nowPosMs = 0))
         assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_600_200))
         assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 3_600_000, nowPosMs = 3_600_000))
+        // 6/12 : reprise — une image, plus de chargement affiché, mais la lecture n'avance pas → bloqué
+        assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 2_700_000, nowPosMs = 2_700_300, wantsToPlay = true))
+        assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 2_700_000, nowPosMs = 2_708_000, wantsToPlay = true))
         assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_612_000))
     }
 
