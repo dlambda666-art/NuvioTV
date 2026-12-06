@@ -137,7 +137,7 @@ fun MyAppsScreen(onOpenTools: () -> Unit = {}) {
     Box(modifier = Modifier.fillMaxSize()) {
     // Ton fond horreur, assombri, derrière les plaques.
     Image(
-        painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.fond_collections_666),
+        painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_cimetiere_666),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         alpha = 0.22f,
