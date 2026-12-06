@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 6/12 : le cerveau de Frank (règles pures). */
-class Cerveau666Test {
+class Apprend666Test {
     @Test
     fun `cavalier a eviter seulement apres assez d'essais`() {
         assertFalse(Cerveau666.isBad(0, 3))          // trop tôt pour juger

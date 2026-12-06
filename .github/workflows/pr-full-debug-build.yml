@@ -147,7 +147,7 @@ jobs:
             --tests 'com.nuvio.tv.core.tools.Net666Test' \
             --tests 'com.nuvio.tv.core.tools.Record666Test' \
             --tests 'com.nuvio.tv.core.tools.Moteur666Test' \
-            --tests 'com.nuvio.tv.core.tools.Cerveau666Test' \
+            --tests 'com.nuvio.tv.core.tools.Apprend666Test' \
             --tests 'com.nuvio.tv.core.tools.Lien666Test' \
             --tests 'com.nuvio.tv.ui.components.StartupLoadingPolicyTest' \
             --tests 'com.nuvio.tv.updater.ui.Mother666Test' \
