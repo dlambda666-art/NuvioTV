@@ -29,6 +29,7 @@ internal fun PlayerRuntimeController.maybeAutoSwitchInternalPlayerOnStartupError
     )
     rememberCurrentTrackPreferenceForEngineSwitch()
     Log.w(PlayerRuntimeController.TAG, "Startup playback error; auto-switching engine: $detailedError")
+    com.nuvio.tv.core.tools.Lecteur666.note(context, "changement de lecteur ${currentInternalPlayerEngine.name} → ${targetEngine.name} (erreur : ${detailedError.take(110)})")
     startupEngineFailoverTriggered = true
 
     val targetEngineLabel = targetEngineLabel(targetEngine)

@@ -215,7 +215,12 @@ internal fun PlayerRuntimeController.startProgressUpdates() {
                                 (pos > 0L || (playingNow && !cacheBuffering && playerDuration > 0L))
                             if (firstFrameReady) {
                                 hasRenderedFirstFrame = true
-                                com.nuvio.tv.core.tools.Lecteur666.note(context, "première image")
+                                com.nuvio.tv.core.tools.Lecteur666.note(context, "première image (${currentInternalPlayerEngine.name})")
+                                // 6/12 : il a fallu changer de lecteur → on retient celui qui marche pour ce titre
+                                if (startupEngineFailoverTriggered) runCatching {
+                                    com.nuvio.tv.core.tools.Moteur666.remember(context,
+                                        com.nuvio.tv.core.tools.Moteur666.key(contentId, currentVideoId), currentInternalPlayerEngine.name)
+                                }
                                 resetMpvStartupWatchdog()
                                 scheduleMpvStableProgressReset()
                                 val clickToFirstFrameMs = launchStartedAtElapsedMs
