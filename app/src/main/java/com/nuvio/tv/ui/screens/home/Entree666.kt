@@ -113,13 +113,13 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
                 val py = cy + kotlin.math.sin(k * 1.7f + c[0] * 9f) * cr * 0.12f
                 val pr = cr * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
                 drawCircle(
-                    Brush.radialGradient(0f to Color(0xF0141018), 0.6f to Color(0xC81E161E), 1f to Color.Transparent,
+                    Brush.radialGradient(0f to Color(0xC04E404A), 0.6f to Color(0x8C3C3038), 1f to Color.Transparent,
                         center = Offset(px, py), radius = pr),
                     radius = pr, center = Offset(px, py), alpha = alpha * 0.85f
                 )
                 // liseré rouge côté lune + éclat de l'éclair
                 drawCircle(
-                    Brush.radialGradient(0.55f to Color.Transparent, 0.85f to Color(0x55C83228), 1f to Color.Transparent,
+                    Brush.radialGradient(0.55f to Color.Transparent, 0.85f to Color(0x78C83C32), 1f to Color.Transparent,
                         center = Offset(px, py - pr * 0.15f), radius = pr),
                     radius = pr, center = Offset(px, py - pr * 0.15f), alpha = alpha * (0.6f + flash), blendMode = BlendMode.Plus
                 )

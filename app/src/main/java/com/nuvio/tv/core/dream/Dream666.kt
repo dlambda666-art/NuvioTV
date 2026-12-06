@@ -555,11 +555,11 @@ private class Dream666View(context: Context) : View(context) {
                 val py = y + sin(k * 1.7f + c[0] * 9f) * r * 0.12f
                 val pr = r * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
                 fogPaint.shader = android.graphics.RadialGradient(px, py, pr,
-                    intArrayOf(Color.argb(if (light) 190 else 225, 20, 16, 24), Color.argb(if (light) 150 else 180, 30, 22, 30), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(if (light) 170 else 192, 78, 64, 74), Color.argb(if (light) 120 else 140, 60, 48, 56), Color.TRANSPARENT),
                     floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
                 canvas.drawCircle(px, py, pr, fogPaint)
                 fogPaint.shader = android.graphics.RadialGradient(px, py - pr * 0.15f, pr,
-                    intArrayOf(Color.TRANSPARENT, Color.argb((70 + 120 * flash).toInt().coerceAtMost(255), 200, 60, 50), Color.TRANSPARENT),
+                    intArrayOf(Color.TRANSPARENT, Color.argb((120 + 120 * flash).toInt().coerceAtMost(255), 200, 60, 50), Color.TRANSPARENT),
                     floatArrayOf(0.55f, 0.85f, 1f), Shader.TileMode.CLAMP)
                 canvas.drawCircle(px, py - pr * 0.15f, pr, fogPaint)
             }
