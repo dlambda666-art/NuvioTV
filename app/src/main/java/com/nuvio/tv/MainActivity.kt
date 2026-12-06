@@ -1284,7 +1284,11 @@ open class MainActivity : ComponentActivity() {
                             backPressedOnce = false
                         }
                     }
-                    val handleExitApp: () -> Unit = {
+                    // 6/12 (David : « Frank est mon appli d'accueil, tout est dans Frank ») : Retour à l'entrée ne
+                    // ferme plus jamais Frank (il tombait sur YouTube, puis RTL, restés derrière). On reste dans le cimetière.
+                    val handleExitApp: () -> Unit = { com.nuvio.tv.core.wake.WakeLaunch666.notifyHome() }
+                    @Suppress("UNUSED_VARIABLE")
+                    val handleExitAppOld666: () -> Unit = {
                         if (!confirmExitEnabled || backPressedOnce) {
                             finishAffinity()
                             finishAndRemoveTask()

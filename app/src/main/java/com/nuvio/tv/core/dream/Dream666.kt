@@ -107,6 +107,12 @@ class Dream666Service : DreamService() {
     override fun onDreamingStopped() {
         view666?.stopVoice()
         super.onDreamingStopped()
+        // 6/12 (David : « je sors de la veille avec Retour et je tombe sur YouTube, puis RTL ») : en sortant de
+        // l'écran de veille, on revient toujours dans Frank (à l'entrée), comme quand on rallume la TV — jamais
+        // sur l'appli restée derrière. Sauf pendant un film (Frank y est déjà).
+        if (!com.nuvio.tv.core.tools.Announce666.inPlayer()) {
+            runCatching { com.nuvio.tv.core.wake.WakeLaunch666.launchApp(this) }
+        }
     }
 
     override fun onDetachedFromWindow() {
