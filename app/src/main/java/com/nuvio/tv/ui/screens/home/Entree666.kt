@@ -59,6 +59,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val boltRng = remember { kotlin.random.Random(System.nanoTime()) }
     val storm = remember { longArrayOf(System.currentTimeMillis() + 4_000L, 0L) }   // prochain éclair, début du dernier
     var bolt by remember { mutableStateOf<List<List<Pair<Float, Float>>>>(emptyList()) }
+    var figureSpot by remember { mutableStateOf(0) }
     val sprites: List<ImageBitmap> = listOf(
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
         com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
@@ -101,6 +102,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         if (alpha >= 0.99f && nowMs >= storm[0]) {
             storm[1] = nowMs; storm[0] = nowMs + com.nuvio.tv.core.horreur.Tempete666.nextBoltDelayMs(boltRng)
             bolt = com.nuvio.tv.core.horreur.Tempete666.bolt(boltRng)
+            figureSpot = boltRng.nextInt(com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS.size)
         }
         val flash = if (storm[1] > 0) com.nuvio.tv.core.horreur.Tempete666.flash(nowMs - storm[1]) else 0f
         // 6/12 (David : « les nuages trop pâles, on dirait qu'ils n'existent pas ») : vraies masses sombres,
@@ -113,16 +115,11 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
                 val py = cy + kotlin.math.sin(k * 1.7f + c[0] * 9f) * cr * 0.12f
                 val pr = cr * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
                 drawCircle(
-                    Brush.radialGradient(0f to Color(0xC04E404A), 0.6f to Color(0x8C3C3038), 1f to Color.Transparent,
+                    Brush.radialGradient(0f to Color(0xC04A4C52), 0.6f to Color(0x8C383A40), 1f to Color.Transparent,
                         center = Offset(px, py), radius = pr),
                     radius = pr, center = Offset(px, py), alpha = alpha * 0.85f
                 )
-                // liseré rouge côté lune + éclat de l'éclair
-                drawCircle(
-                    Brush.radialGradient(0.55f to Color.Transparent, 0.85f to Color(0x78C83C32), 1f to Color.Transparent,
-                        center = Offset(px, py - pr * 0.15f), radius = pr),
-                    radius = pr, center = Offset(px, py - pr * 0.15f), alpha = alpha * (0.6f + flash), blendMode = BlendMode.Plus
-                )
+                // 6/12 (David : « des nuages normaux, pas rouges ») : juste l'éclat de l'éclair
                 if (flash > 0f) drawCircle(Color(0xFFC8D2FF), radius = pr * 0.8f, center = Offset(px, py), alpha = alpha * 0.35f * flash, blendMode = BlendMode.Plus)
             }
         }
@@ -204,6 +201,18 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         }
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
+        // 6/12 (David) : à chaque éclair, une silhouette noire debout entre les tombes, puis plus rien
+        if (flash > 0f) {
+            val (fx, fy, fh) = com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS[figureSpot]
+            val path = Path().apply {
+                com.nuvio.tv.core.horreur.Tempete666.FIGURE_SHAPE.forEachIndexed { i, (px, py) ->
+                    val x = fx * w + px * fh * h; val y = fy * h + py * fh * h
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            drawPath(path, Color(0xFF040206), alpha = alpha * (flash * 1.2f).coerceAtMost(0.95f))
+        }
     }
 }
 

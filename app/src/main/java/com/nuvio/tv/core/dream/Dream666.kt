@@ -207,6 +207,7 @@ private class Dream666View(context: Context) : View(context) {
     private var nextBolt = start + 6_000L + rng.nextLong(8_000L)
     private var boltAt = 0L
     private var bolt: Path? = null
+    private var figureSpot666 = 0
     // Nuages sombres qui filent en haut du ciel.
     private val clouds = List(9) { floatArrayOf(rng.nextFloat() * 1.3f, 0.03f + rng.nextFloat() * 0.25f, 0.12f + rng.nextFloat() * 0.18f, 0.6f + rng.nextFloat() * 0.8f) }
     private val puffs = List(14) { floatArrayOf(rng.nextFloat(), 0.62f + rng.nextFloat() * 0.38f, 0.15f + rng.nextFloat() * 0.25f, 0.2f + rng.nextFloat() * 0.8f) }
@@ -503,6 +504,7 @@ private class Dream666View(context: Context) : View(context) {
         if (now >= nextBolt) {
             // 6/12 (David : « on accentue les éclairs ») : plus souvent, ramifiés, deux coups
             boltAt = now; nextBolt = now + com.nuvio.tv.core.horreur.Tempete666.nextBoltDelayMs(rng); bolt = makeBolt(w, h)
+            figureSpot666 = rng.nextInt(com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS.size)
         }
         val sinceBolt = now - boltAt
         val flash = if (boltAt > 0) com.nuvio.tv.core.horreur.Tempete666.flash(sinceBolt) else 0f
@@ -555,13 +557,9 @@ private class Dream666View(context: Context) : View(context) {
                 val py = y + sin(k * 1.7f + c[0] * 9f) * r * 0.12f
                 val pr = r * (0.55f + 0.18f * ((k * 37) % 5) / 4f)
                 fogPaint.shader = android.graphics.RadialGradient(px, py, pr,
-                    intArrayOf(Color.argb(if (light) 170 else 192, 78, 64, 74), Color.argb(if (light) 120 else 140, 60, 48, 56), Color.TRANSPARENT),
+                    intArrayOf(Color.argb(if (light) 170 else 192, 74, 76, 82), Color.argb(if (light) 120 else 140, 56, 58, 64), Color.TRANSPARENT),
                     floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
                 canvas.drawCircle(px, py, pr, fogPaint)
-                fogPaint.shader = android.graphics.RadialGradient(px, py - pr * 0.15f, pr,
-                    intArrayOf(Color.TRANSPARENT, Color.argb((120 + 120 * flash).toInt().coerceAtMost(255), 200, 60, 50), Color.TRANSPARENT),
-                    floatArrayOf(0.55f, 0.85f, 1f), Shader.TileMode.CLAMP)
-                canvas.drawCircle(px, py - pr * 0.15f, pr, fogPaint)
             }
         }
         // Brouillard qui dérive en bas de l'écran.
@@ -579,6 +577,16 @@ private class Dream666View(context: Context) : View(context) {
         if (flash > 0f) {
             bolt?.let { boltPaint.alpha = (255 * flash).toInt(); canvas.drawPath(it, boltPaint) }
             paint.color = Color.WHITE; paint.alpha = (110 * flash).toInt(); canvas.drawRect(0f, 0f, w, h, paint)
+            // 6/12 (David) : à chaque éclair, la silhouette noire entre les tombes
+            val (fx, fy, fh) = com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS[figureSpot666]
+            val fp = Path()
+            com.nuvio.tv.core.horreur.Tempete666.FIGURE_SHAPE.forEachIndexed { i, (px, py) ->
+                val x = fx * w + px * fh * h; val y = fy * h + py * fh * h
+                if (i == 0) fp.moveTo(x, y) else fp.lineTo(x, y)
+            }
+            fp.close()
+            paint.color = Color.rgb(4, 2, 6); paint.alpha = (255 * (flash * 1.2f).coerceAtMost(0.95f)).toInt()
+            canvas.drawPath(fp, paint)
             paint.alpha = 255
         }
 

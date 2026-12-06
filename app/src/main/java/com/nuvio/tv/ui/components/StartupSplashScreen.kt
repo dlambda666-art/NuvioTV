@@ -220,8 +220,6 @@ fun StartupSplashScreen(
         animationSpec = infiniteRepeatable(tween(3_000, easing = LinearEasing)),
         label = "drip"
     )
-    val pool = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { pool.animateTo(1f, tween(8_000, easing = LinearEasing)) }
     Box(modifier = modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade.value }.background(Color.Black)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = maxWidth
@@ -260,14 +258,7 @@ fun StartupSplashScreen(
                 val top = ly + lh * d.fy
                 val blood = if (d.green) BloodGreen666 else Blood666
                 val ph = (drip + d.offset) % 1f
-                val hit = if (ph >= 0.95f) 1f + 0.12f * kotlin.math.sin(((ph - 0.95f) / 0.05f) * Math.PI.toFloat()) else 1f
-                val pr = r * (1.0f + 3.0f * pool.value) * hit
-                val k = (d.fx * 97f) % 1f
-                val pool666 = if (d.green) Color(0xFF12460A) else Color(0xFF34094F)
-                drawOval(pool666.copy(alpha = 0.6f), Offset(x - pr * (1.15f + 0.3f * k), bottom - pr * 0.24f), Size(pr * 1.3f, pr * 0.48f))
-                drawOval(pool666.copy(alpha = 0.6f), Offset(x - pr * 0.1f, bottom - pr * 0.26f), Size(pr * (1.1f + 0.4f * k), pr * 0.42f))
-                drawOval(pool666.copy(alpha = 0.9f), Offset(x - pr * 0.8f, bottom - pr * 0.25f), Size(pr * 1.6f, pr * 0.46f))
-                drawOval((if (d.green) Color(0xFF78FF5A) else Color(0xFF9B5CC4)).copy(alpha = 0.25f), Offset(x - pr * 0.45f, bottom - pr * 0.18f), Size(pr * 0.4f, pr * 0.1f))
+                // 6/12 (David) : pas de flaque sous le nom, la goutte tombe et disparaît
                 when {
                     ph < 0.45f -> {
                         val g = ph / 0.45f
@@ -277,13 +268,9 @@ fun StartupSplashScreen(
                         val f = (ph - 0.45f) / 0.5f
                         val y = top + (bottom - top) * f * f
                         drawLine(blood.copy(alpha = 0.8f * (1f - f * 0.6f)), Offset(x, top), Offset(x, y - r), strokeWidth = r * 0.6f + 1f, cap = StrokeCap.Round)
-                        drawOval(blood, Offset(x - r, y - r), Size(r * 2f, r * 2.4f))
+                        drawOval(blood.copy(alpha = 1f - f * f), Offset(x - r, y - r), Size(r * 2f, r * 2.4f))
                     }
-                    else -> {
-                        val f = (ph - 0.95f) / 0.05f
-                        drawOval(blood.copy(alpha = 1f - f), Offset(x - r * (1f + f * 3f), bottom - r * 0.4f),
-                            Size(r * 2f * (1f + f * 3f), r * 0.8f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = r * 0.4f))
-                    }
+                    else -> Unit
                 }
             }
         }
