@@ -13,9 +13,21 @@ private const val MPV_RESUME_SEEK_TOLERANCE_MS = 1500L
 
 internal fun PlayerRuntimeController.attachMpvView(view: NuvioMpvSurfaceView?) {
     if (mpvView === view) return
+    val previous666 = mpvView
+    if (view == null && previous666 != null) unregisterMpvEventRelay()
     mpvView = view
 
-    if (view == null) return
+    if (view == null) {
+        // 7/12 (David : « le générique de fin de la 4ème Dimension chevauche le début de l'épisode suivant ») :
+        // la surface MPV quitte l'écran (épisode suivant lancé avec ExoPlayer) mais libmpv continuait à jouer
+        // le son de l'ancien épisode derrière. On l'arrête net quand sa surface disparaît.
+        if (previous666 != null) {
+            runCatching { com.nuvio.tv.core.tools.Lecteur666.note(context, "surface MPV retirée → ancien MPV arrêté") }
+            runCatching { previous666.setPaused(true) }
+            runCatching { previous666.releasePlayer() }
+        }
+        return
+    }
     if (!isUsingMpvEngine()) return
     if (currentStreamUrl.isBlank()) return
     if (!mpvMediaLoadPrepared) return
