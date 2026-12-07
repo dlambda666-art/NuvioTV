@@ -271,7 +271,7 @@ object Horreur666 {
      * giclée de sang accompagne le perçage ») : délai depuis le cri, et la giclée.
      */
     const val BURST_DELAY_MS = 3_600L
-    const val BEAST_HAS_OWN_TEAR = true
+    const val BEAST_HAS_OWN_TEAR = false   // 7/12 : le Frank biomécanique n'a pas de papier déchiré → trou dessiné
 
     /**
      * Règle pure (testée) : la giclée, en dp autour du point de perçage. Chaque goutte : [dx, dy, rayon, opacité].

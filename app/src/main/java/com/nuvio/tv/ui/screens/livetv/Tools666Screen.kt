@@ -1098,7 +1098,7 @@ private fun Rapport666Overlay(onClose: () -> Unit) {
     LaunchedEffect(Unit) { runCatching { closeFocus.requestFocus() } }
     Box(Modifier.fillMaxSize().background(Color(0xF20E0C0E))) {
         Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight().aspectRatio(773f / 900f)) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight().aspectRatio(746f / 1000f)) {
                 val w = maxWidth; val h = maxHeight
                 Image(
                     painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_rapport_666),
@@ -1106,11 +1106,12 @@ private fun Rapport666Overlay(onClose: () -> Unit) {
                     modifier = Modifier.fillMaxSize()
                 )
                 // le QR code, posé sur la feuille que Frank tient
-                val side = w * 0.315f
+                // 7/12 : Frank biomécanique de David, la feuille est plus bas et plus grande
+                val side = w * 0.40f
                 if (qr != null) Image(
                     bitmap = qr,
                     contentDescription = "QR code du rapport",
-                    modifier = Modifier.offset(w * 0.5054f - side / 2, h * 0.7066f - side / 2).size(side)
+                    modifier = Modifier.offset(w * 0.505f - side / 2, h * 0.755f - side / 2).size(side)
                 )
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
