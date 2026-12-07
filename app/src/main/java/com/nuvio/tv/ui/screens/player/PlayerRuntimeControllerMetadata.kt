@@ -72,6 +72,10 @@ internal fun PlayerRuntimeController.applyMetaDetails(meta: Meta) {
         state.copy(
             description = description ?: state.description,
             castMembers = if (meta.castMembers.isNotEmpty()) meta.castMembers else state.castMembers,
+            // 7/12 (David) : l'année du film à la pause, même lancé depuis la morgue (qui ne la transmet pas)
+            releaseYear = state.releaseYear?.takeIf { it.isNotBlank() }
+                ?: Regex("(19|20)\\d{2}").find(meta.releaseInfo.orEmpty())?.value
+                ?: Regex("(19|20)\\d{2}").find(meta.released.orEmpty())?.value,
             isNextEpisodeMetadataResolved = true
         )
     }
