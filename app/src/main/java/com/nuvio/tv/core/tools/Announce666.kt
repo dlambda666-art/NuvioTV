@@ -148,7 +148,7 @@ object Announce666 {
     fun soundAllowed(frankInFront: Boolean, inPlayer: Boolean, cinemaShowing: Boolean, abattoirSoundPlaying: Boolean): Boolean =
         frankInFront && !inPlayer && !cinemaShowing && !abattoirSoundPlaying
 
-    fun showOverlay(context: Context, title: String, titleGreen: Boolean, lines: List<String>, onDismiss: () -> Unit, posters: List<String?> = emptyList(), burst: Boolean = false): Boolean {
+    fun showOverlay(context: Context, title: String, titleGreen: Boolean, lines: List<String>, onDismiss: () -> Unit, posters: List<String?> = emptyList(), burst: Boolean = false, sticky: Boolean = false): Boolean {
         if (!canOverlay(context)) return false
         val app = context.applicationContext
         val wm = app.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
@@ -308,7 +308,8 @@ object Announce666 {
             // deux fois (ici + Frank au retour) → rire haché et son de la TV coupé. Frank ne le rejoue plus.
             runCatching { com.nuvio.tv.core.horreur.Horreur666.playHeld(app, com.nuvio.tv.R.raw.rire_vf_666, 0.8f) }
             overlayView = container
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            // 7/12 (David) : une réparation prête reste jusqu'à OK, même par-dessus une autre appli
+            if (!sticky) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                 if (overlayView === container) hideOverlay(app)
             }, OVERLAY_MS)
             true
