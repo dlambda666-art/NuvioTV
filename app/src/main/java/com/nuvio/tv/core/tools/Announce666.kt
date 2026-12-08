@@ -218,7 +218,7 @@ object Announce666 {
             // 21/11 : Frank surgit à côté de l'annonce, aussi par-dessus les autres applis (comme dans le Calendrier)
             val frank = android.widget.ImageView(app).apply {
                 // 8/12 : une réparation prête (carte qui reste) → Frank sur la table d'opération
-                setImageResource(if (sticky) com.nuvio.tv.R.drawable.frank_docteur_666 else com.nuvio.tv.R.drawable.frank_cri_666)
+                setImageResource(com.nuvio.tv.R.drawable.frank_docteur_666)
                 adjustViewBounds = true
                 scaleType = android.widget.ImageView.ScaleType.FIT_END
                 alpha = 0f
@@ -286,7 +286,8 @@ object Announce666 {
                 gravity = Gravity.BOTTOM
                 clipChildren = false   // 6/12 : la giclée du chestburster déborde du bandeau
                 // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (doublon)
-                if (!burst) addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
+                // 8/12 (David : « rien à côté du bandeau, pas de doublon ») : seulement le docteur, pour une réparation
+                if (!burst && sticky) addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
                 addView(boxHolder, LinearLayout.LayoutParams(dp(420), LinearLayout.LayoutParams.WRAP_CONTENT))
             }
             frank.animate().alpha(1f).translationY(0f).setStartDelay(120).setDuration(520)

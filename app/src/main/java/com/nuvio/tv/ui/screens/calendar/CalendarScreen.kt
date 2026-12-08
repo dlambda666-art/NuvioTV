@@ -346,10 +346,9 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
         // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (même pose, doublon)
         // 8/12 (David) : une réparation de Claude → Frank branché sur la table d'opération
         val repaired666 = episodes.any { it.seriesId.startsWith("alerte:reparation:") }
-        if (!burst) androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(
-                if (repaired666) com.nuvio.tv.R.drawable.frank_docteur_666 else com.nuvio.tv.R.drawable.frank_cri_666
-            ),
+        // 8/12 (David : « rien à côté du bandeau ») : seulement le docteur, pour une réparation
+        if (!burst && repaired666) androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_docteur_666),
             contentDescription = null,
             modifier = Modifier.height(170.dp).offset(x = 18.dp)
         )
