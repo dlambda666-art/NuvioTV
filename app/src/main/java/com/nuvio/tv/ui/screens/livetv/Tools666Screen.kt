@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import com.nuvio.tv.ui.components.vein666
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -288,7 +290,13 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             // ---- page de gauche : le sommaire ----
             Column(
                 Modifier.weight(0.3f).fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(PageEdge, PageDark, PageDark)), RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
+                    // 8/12 (David) : la page du sommaire est un mur biomécanique, comme le menu latéral
+                    .clip(RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
+                    .paint(
+                        androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
+                        contentScale = ContentScale.Crop, alpha = 0.85f
+                    )
+                    .background(Color(0x40000000))
                     .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {
                 Text("NECRONOMICON", style = androidx.compose.ui.text.TextStyle(fontFamily = com.nuvio.tv.ui.theme.Creepster666Family, fontSize = 30.sp, color = Blood))

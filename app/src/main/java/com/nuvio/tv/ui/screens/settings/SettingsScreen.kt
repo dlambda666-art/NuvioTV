@@ -64,6 +64,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -559,6 +560,15 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .onGloballyPositioned { topBarCoordinates = it }
+                            // 8/12 (David) : le bandeau des onglets est un mur biomécanique, d'un bord à l'autre
+                            .clip(RoundedCornerShape(12.dp))
+                            .paint(
+                                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_bandeau_666),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                alpha = 0.85f
+                            )
+                            .background(androidx.compose.ui.graphics.Color(0x38000000))
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         focusedTabBounds?.let { bounds ->
                             val glideSpec = tween<Float>(durationMillis = 250, easing = FastOutSlowInEasing)
