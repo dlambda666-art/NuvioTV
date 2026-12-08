@@ -441,18 +441,10 @@ private fun SidebarProfileItem(
         shape = CardDefaults.shape(shape = shape),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
-        Box {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.plaque_menu_666),
-            contentDescription = null,
-            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-            alpha = if (isFocused) 1f else 0.88f,
-            modifier = Modifier.matchParentSize()
-        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = NuvioTheme.spacing.xl, end = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
+                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(
