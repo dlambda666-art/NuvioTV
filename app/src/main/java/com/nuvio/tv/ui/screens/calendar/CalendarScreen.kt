@@ -336,16 +336,17 @@ private fun timeSuffix(ep: CalendarEpisode, zone: ZoneId): String {
 fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modifier) {
     // 20/11 : Frankhorreur surgit à côté de l'annonce (le cri)
     androidx.compose.foundation.layout.Row(modifier = modifier, verticalAlignment = androidx.compose.ui.Alignment.Top) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_cri_666),
-            contentDescription = null,
-            modifier = Modifier.height(170.dp).offset(x = 18.dp)
-        )
         // 24/11 (David) : Alien : un film en VF le jour même de sa sortie → le chestburster déchire la carte
         val ctx666 = androidx.compose.ui.platform.LocalContext.current
         val burst = androidx.compose.runtime.remember(episodes) {
             com.nuvio.tv.core.horreur.Horreur666.chestbursterFor(ctx666, episodes.map { it.seriesId })
         }
+        // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (même pose, doublon)
+        if (!burst) androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_cri_666),
+            contentDescription = null,
+            modifier = Modifier.height(170.dp).offset(x = 18.dp)
+        )
         androidx.compose.foundation.layout.Box {
             CalendarVfBannerBox666(episodes)
             if (burst) {

@@ -284,7 +284,8 @@ object Announce666 {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
                 clipChildren = false   // 6/12 : la giclée du chestburster déborde du bandeau
-                addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
+                // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (doublon)
+                if (!burst) addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
                 addView(boxHolder, LinearLayout.LayoutParams(dp(420), LinearLayout.LayoutParams.WRAP_CONTENT))
             }
             frank.animate().alpha(1f).translationY(0f).setStartDelay(120).setDuration(520)
