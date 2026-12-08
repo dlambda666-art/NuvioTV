@@ -355,26 +355,49 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float) {
     val w = size.width; val h = size.height
     val cx = w * (1775f / 1920f)
     var y = h * (700f / 1072f)
-    val maxW = w * (150f / 1920f)
+    val maxW = w * (160f / 1920f)
     val base = w / 1920f
     val dark = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = android.graphics.Paint.Align.CENTER
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
         color = android.graphics.Color.argb((245 * alpha).toInt(), 14, 14, 18)
     }
-    val light = android.graphics.Paint(dark).apply { color = android.graphics.Color.argb((170 * alpha).toInt(), 235, 238, 245) }
+    // 8/12 (David, cimetière biomécanique) : la tombe est sculptée (colonne, côtes) → l'épitaphe est gravée sur
+    // une plaque de métal rivetée posée sur la tombe : texte os clair, creux sombre
+    dark.color = android.graphics.Color.argb((235 * alpha).toInt(), 8, 8, 10)
+    val light = android.graphics.Paint(dark).apply { color = android.graphics.Color.argb((245 * alpha).toInt(), 222, 214, 196) }
+    val rows = mutableListOf<Pair<String, Float>>()
     lines.forEachIndexed { i, raw ->
-        // 6/12 (David : « je ne vois pas l'épitaphe ») : plus grand et plus contrasté (gravure sombre, reflet clair)
-        val size = base * when (i) { 0 -> 34f; else -> if (raw.startsWith("†")) 20f else 25f }
-        dark.textSize = size; light.textSize = size
-        // le titre peut passer sur deux lignes ; au-delà, coupé
+        // 6/12 (David : « je ne vois pas l'épitaphe ») : plus grand et plus contrasté
+        val size = base * when (i) { 0 -> 34f; else -> if (raw.startsWith("†")) 17f else 25f }
+        dark.textSize = size
         val parts = if (i == 1) wrap(raw, dark, maxW).take(3) else listOf(ellipsize(raw, dark, maxW))
-        for (p in parts) {
-            drawContext.canvas.nativeCanvas.drawText(p, cx + base, y + base, light)
-            drawContext.canvas.nativeCanvas.drawText(p, cx, y, dark)
-            y += size * 1.25f
+        parts.forEach { rows += it to size }
+        if (i == 0) rows += "" to size * 0.2f / 1.25f
+    }
+    val total = rows.sumOf { (it.second * 1.25f).toDouble() }.toFloat()
+    val top = y - rows.firstOrNull()?.second.let { it ?: 0f } * 1.05f
+    val pad = base * 14f
+    val plate = androidx.compose.ui.geometry.Rect(cx - maxW / 2 - pad, top - pad * 0.6f, cx + maxW / 2 + pad, top + total + pad * 0.4f)
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0xFF4A4E4B), Color(0xFF2A2C2E), Color(0xFF1C1D20)), startY = plate.top, endY = plate.bottom),
+        topLeft = plate.topLeft, size = plate.size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(base * 8f), alpha = 0.93f * alpha
+    )
+    drawRoundRect(
+        Color(0xFF8A8F8B), topLeft = plate.topLeft, size = plate.size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(base * 8f),
+        alpha = 0.8f * alpha, style = androidx.compose.ui.graphics.drawscope.Stroke(width = base * 2.5f)
+    )
+    for (rx in listOf(plate.left + pad * 0.5f, plate.right - pad * 0.5f)) for (ry in listOf(plate.top + pad * 0.5f, plate.bottom - pad * 0.5f)) {
+        drawCircle(Color(0xFF1A1A1C), radius = base * 4.5f, center = Offset(rx, ry), alpha = alpha)
+        drawCircle(Color(0xFF9A9E9A), radius = base * 3f, center = Offset(rx - base * 0.6f, ry - base * 0.6f), alpha = alpha)
+    }
+    for ((p, size) in rows) {
+        if (p.isNotEmpty()) {
+            dark.textSize = size; light.textSize = size
+            drawContext.canvas.nativeCanvas.drawText(p, cx + base * 1.2f, y + base * 1.2f, dark)
+            drawContext.canvas.nativeCanvas.drawText(p, cx, y, light)
         }
-        if (i == 0) y += size * 0.2f
+        y += size * 1.25f
     }
 }
 
