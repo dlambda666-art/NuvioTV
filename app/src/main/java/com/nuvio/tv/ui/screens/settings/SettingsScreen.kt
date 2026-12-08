@@ -2,6 +2,7 @@
 
 package com.nuvio.tv.ui.screens.settings
 
+import com.nuvio.tv.ui.components.wall666
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.activity.compose.BackHandler
@@ -496,11 +497,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
             // 8/12 (David) : les réglages, c'est la salle des machines du vaisseau biomécanique
-            .paint(
-                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_vaisseau_666),
-                sizeToIntrinsics = false,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-            )
+            .wall666(com.nuvio.tv.R.drawable.bg_vaisseau_666, alpha = 1f)
             .padding(
                 start = NuvioTheme.spacing.xxl,
                 end = NuvioTheme.spacing.xxl,
@@ -568,12 +565,7 @@ fun SettingsScreen(
                             .onGloballyPositioned { topBarCoordinates = it }
                             // 8/12 (David) : le bandeau des onglets est un mur biomécanique, d'un bord à l'autre
                             .clip(RoundedCornerShape(12.dp))
-                            .paint(
-                                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_bandeau_666),
-                                sizeToIntrinsics = false,
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                alpha = 0.85f
-                            )
+                            .wall666(com.nuvio.tv.R.drawable.mur_bandeau_666, alpha = 0.85f)
                             .background(androidx.compose.ui.graphics.Color(0x38000000))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {

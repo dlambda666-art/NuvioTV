@@ -1,6 +1,8 @@
 package com.nuvio.tv.ui.components
 
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -109,3 +111,26 @@ fun androidx.compose.ui.Modifier.vein666(focused: Boolean, selected: Boolean, cl
         if (focused) with(Biomeca666) { drawVein666(clock.value) }
         else if (selected) with(Biomeca666) { drawVein666(0L, alpha = 0.35f) }
     }
+
+/**
+ * 8/12 (David : « le mur prend tout l'écran ») : fond en mur biomécanique, recadré (Crop) et COUPÉ net aux bords
+ * de l'élément. Ne change jamais la taille de l'élément (contrairement à Modifier.paint).
+ */
+@androidx.compose.runtime.Composable
+fun androidx.compose.ui.Modifier.wall666(res: Int, alpha: Float = 0.85f): androidx.compose.ui.Modifier {
+    val bmp = androidx.compose.ui.graphics.ImageBitmap.imageResource(res)
+    return this.drawBehind {
+        val iw = bmp.width.toFloat(); val ih = bmp.height.toFloat()
+        if (iw <= 0f || ih <= 0f || size.width <= 0f || size.height <= 0f) return@drawBehind
+        val scale = maxOf(size.width / iw, size.height / ih)
+        val sw = (size.width / scale).toInt().coerceIn(1, bmp.width)
+        val sh = (size.height / scale).toInt().coerceIn(1, bmp.height)
+        drawImage(
+            bmp,
+            srcOffset = androidx.compose.ui.unit.IntOffset((bmp.width - sw) / 2, (bmp.height - sh) / 2),
+            srcSize = androidx.compose.ui.unit.IntSize(sw, sh),
+            dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()),
+            alpha = alpha
+        )
+    }
+}

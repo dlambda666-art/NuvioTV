@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.livetv
 
+import com.nuvio.tv.ui.components.wall666
 import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -292,11 +293,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 Modifier.weight(0.3f).fillMaxSize()
                     // 8/12 (David) : la page du sommaire est un mur biomécanique, comme le menu latéral
                     .clip(RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
-                    .paint(
-                        androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
-                        sizeToIntrinsics = false,
-                        contentScale = ContentScale.Crop, alpha = 0.85f
-                    )
+                    .wall666(com.nuvio.tv.R.drawable.mur_menu_666, alpha = 0.85f)
                     .background(Color(0x40000000))
                     .padding(horizontal = 18.dp, vertical = 18.dp)
             ) {

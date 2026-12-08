@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.ui.components.wall666
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -144,12 +145,7 @@ internal fun ModernSidebarBlurPanel(
             .then(expandedPanelBlurModifier)
             .background(brush = panelBackgroundBrush, shape = panelShape)
             // 8/12 (David) : le menu ouvert devient un mur biomécanique
-            .paint(
-                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
-                sizeToIntrinsics = false,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                alpha = 0.85f
-            )
+            .wall666(com.nuvio.tv.R.drawable.mur_menu_666, alpha = 0.85f)
             .background(Color(0x38000000))
             .then(
                 if (panelBorderColor != Color.Transparent) {

@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import com.nuvio.tv.ui.components.wall666
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -2075,12 +2076,7 @@ private fun LegacySidebarScaffold(
                         // 8/12 (David) : le menu ouvert devient un mur biomécanique
                         .then(
                             if (drawerValue == DrawerValue.Open) Modifier
-                                .paint(
-                                    androidx.compose.ui.res.painterResource(R.drawable.mur_menu_666),
-                                    sizeToIntrinsics = false,
-                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                    alpha = 0.85f
-                                )
+                                .wall666(com.nuvio.tv.R.drawable.mur_menu_666, alpha = 0.85f)
                                 .background(Color(0x40000000))
                             else Modifier
                         )
