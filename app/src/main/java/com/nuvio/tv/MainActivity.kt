@@ -1374,6 +1374,9 @@ open class MainActivity : ComponentActivity() {
                                 )
                             }
 
+                            // 8/12 (David) : le sas du vaisseau (Paramètres, Nécronomicon)
+                            com.nuvio.tv.ui.components.Sas666Overlay()
+
                             // 666TV : « nouvel épisode en VF » pour les séries avec la cloche.
                             // 666TVF : tenue par l'activité, pour que OK puisse fermer la bannière.
                             var calendarVfAnnouncements by announcements666
@@ -2964,6 +2967,7 @@ private fun navigateToDrawerRoute(
     currentRoute: String?,
     targetRoute: String
 ) {
+    if (targetRoute == Screen.Settings.route && currentRoute != targetRoute) com.nuvio.tv.ui.components.Sas666.start()
     if (currentRoute == targetRoute) {
         if (targetRoute == Screen.Home.route) {
             // Scroll Home to top by clearing saved focus/scroll state on the ViewModel.
