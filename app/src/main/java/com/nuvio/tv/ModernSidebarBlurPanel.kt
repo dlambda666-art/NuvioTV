@@ -146,6 +146,7 @@ internal fun ModernSidebarBlurPanel(
             // 8/12 (David) : le menu ouvert devient un mur biomécanique
             .paint(
                 androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
+                sizeToIntrinsics = false,
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 alpha = 0.85f
             )

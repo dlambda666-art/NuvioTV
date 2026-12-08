@@ -2077,6 +2077,7 @@ private fun LegacySidebarScaffold(
                             if (drawerValue == DrawerValue.Open) Modifier
                                 .paint(
                                     androidx.compose.ui.res.painterResource(R.drawable.mur_menu_666),
+                                    sizeToIntrinsics = false,
                                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                     alpha = 0.85f
                                 )

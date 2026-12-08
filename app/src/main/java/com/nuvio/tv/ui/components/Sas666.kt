@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 /**
  * 8/12 (David : « le sas ») : on descend du cimetière dans le vaisseau. En entrant dans les Paramètres ou le
  * Nécronomicon, la porte de sas biomécanique (dessinée avec Gemini) couvre l'écran puis ses deux battants
- * coulissent vers les côtés (~0,9 s), une fente verte fluo au milieu. Pas de son.
+ * coulissent vers les côtés (~1,4 s, 8/12 : « un poil rapide »), une fente verte fluo au milieu. Pas de son.
  */
 object Sas666 {
     internal var startedAt by androidx.compose.runtime.mutableLongStateOf(0L)
@@ -30,8 +30,8 @@ object Sas666 {
     /** À appeler juste AVANT de naviguer, pour que le sas couvre l'écran dès la première image. */
     fun start() { startedAt = android.os.SystemClock.uptimeMillis() }
 
-    const val HOLD_MS = 180L
-    const val OPEN_MS = 900
+    const val HOLD_MS = 320L
+    const val OPEN_MS = 1400
 
     /** Règle pure (testée) : ouverture 0 → 1 selon le temps depuis le départ (tenue fermée, puis glisse). */
     fun openAt(sinceMs: Long): Float = when {

@@ -294,6 +294,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     .clip(RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp))
                     .paint(
                         androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
+                        sizeToIntrinsics = false,
                         contentScale = ContentScale.Crop, alpha = 0.85f
                     )
                     .background(Color(0x40000000))
