@@ -371,10 +371,8 @@ private class Dream666View(context: Context) : View(context) {
     }
     // Sens dans lequel chaque spectre « regarde » (true = vers la gauche).
     private val ghostFacesLeft = booleanArrayOf(false, true, false, true)
-    private val ghostPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-        if (android.os.Build.VERSION.SDK_INT >= 29) blendMode = android.graphics.BlendMode.PLUS
-        else xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD)
-    }
+    // 8/12 : spectres biomécaniques détourés (fond transparent) → dessin normal, plus d'addition de lumière
+    private val ghostPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private class Ghost(
         val sprite: Int, val near: Boolean, val start: Long, val duration: Long,

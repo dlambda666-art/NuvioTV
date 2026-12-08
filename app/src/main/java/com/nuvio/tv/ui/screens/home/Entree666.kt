@@ -65,8 +65,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         com.nuvio.tv.R.drawable.tueur_666_2, com.nuvio.tv.R.drawable.tueur_666_3
     ).map { ImageBitmap.imageResource(it) }
     val sprites: List<ImageBitmap> = listOf(
-        com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
-        com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
+        com.nuvio.tv.R.drawable.ghost_666_0, com.nuvio.tv.R.drawable.ghost_666_1,
+        com.nuvio.tv.R.drawable.ghost_666_2, com.nuvio.tv.R.drawable.ghost_666_3
     ).map { ImageBitmap.imageResource(it) }
     // 8/12 (David) : la plaque biomécanique de Gemini, l'épitaphe est gravée dessus
     val plaque666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.plaque_epitaphe_666)
@@ -298,7 +298,7 @@ fun MorgueGhost666Layer(open: () -> Boolean, modifier: Modifier = Modifier) {
                         bmp, srcOffset = IntOffset.Zero, srcSize = IntSize(bmp.width, bmp.height),
                         dstOffset = IntOffset((-width / 2).toInt(), (-height / 2).toInt()),
                         dstSize = IntSize(width.toInt(), height.toInt()),
-                        alpha = a, blendMode = BlendMode.Plus
+                        alpha = a   // 8/12 : spectres biomécaniques détourés → dessin normal
                     )
                 }
             }

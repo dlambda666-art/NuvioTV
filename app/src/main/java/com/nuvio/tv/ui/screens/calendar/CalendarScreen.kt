@@ -2,6 +2,7 @@ package com.nuvio.tv.ui.screens.calendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import com.nuvio.tv.ui.components.wall666
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,8 +74,9 @@ fun CalendarScreen(
     // 666TVF (01/11) : à chaque retour sur le calendrier, les « pas encore de VF » sont revérifiés
     LaunchedEffect(Unit) { viewModel.onShown() }
 
+    // 8/12 (David) : le calendrier aussi est une pièce du vaisseau
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().wall666(com.nuvio.tv.R.drawable.bg_vaisseau_666, alpha = 0.6f),
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
     ) {
