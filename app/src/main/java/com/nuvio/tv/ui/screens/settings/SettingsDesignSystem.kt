@@ -268,7 +268,8 @@ internal fun SettingsWorkspaceSurface(
         Box(
             modifier = modifier
                 .clip(RoundedCornerShape(SettingsContainerRadius))
-                .background(NuvioTheme.colors.BackgroundElevated)
+                // 8/12 : panneau sombre semi-transparent, le vaisseau transparaît
+                .background(NuvioTheme.colors.BackgroundElevated.copy(alpha = 0.72f))
                 .border(
                     width = NuvioTheme.spacing.hairline,
                     color = NuvioTheme.colors.Border,

@@ -97,8 +97,8 @@ fun Records666Screen(
 
     Box(Modifier.fillMaxSize()) {
         Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_cimetiere_666),
-            contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.14f, modifier = Modifier.fillMaxSize()
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_vaisseau_666),
+            contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.6f, modifier = Modifier.fillMaxSize()
         )
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 56.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 30.dp)) {
             item {

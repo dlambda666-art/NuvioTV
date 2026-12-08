@@ -495,6 +495,11 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(NuvioTheme.colors.Background)
+            // 8/12 (David) : les réglages, c'est la salle des machines du vaisseau biomécanique
+            .paint(
+                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_vaisseau_666),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            )
             .padding(
                 start = NuvioTheme.spacing.xxl,
                 end = NuvioTheme.spacing.xxl,
