@@ -2319,7 +2319,7 @@ private fun LegacySidebarButton(
     LaunchedEffect(isFocused, expanded) {
         if (isFocused && expanded) {
             val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { veinClock = it - start }
+            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }   // ~25 images/s : léger pour la Shield du haut
         }
     }
     val contentColor by animateColorAsState(

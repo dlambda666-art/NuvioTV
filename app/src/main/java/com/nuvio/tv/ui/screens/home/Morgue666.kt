@@ -463,7 +463,7 @@ private fun DrawerDoor666(
     LaunchedEffect(focused) {
         if (focused) {
             val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { veinClock = it - start }
+            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }   // ~25 images/s : léger pour la Shield du haut
         }
     }
     val image = if (useLogo) drawer.backdrop else (drawer.poster ?: drawer.backdrop)
