@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -141,6 +143,13 @@ internal fun ModernSidebarBlurPanel(
             .clip(panelShape)
             .then(expandedPanelBlurModifier)
             .background(brush = panelBackgroundBrush, shape = panelShape)
+            // 8/12 (David) : le menu ouvert devient un mur biomécanique
+            .paint(
+                androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.mur_menu_666),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                alpha = 0.85f
+            )
+            .background(Color(0x38000000))
             .then(
                 if (panelBorderColor != Color.Transparent) {
                     Modifier.border(width = NuvioStrokes.tokens.hairline, color = panelBorderColor, shape = panelShape)
@@ -246,15 +255,18 @@ private fun SidebarNavigationItem(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val colors = NuvioTheme.colors
-    val shape = RoundedCornerShape(NuvioRadii.tokens.full)
+    val shape = RoundedCornerShape(10.dp)
     val palette = NuvioTheme.palette
     // 666TV : élément actif rouge sang, rouge vif avec halo quand il a le focus.
     val accentColor = Color(0xFFF2EFE9)
-    val backgroundColorTarget = when {
-        isFocused && selected -> Sidebar666BloodBright
-        isFocused -> Sidebar666BloodBright.copy(alpha = 0.55f)
-        selected -> Sidebar666Blood
-        else -> Color.Transparent
+    // 8/12 (David) : chaque entrée est une plaque de métal ; la sélection a sa veine verte qui pulse
+    val backgroundColorTarget = Color.Transparent
+    var veinClock by remember { mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(isFocused) {
+        if (isFocused) {
+            val start = androidx.compose.runtime.withFrameMillis { it }
+            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }
+        }
     }
     val animatedBackgroundColor by animateColorAsState(
         targetValue = backgroundColorTarget,
@@ -305,14 +317,11 @@ private fun SidebarNavigationItem(
                 onFocusChanged(it.hasFocus)
             }
             .focusProperties { canFocus = focusEnabled }
-            .then(
-                if (isFocused || selected) Modifier.shadow(
-                    elevation = if (isFocused) 18.dp else 10.dp,
-                    shape = shape,
-                    ambientColor = Sidebar666BloodBright,
-                    spotColor = Sidebar666BloodBright
-                ) else Modifier
-            ),
+            .drawWithContent {
+                drawContent()
+                if (isFocused) with(com.nuvio.tv.ui.components.Biomeca666) { drawVein666(veinClock) }
+                else if (selected) with(com.nuvio.tv.ui.components.Biomeca666) { drawVein666(0L, alpha = 0.35f) }
+            },
         colors = CardDefaults.colors(
             containerColor = backgroundColor,
             focusedContainerColor = backgroundColor,
@@ -327,10 +336,18 @@ private fun SidebarNavigationItem(
         shape = CardDefaults.shape(shape = shape),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        Box {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.plaque_menu_666),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+            alpha = if (isFocused) 1f else 0.88f,
+            modifier = Modifier.matchParentSize()
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
+                .padding(start = NuvioTheme.spacing.xl, end = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(
@@ -384,6 +401,7 @@ private fun SidebarNavigationItem(
         )
     }
     }
+    }
 }
 
 @Composable
@@ -423,10 +441,18 @@ private fun SidebarProfileItem(
         shape = CardDefaults.shape(shape = shape),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        Box {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.plaque_menu_666),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+            alpha = if (isFocused) 1f else 0.88f,
+            modifier = Modifier.matchParentSize()
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = NuvioTheme.spacing.lg - NuvioTheme.spacing.xxs, vertical = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
+                .padding(start = NuvioTheme.spacing.xl, end = NuvioTheme.spacing.lg, top = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.sm + NuvioTheme.spacing.xxs),
             verticalAlignment = Alignment.CenterVertically
         ) {
         Box(

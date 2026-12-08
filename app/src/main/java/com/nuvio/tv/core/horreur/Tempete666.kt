@@ -40,6 +40,14 @@ object Tempete666 {
      * Éclairs : un toutes les 7 à 15 s, avec deux coups (le second plus faible) comme un vrai orage.
      * Intensité 0..1 du flash, [since] = ms depuis le début de l'éclair.
      */
+    /** 8/12 (David : « les tuyaux ne s'éclairent pas assez ») : les câbles restent allumés ~2,6 s après l'éclair. */
+    fun cableGlow(since: Long): Float = when {
+        since < 0 -> 0f
+        since < 120 -> 1f
+        since < 2600 -> Math.pow(1.0 - (since - 120) / 2480.0, 1.3).toFloat()
+        else -> 0f
+    }
+
     fun flash(since: Long): Float = when {
         since < 0 -> 0f
         since < 90 -> 1f

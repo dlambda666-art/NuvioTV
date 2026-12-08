@@ -136,6 +136,7 @@ private class Dream666View(context: Context) : View(context) {
     private val bg: Bitmap? = runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, BitmapFactory.Options().apply { inScaled = false })
     }.getOrNull()
+    private val cablePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD) }
     private val cables666: Bitmap? = runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.cables_eclair_666, BitmapFactory.Options().apply { inScaled = false })
     }.getOrNull()
@@ -513,10 +514,10 @@ private class Dream666View(context: Context) : View(context) {
         val sinceBolt = now - boltAt
         val flash = if (boltAt > 0) com.nuvio.tv.core.horreur.Tempete666.flash(sinceBolt) else 0f
         // 8/12 (David) : à chaque éclair, les câbles du cimetière s'allument en vert
-        if (flash > 0f) cables666?.let { c ->
-            paint.alpha = (255 * (flash * 1.2f).coerceAtMost(1f)).toInt()
-            canvas.drawBitmap(c, null, lastBgDst, paint)
-            paint.alpha = 255
+        val cg666 = if (boltAt > 0) com.nuvio.tv.core.horreur.Tempete666.cableGlow(sinceBolt) else 0f
+        if (cg666 > 0f) cables666?.let { c ->
+            cablePaint.alpha = (255 * cg666).toInt()
+            canvas.drawBitmap(c, null, lastBgDst, cablePaint)
         }
 
         // Spectres : apparition, puis les lointains derrière les tombes.
