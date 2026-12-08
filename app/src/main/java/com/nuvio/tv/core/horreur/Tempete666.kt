@@ -27,6 +27,18 @@ object Tempete666 {
         return x to y
     }
 
+    /**
+     * 8/12 (David : « la neige de la vidéo de Gemini, les petits en arrière-plan ») : flocons doux, petits et pâles
+     * au loin, plus nets devant, avec une courte traînée dans le sens du vent. Rayon (px à 1920 de large).
+     */
+    fun softRadius(sp: Float) = 2.8f + 5.6f * sp
+    /** Longueur de la traînée, en rayons. */
+    fun trail(sp: Float) = 1.6f + 1.4f * sp
+    /** Rouge sang du flocon (0xRRGGBB) : du cramoisi au rouge rosé selon la phase. */
+    fun snowRgb(ph: Float): Int { val p = (ph / 6.28f).coerceIn(0f, 1f); return (255 shl 16) or ((50 + 40 * p).toInt() shl 8) or (60 + 40 * p).toInt() }
+    /** Opacité (0..255). */
+    fun snowAlpha(sp: Float) = (120 + 135 * sp).toInt().coerceAtMost(255)
+
     /** Taille d'un flocon (px à 1920 de large) : de fins grains aux gros paquets. */
     fun flakeRadius(sp: Float) = 1.6f + 4.2f * sp
 

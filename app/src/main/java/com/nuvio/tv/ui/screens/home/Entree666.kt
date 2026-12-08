@@ -211,9 +211,18 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             val sp = f[2]
             val (fx, fy) = com.nuvio.tv.core.horreur.Tempete666.flake(f, t)
             val x = fx * w; val y = fy * h
-            // 5/12 (David : « neige qui tombe en sang ») : flocons rouge sang, du grenat au cramoisi
-            val blood = if (f[3] > 3.14f) Color(0xFFE81A2A) else Color(0xFFB00C1C)
-            drawCircle(blood.copy(alpha = (130 + 120 * sp) / 255f * alpha), radius = com.nuvio.tv.core.horreur.Tempete666.flakeRadius(sp) * k666, center = Offset(x, y))
+            // 8/12 (David) : neige de la vidéo de Gemini — touches douces rouge sang, traînée dans le sens du vent
+            val T = com.nuvio.tv.core.horreur.Tempete666
+            val (px, py) = T.flake(f, t - 0.05f)
+            var dx = (fx - px) * w; var dy = (fy - py) * h
+            val n = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (n < 0.001f || n > 80f) { dx = 0f; dy = 1f } else { dx /= n; dy /= n }
+            val rad = T.softRadius(sp) * k666
+            val len = rad * T.trail(sp)
+            val col = Color(0xFF000000.toInt() or T.snowRgb(f[3]))
+            val a = T.snowAlpha(sp) / 255f * alpha
+            drawLine(col.copy(alpha = a * 0.45f), Offset(x - dx * len, y - dy * len), Offset(x, y), strokeWidth = rad * 1.6f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawCircle(col.copy(alpha = a), radius = rad * 0.6f, center = Offset(x, y))
         }
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)

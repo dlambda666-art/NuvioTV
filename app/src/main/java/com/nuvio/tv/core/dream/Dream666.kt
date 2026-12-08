@@ -258,9 +258,23 @@ private class Dream666View(context: Context) : View(context) {
         for (f in flakes) {
             val sp = f[2]
             val (fx, fy) = com.nuvio.tv.core.horreur.Tempete666.flake(f, t)
-            snowPaint.color = if (f[3] > 3.14f) Color.rgb(232, 26, 42) else Color.rgb(176, 12, 28)
-            snowPaint.alpha = (130 + 120 * sp).toInt().coerceAtMost(255)
-            canvas.drawCircle(fx * w, fy * h, com.nuvio.tv.core.horreur.Tempete666.flakeRadius(sp) * k, snowPaint)
+            // 8/12 (David) : neige de la vidéo de Gemini — touches douces rouge sang, traînée dans le sens du vent
+            val T = com.nuvio.tv.core.horreur.Tempete666
+            val (px, py) = T.flake(f, t - 0.05f)
+            val x = fx * w; val y = fy * h
+            var dx = (fx - px) * w; var dy = (fy - py) * h
+            val n = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (n < 0.001f || n > 80f) { dx = 0f; dy = 1f } else { dx /= n; dy /= n }
+            val rad = T.softRadius(sp) * k
+            val len = rad * T.trail(sp)
+            val a = T.snowAlpha(sp)
+            snowPaint.color = T.snowRgb(f[3]) or (0xFF shl 24)
+            snowPaint.alpha = (a * 0.45f).toInt()
+            snowPaint.strokeWidth = rad * 1.6f
+            snowPaint.strokeCap = Paint.Cap.ROUND
+            canvas.drawLine(x - dx * len, y - dy * len, x, y, snowPaint)
+            snowPaint.alpha = a
+            canvas.drawCircle(x, y, rad * 0.6f, snowPaint)
         }
         snowPaint.color = Color.rgb(200, 16, 30)
         // le blizzard : un voile blanc qui pulse
