@@ -390,8 +390,8 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
                     // 24/11 (retouche de David) : il sort du bandeau lui-même, au bout à droite, et regarde vers le texte
                     modifier = Modifier
                         .align(androidx.compose.ui.Alignment.TopStart)
-                        .offset(x = 247.dp, y = 18.dp)
-                        .width(159.dp)
+                        .offset(x = 288.dp, y = 18.dp)
+                        .width(118.dp)   // 8/12 : le nouveau Frank de David est en hauteur
                         .graphicsLayer {
                             val sc = com.nuvio.tv.core.horreur.Horreur666.burstScale(tms)
                             scaleX = sc; scaleY = sc
