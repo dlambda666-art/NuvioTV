@@ -68,6 +68,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
         com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
     ).map { ImageBitmap.imageResource(it) }
+    // 8/12 (David) : à chaque éclair, les câbles du cimetière s'allument en vert (version de Gemini, même cadrage)
+    val cables666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.cables_eclair_666)
     val ghosts = remember { mutableListOf<EntreeGhost>() }
     val ghostRng = remember { java.util.Random() }
     val ghostClock = remember { floatArrayOf(1.5f, 0f) }   // prochain passage (s), nombre de passages
@@ -110,6 +112,11 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             figureSpot = boltRng.nextInt(com.nuvio.tv.core.horreur.Tempete666.FIGURE_SPOTS.size)
         }
         val flash = if (storm[1] > 0) com.nuvio.tv.core.horreur.Tempete666.flash(nowMs - storm[1]) else 0f
+        if (flash > 0f) {
+            val dst666 = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
+            drawImage(cables666, dstSize = dst666, alpha = (alpha * flash * 1.2f).coerceAtMost(1f))
+            drawImage(cables666, dstSize = dst666, alpha = alpha * 0.55f * flash, blendMode = BlendMode.Plus)
+        }
         // 6/12 (David : « les nuages trop pâles, on dirait qu'ils n'existent pas ») : vraies masses sombres,
         // bord éclairé de rouge par la lune, qui passent devant elle ; l'éclair les illumine
         for (c in clouds) {
