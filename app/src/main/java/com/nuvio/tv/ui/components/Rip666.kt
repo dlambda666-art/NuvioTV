@@ -29,8 +29,8 @@ fun RipTomb666(height: Dp = 160.dp, modifier: Modifier = Modifier) {
         // fenêtre de la tombe (mêmes proportions que pour les affiches)
         Box(
             modifier = Modifier
-                .offset(x = width * 0.2381f, y = height * 0.2456f)
-                .size(width * (0.7651f - 0.2381f), height * (0.7379f - 0.2456f))
+                .offset(x = width * 0.2407f, y = height * 0.2490f)
+                .size(width * (0.7593f - 0.2407f), height * (0.7350f - 0.2490f))
                 .background(Color(0xFF0E0E0E)),
             contentAlignment = Alignment.Center
         ) {

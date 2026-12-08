@@ -80,10 +80,10 @@ object Tomb666 {
             jarFrame ?: Frame(decode(context, R.drawable.frame_bocal_666), 0.1417f, 0.2f, 0.8583f, 0.9167f)
                 .also { jarFrame = it }
         } else if (landscape) {
-            landscapeFrame ?: Frame(decode(context, R.drawable.frame_plaque_666), 0.0518f, 0.0702f, 0.9475f, 0.7710f)
+            landscapeFrame ?: Frame(decode(context, R.drawable.frame_plaque_666), 0.0545f, 0.0734f, 0.9464f, 0.7671f)
                 .also { landscapeFrame = it }
         } else {
-            portraitFrame ?: Frame(decode(context, R.drawable.frame_tombe_666), 0.2381f, 0.2456f, 0.7651f, 0.7379f)
+            portraitFrame ?: Frame(decode(context, R.drawable.frame_tombe_666), 0.2407f, 0.2490f, 0.7593f, 0.7350f)
                 .also { portraitFrame = it }
         }
     }.getOrNull()

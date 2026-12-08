@@ -539,7 +539,7 @@ private class Dream666View(context: Context) : View(context) {
             val left = w * xs[i] - fw / 2 + driftX * 0.5f
             val top = h * ys[i] + driftY * 0.5f
             if (i == 1) { drawFigure(canvas, now, w, h, top, left, fw); lastTomb.set(left, top, left + fw, top + fh) }
-            val window = RectF(left + fw * 0.2381f, top + fh * 0.2456f, left + fw * 0.7651f, top + fh * 0.7379f)
+            val window = RectF(left + fw * 0.2407f, top + fh * 0.2490f, left + fw * 0.7593f, top + fh * 0.7350f)
             val p = posters[i]
             if (p != null) {
                 paint.alpha = dims[i]

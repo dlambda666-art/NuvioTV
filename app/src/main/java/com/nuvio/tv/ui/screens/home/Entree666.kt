@@ -68,6 +68,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         com.nuvio.tv.R.drawable.ghost_entree_666_0, com.nuvio.tv.R.drawable.ghost_entree_666_1,
         com.nuvio.tv.R.drawable.ghost_entree_666_2, com.nuvio.tv.R.drawable.ghost_entree_666_3
     ).map { ImageBitmap.imageResource(it) }
+    // 8/12 (David) : la plaque biomécanique de Gemini, l'épitaphe est gravée dessus
+    val plaque666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.plaque_epitaphe_666)
     // 8/12 (David) : à chaque éclair, les câbles du cimetière s'allument en vert (version de Gemini, même cadrage)
     val cables666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.cables_eclair_666)
     val ghosts = remember { mutableListOf<EntreeGhost>() }
@@ -156,7 +158,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
         val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
         if (epCur != epCache[0]) { epCache[0] = epCur; epCache[1] = com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
-        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha) }
+        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha, plaque666) }
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
         // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
@@ -351,7 +353,7 @@ private fun DrawScope.drawFog666(t: Float, alpha: Float) {
 }
 
 /** 5/12 : texte gravé (creux sombre + arête claire) sur la grande tombe de droite. */
-private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float) {
+private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: ImageBitmap) {
     val w = size.width; val h = size.height
     val cx = w * (1775f / 1920f)
     var y = h * (700f / 1072f)
@@ -376,21 +378,16 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float) {
         if (i == 0) rows += "" to size * 0.2f / 1.25f
     }
     val total = rows.sumOf { (it.second * 1.25f).toDouble() }.toFloat()
-    val top = y - rows.firstOrNull()?.second.let { it ?: 0f } * 1.05f
-    val pad = base * 14f
-    val plate = androidx.compose.ui.geometry.Rect(cx - maxW / 2 - pad, top - pad * 0.6f, cx + maxW / 2 + pad, top + total + pad * 0.4f)
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color(0xFF4A4E4B), Color(0xFF2A2C2E), Color(0xFF1C1D20)), startY = plate.top, endY = plate.bottom),
-        topLeft = plate.topLeft, size = plate.size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(base * 8f), alpha = 0.93f * alpha
+    val top = y - (rows.firstOrNull()?.second ?: 0f) * 1.05f
+    // la plaque (proportions gardées) : la zone lisse du centre fait ~66 % de la largeur et ~70 % de la hauteur
+    val ratio = plaque.height.toFloat() / plaque.width
+    val pw = maxOf(maxW / 0.64f, total / 0.70f / ratio)
+    val ph = pw * ratio
+    val pTop = top + total / 2 - ph / 2
+    drawImage(
+        plaque, dstOffset = androidx.compose.ui.unit.IntOffset((cx - pw / 2).toInt(), pTop.toInt()),
+        dstSize = androidx.compose.ui.unit.IntSize(pw.toInt(), ph.toInt()), alpha = alpha
     )
-    drawRoundRect(
-        Color(0xFF8A8F8B), topLeft = plate.topLeft, size = plate.size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(base * 8f),
-        alpha = 0.8f * alpha, style = androidx.compose.ui.graphics.drawscope.Stroke(width = base * 2.5f)
-    )
-    for (rx in listOf(plate.left + pad * 0.5f, plate.right - pad * 0.5f)) for (ry in listOf(plate.top + pad * 0.5f, plate.bottom - pad * 0.5f)) {
-        drawCircle(Color(0xFF1A1A1C), radius = base * 4.5f, center = Offset(rx, ry), alpha = alpha)
-        drawCircle(Color(0xFF9A9E9A), radius = base * 3f, center = Offset(rx - base * 0.6f, ry - base * 0.6f), alpha = alpha)
-    }
     for ((p, size) in rows) {
         if (p.isNotEmpty()) {
             dark.textSize = size; light.textSize = size

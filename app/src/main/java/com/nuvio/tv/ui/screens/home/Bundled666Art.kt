@@ -23,21 +23,7 @@ private data class BundledArt(
 
 /** 666TVF : les portes de l'horreur — même image (la porte qui s'ouvre), un titre par sous-genre. */
 private val PORTES_666 = listOf(
-    "horreur" to R.drawable.title_horreur_666,
-    "classiques" to R.drawable.title_classiques_666,
-    "slasher" to R.drawable.title_slasher_666,
-    "les plus effrayants" to R.drawable.title_effrayants_666,
-    "creatures" to R.drawable.title_creatures_666,
-    "vampires" to R.drawable.title_vampires_666,
-    "loups-garous" to R.drawable.title_loups_garous_666,
-    "zombies" to R.drawable.title_zombies_666,
-    "cannibales" to R.drawable.title_cannibales_666,
-    "body horror" to R.drawable.title_body_horror_666,
-    "maisons hantees" to R.drawable.title_maisons_hantees_666,
-    "possessions" to R.drawable.title_possessions_666,
-    "sorcellerie" to R.drawable.title_sorcellerie_666,
-    "horreur cosmique" to R.drawable.title_cosmique_666,
-    // 26/11 : la pierre unique de l'accueil
+    // 8/12 (nettoyage) : les portes de l'horreur ne s'affichent plus ; reste la pierre du cimetière
     "cimetiere" to R.drawable.title_cimetiere_666
 ).map { (key, title) -> BundledArt("\u0000", coverRes = R.drawable.tile_porte_666, focusGifRes = R.raw.anim_porte_666, titleLogoRes = title, titleKey = key, exact = true) }
 
@@ -49,11 +35,7 @@ private val BUNDLED_ART = listOf(
     BundledArt("cLGKrgcd", coverRes = R.drawable.tile_coming_soon_666, titleLogoRes = R.drawable.title_prochainement_666),
     BundledArt("\u0000", coverRes = R.drawable.tile_pour_toi_666, titleLogoRes = R.drawable.title_pour_toi_666, titleKey = "pour toi"),
     // Services de streaming : image néon + animation au survol.
-    BundledArt("streaming-netflix", coverRes = R.drawable.tile_netflix_666, focusGifRes = R.raw.anim_netflix_666),
-    BundledArt("streaming-prime-video", coverRes = R.drawable.tile_prime_666, focusGifRes = R.raw.anim_prime_666),
-    BundledArt("streaming-hbo-max", coverRes = R.drawable.tile_hbo_666, focusGifRes = R.raw.anim_hbo_666),
     BundledArt("streaming-shudder", coverRes = R.drawable.tile_shudder_666, focusGifRes = R.raw.anim_shudder_666),
-    BundledArt("sf00sWZ2", coverRes = R.drawable.tile_canal_666, focusGifRes = R.raw.anim_canal_666)
 )
 
 private fun resUri(res: Int) = "android.resource://${BuildConfig.APPLICATION_ID}/$res"
