@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -456,6 +458,14 @@ private fun DrawerDoor666(
     val glow by animateFloatAsState(if (focused) 1f else 0f, tween(250), label = "drawer666")
     val green = Color(0xFF78E66E)
     val useLogo = !drawer.backdrop.isNullOrBlank() && !drawer.logo.isNullOrBlank()
+    // 8/12 (David : les tiroirs de Gemini avec les affiches dedans) : la veine verte qui pulse autour du tiroir choisi
+    var veinClock by remember { mutableStateOf(0L) }
+    LaunchedEffect(focused) {
+        if (focused) {
+            val start = androidx.compose.runtime.withFrameMillis { it }
+            while (true) androidx.compose.runtime.withFrameMillis { veinClock = it - start }
+        }
+    }
     val image = if (useLogo) drawer.backdrop else (drawer.poster ?: drawer.backdrop)
     Box(
         modifier
@@ -465,7 +475,10 @@ private fun DrawerDoor666(
                 scaleX = s; scaleY = s
                 shadowElevation = 18f * glow
             }
-            .border(if (focused) 3.dp else 0.dp, if (focused) green else Color.Transparent, RoundedCornerShape(8.dp))
+            .drawWithContent {
+                drawContent()
+                if (focused) with(com.nuvio.tv.ui.components.Biomeca666) { drawVein666(veinClock) }
+            }
             .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
             .onKeyEvent { e ->
@@ -484,6 +497,13 @@ private fun DrawerDoor666(
             .focusable()
             .padding(6.dp)
     ) {
+        // 8/12 : l'affiche est encastrée au milieu du tiroir de Gemini (le cadre riveté du décor reste visible autour)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize()
+                .padding(horizontal = maxWidth * 0.15f, vertical = maxHeight * 0.13f)
+                .shadow(10.dp, RoundedCornerShape(4.dp))
+        ) {
         // l'image collée sur la porte (un peu de métal sale reste visible au travers)
         coil3.compose.AsyncImage(
             model = image, contentDescription = null, contentScale = ContentScale.Crop,
@@ -547,6 +567,8 @@ private fun DrawerDoor666(
                 maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, bottom = 3.dp)
             )
+        }
+        }
         }
     }
 }
