@@ -85,6 +85,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -2067,6 +2069,17 @@ private fun LegacySidebarScaffold(
                         .fillMaxHeight()
                         .width(drawerWidth)
                         .background(NuvioTheme.colors.Background)
+                        // 8/12 (David) : le menu ouvert devient un mur biomécanique
+                        .then(
+                            if (drawerValue == DrawerValue.Open) Modifier
+                                .paint(
+                                    androidx.compose.ui.res.painterResource(R.drawable.mur_menu_666),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    alpha = 0.85f
+                                )
+                                .background(Color(0x40000000))
+                            else Modifier
+                        )
                         .padding(NuvioTheme.spacing.card.outer)
                         .selectableGroup()
                         .onPreviewKeyEvent { keyEvent ->
@@ -2293,13 +2306,22 @@ private fun LegacySidebarButton(
     val itemShape = NuvioTheme.shapes.navItem
     val backgroundColor by animateColorAsState(
         targetValue = when {
+            // 8/12 (David) : menu biomécanique : menu ouvert → la plaque de métal fait le fond
+            expanded -> Color.Transparent
             // 666TV : rouge sang pour l'élément actif, rouge vif quand il a le focus.
             isFocused -> Blood666Bright
-            expanded && selected -> Blood666
             else -> Color.Transparent
         },
         label = "legacySidebarItemBackground"
     )
+    // 8/12 : la veine verte qui pulse autour de l'élément sélectionné (horloge d'images, seulement au focus)
+    var veinClock by remember { mutableStateOf(0L) }
+    LaunchedEffect(isFocused, expanded) {
+        if (isFocused && expanded) {
+            val start = androidx.compose.runtime.withFrameMillis { it }
+            while (true) androidx.compose.runtime.withFrameMillis { veinClock = it - start }
+        }
+    }
     val contentColor by animateColorAsState(
         targetValue = when {
             isFocused -> Color.White
@@ -2337,13 +2359,19 @@ private fun LegacySidebarButton(
             .focusProperties { canFocus = expanded }
             .onFocusChanged { isFocused = it.hasFocus }
             .then(
-                if (isFocused || (expanded && selected)) Modifier.shadow(
-                    elevation = if (isFocused) 18.dp else 10.dp,
+                if (!expanded && isFocused) Modifier.shadow(
+                    elevation = 18.dp,
                     shape = itemShape,
                     ambientColor = Blood666Bright,
                     spotColor = Blood666Bright
                 ) else Modifier
-            ),
+            )
+            // 8/12 : la veine (dessinée par-dessus, elle déborde de la plaque)
+            .drawWithContent {
+                drawContent()
+                if (expanded && isFocused) with(com.nuvio.tv.ui.components.Biomeca666) { drawVein666(veinClock) }
+                else if (expanded && selected) with(com.nuvio.tv.ui.components.Biomeca666) { drawVein666(0L, alpha = 0.35f) }
+            },
         colors = CardDefaults.colors(
             containerColor = backgroundColor,
             focusedContainerColor = backgroundColor,
@@ -2359,6 +2387,13 @@ private fun LegacySidebarButton(
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+        if (expanded) androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.plaque_menu_666),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+            alpha = if (isFocused) 1f else 0.88f,
+            modifier = Modifier.fillMaxSize()
+        )
         DrawerItemIcon(
             iconRes = iconRes,
             icon = icon,

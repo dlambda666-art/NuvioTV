@@ -342,8 +342,12 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
             com.nuvio.tv.core.horreur.Horreur666.chestbursterFor(ctx666, episodes.map { it.seriesId })
         }
         // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (même pose, doublon)
+        // 8/12 (David) : une réparation de Claude → Frank branché sur la table d'opération
+        val repaired666 = episodes.any { it.seriesId.startsWith("alerte:reparation:") }
         if (!burst) androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_cri_666),
+            painter = androidx.compose.ui.res.painterResource(
+                if (repaired666) com.nuvio.tv.R.drawable.frank_docteur_666 else com.nuvio.tv.R.drawable.frank_cri_666
+            ),
             contentDescription = null,
             modifier = Modifier.height(170.dp).offset(x = 18.dp)
         )

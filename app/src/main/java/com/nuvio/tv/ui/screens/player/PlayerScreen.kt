@@ -19,6 +19,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -2698,7 +2699,6 @@ private fun ProgressBar(
     /** Each chapter after the first gets a mark where it starts. */
     chapters: List<PlayerChapter> = emptyList()
 ) {
-    val accentBrush = NuvioTheme.palette.accentBrush()
     val progress = if (duration > 0) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -2722,7 +2722,8 @@ private fun ProgressBar(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (isFocused) NuvioTheme.spacing.md else NuvioTheme.spacing.sm)
+            // 8/12 (David) : la barre devient un tube de verre biomécanique rempli de liquide vert
+            .height(if (isFocused) 26.dp else 18.dp)
             .then(
                 if (focusRequester != null) Modifier.focusRequester(focusRequester)
                 else Modifier
@@ -2806,45 +2807,23 @@ private fun ProgressBar(
                     false
                 }
             }
-            .clip(RoundedCornerShape(3.dp))
-            .background(
-                if (isFocused) Color.White.copy(alpha = 0.45f)
-                else Color.White.copy(alpha = 0.3f)
-            )
     ) {
-        val trackWidth = maxWidth
-
-        // Buffered-ahead overlay: the theme accent, faded so it reads under the played
-        // fill and on light themes.
-        if (animatedBufferedProgress > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(trackWidth * animatedBufferedProgress)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(NuvioTheme.colors.Secondary.copy(alpha = 0.35f))
-            )
-        }
-        // Played fill.
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(trackWidth * animatedProgress)
-                .clip(RoundedCornerShape(3.dp))
-                .background(accentBrush)
+        val liquidClock by androidx.compose.animation.core.rememberInfiniteTransition(label = "tube666").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)
+            ),
+            label = "tube666Clock"
         )
-        if (chapters.isNotEmpty() && duration > 0) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val markWidth = 2.dp.toPx()
-                chapters.forEach { chapter ->
-                    val fraction = chapter.startMs.toFloat() / duration.toFloat()
-                    if (fraction <= 0f || fraction >= 1f) return@forEach
-                    drawRect(
-                        color = Color.Black.copy(alpha = 0.6f),
-                        topLeft = Offset(size.width * fraction - markWidth / 2f, 0f),
-                        size = Size(markWidth, size.height)
-                    )
-                }
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            with(Tube666) {
+                drawTube666(
+                    progress = animatedProgress,
+                    buffered = animatedBufferedProgress,
+                    clock = liquidClock,
+                    focused = isFocused,
+                    chapterFractions = if (duration > 0) chapters.map { it.startMs.toFloat() / duration.toFloat() } else emptyList()
+                )
             }
         }
     }

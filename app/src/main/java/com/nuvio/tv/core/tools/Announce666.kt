@@ -217,7 +217,8 @@ object Announce666 {
             box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0x8F, 0x8A, 0x85)))
             // 21/11 : Frank surgit à côté de l'annonce, aussi par-dessus les autres applis (comme dans le Calendrier)
             val frank = android.widget.ImageView(app).apply {
-                setImageResource(com.nuvio.tv.R.drawable.frank_cri_666)
+                // 8/12 : une réparation prête (carte qui reste) → Frank sur la table d'opération
+                setImageResource(if (sticky) com.nuvio.tv.R.drawable.frank_docteur_666 else com.nuvio.tv.R.drawable.frank_cri_666)
                 adjustViewBounds = true
                 scaleType = android.widget.ImageView.ScaleType.FIT_END
                 alpha = 0f
