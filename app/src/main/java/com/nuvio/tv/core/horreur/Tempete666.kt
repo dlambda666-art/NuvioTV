@@ -10,7 +10,7 @@ import kotlin.math.sin
  */
 object Tempete666 {
     /** Nombre de flocons : tempête (la Shield du haut, plus juste, en a moins). */
-    fun flakeCount(light: Boolean) = if (light) 170 else 280
+    fun flakeCount(light: Boolean) = if (light) 260 else 460   // 8/12 : la neige dense de la vidéo de David
 
     /**
      * Position (fractions de l'écran, 0..1) d'un flocon [x0, y0, vitesse 0.4..1, phase 0..2π] au temps t (s).
@@ -38,6 +38,28 @@ object Tempete666 {
     fun snowRgb(ph: Float): Int { val p = (ph / 6.28f).coerceIn(0f, 1f); return (255 shl 16) or ((50 + 40 * p).toInt() shl 8) or (60 + 40 * p).toInt() }
     /** Opacité (0..255). */
     fun snowAlpha(sp: Float) = (120 + 135 * sp).toInt().coerceAtMost(255)
+
+    /**
+     * 8/12 (David : « un mélange de gros et de petits, les flocons vont dans tous les sens, gauche droite en même
+     * temps, une joyeuse tempête ») : chaque flocon a son propre vent (gauche, droite ou presque rien) et
+     * tourbillonne fort. Position (fractions de l'écran).
+     */
+    fun flakeChaos(f: FloatArray, t: Float): Pair<Float, Float> {
+        val sp = f[2]; val ph = f[3]
+        val d = sin(ph * 3.7f)
+        val g = (Horreur666.windDrift(t * 1.7f + ph * 0.25f) * 1.2f * d + t * 0.05f * d) * sp
+        val sx = sin(t * (2.2f + sp) + ph) * 0.07f
+        val sy = cos(t * (2.6f + sp * 0.7f) + ph * 1.3f) * 0.07f
+        val x = ((f[0] + g + sx) % 1f + 1f) % 1f
+        val y = ((f[1] + t * (0.13f + 0.12f * sp) + sy) % 1.08f + 1.08f) % 1.08f - 0.04f
+        return x to y
+    }
+    /** Rayon (px à 1920 de large) : autant de petits grains que de gros flocons flous. */
+    fun chaosRadius(sp: Float): Float { val q = ((sp - 0.4f) / 0.6f).coerceIn(0f, 1f); return 3.4f + 12f * q * q }
+    /** Un « gros » flocon (proche) : dessiné flou, avec un halo. */
+    fun isBigFlake(sp: Float) = chaosRadius(sp) >= 7.2f
+    /** Rouge sang (0xRRGGBB) selon la phase. */
+    fun bloodRgb(ph: Float): Int { val p = (ph / 6.28f).coerceIn(0f, 1f); return ((200 + 40 * p).toInt() shl 16) or ((18 + 20 * p).toInt() shl 8) or (30 + 20 * p).toInt() }
 
     /** Taille d'un flocon (px à 1920 de large) : de fins grains aux gros paquets. */
     fun flakeRadius(sp: Float) = 1.6f + 4.2f * sp

@@ -209,20 +209,18 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         val k666 = w / 1920f
         for (f in flakes) {
             val sp = f[2]
-            val (fx, fy) = com.nuvio.tv.core.horreur.Tempete666.flake(f, t)
-            val x = fx * w; val y = fy * h
-            // 8/12 (David) : neige de la vidéo de Gemini — touches douces rouge sang, traînée dans le sens du vent
+            // 8/12 (David : « une joyeuse tempête ») : grains et gros flocons ronds, chacun son vent, sans traînée
             val T = com.nuvio.tv.core.horreur.Tempete666
-            val (px, py) = T.flake(f, t - 0.05f)
-            var dx = (fx - px) * w; var dy = (fy - py) * h
-            val n = kotlin.math.sqrt(dx * dx + dy * dy)
-            if (n < 0.001f || n > 80f) { dx = 0f; dy = 1f } else { dx /= n; dy /= n }
-            val rad = T.softRadius(sp) * k666
-            val len = rad * T.trail(sp)
-            val col = Color(0xFF000000.toInt() or T.snowRgb(f[3]))
-            val a = T.snowAlpha(sp) / 255f * alpha
-            drawLine(col.copy(alpha = a * 0.45f), Offset(x - dx * len, y - dy * len), Offset(x, y), strokeWidth = rad * 1.6f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            drawCircle(col.copy(alpha = a), radius = rad * 0.6f, center = Offset(x, y))
+            val (fx, fy) = T.flakeChaos(f, t)
+            val x = fx * w; val y = fy * h
+            val rad = T.chaosRadius(sp) * k666
+            val col = Color(0xFF000000.toInt() or T.bloodRgb(f[3]))
+            if (T.isBigFlake(sp)) {
+                drawCircle(col.copy(alpha = 0.2f * alpha), radius = rad * 1.5f, center = Offset(x, y))
+                drawCircle(col.copy(alpha = 0.58f * alpha), radius = rad, center = Offset(x, y))
+            } else {
+                drawCircle(col.copy(alpha = (130 + 110 * sp) / 255f * alpha), radius = rad, center = Offset(x, y))
+            }
         }
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
