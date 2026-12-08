@@ -381,7 +381,7 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: 
     val top = y - (rows.firstOrNull()?.second ?: 0f) * 1.05f
     // la plaque (proportions gardées) : la zone lisse du centre fait ~66 % de la largeur et ~70 % de la hauteur
     val ratio = plaque.height.toFloat() / plaque.width
-    val pw = maxOf(maxW / 0.64f, total / 0.70f / ratio)
+    val pw = maxOf(maxW / 0.58f, total / 0.64f / ratio)
     val ph = pw * ratio
     val pTop = top + total / 2 - ph / 2
     drawImage(
