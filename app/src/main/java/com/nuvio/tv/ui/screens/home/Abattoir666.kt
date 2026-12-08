@@ -191,10 +191,6 @@ object Abattoir666 {
     }
 }
 
-private val BloodRim = Color(0xFF240302)
-private val BloodLight = Color(0xFF5E100B)
-private val BloodDark = Color(0xFF3A0605)
-private val BloodShine = Color(0x55C8A096)
 
 /** À poser juste au-dessus de l'image de fond (Crop, aligné en haut à droite). */
 @Composable
@@ -214,70 +210,4 @@ fun Abattoir666Layer(visible: Boolean, modifier: Modifier = Modifier, fade: () -
     if (alpha <= 0f) return
     // 04/12 (David) : plus d'Abattoir : l'entrée est le cimetière de l'écran de veille (lune + neige)
     Entree666Layer(modifier, alpha = alpha * fade().coerceIn(0f, 1f))
-}
-
-private fun DrawScope.drawDrop(d: Abattoir666.Drop, x: Float, y0: Float, u: Float, alpha: Float) {
-    when (d) {
-        is Abattoir666.Drop.Forming -> {
-            val r = d.r * u
-            val bottom = y0 + d.len * u
-            val neck = d.neck * u
-            val path = Path().apply {
-                moveTo(x - neck, y0); lineTo(x + neck, y0)
-                lineTo(x + neck * 1.3f, bottom - r); lineTo(x - neck * 1.3f, bottom - r); close()
-            }
-            drawPath(path, BloodDark, alpha = alpha)
-            bulb(x, bottom - r, r, alpha)
-        }
-        is Abattoir666.Drop.Falling -> {
-            val y = d.y * u
-            val r = d.r * u
-            d.threadTo?.let { drawRect(BloodDark, Offset(x - 0.35f * u, y0), Size(0.7f * u, max(0f, it * u - y0)), alpha = alpha) }
-            val tail = Path().apply {
-                moveTo(x - r * 0.7f, y - r * 0.4f); lineTo(x + r * 0.7f, y - r * 0.4f); lineTo(x, y - r - d.streak * u); close()
-            }
-            drawPath(tail, BloodDark, alpha = alpha)
-            bulb(x, y, r, alpha)
-        }
-        is Abattoir666.Drop.Splash -> {
-            val a = (1f - d.k) * alpha
-            if (a <= 0f) return
-            val rr = (3f + 12f * d.k) * d.r * u
-            val fy = d.floorY * u
-            for (j in 0 until 5) {
-                val ang = Math.PI * (0.1 + 0.8 * j / 4.0)
-                val px = x + (kotlin.math.cos(ang) * rr * 1.3).toFloat()
-                val py = fy - (kotlin.math.sin(ang) * rr * (0.9 + 0.4 * (j % 2))).toFloat()
-                drawCircle(BloodLight, radius = 1.6f * u, center = Offset(px, py), alpha = a)
-            }
-        }
-    }
-}
-
-/** Goutte brillante : bord sombre, cœur rouge sang, petit reflet en haut à gauche. */
-private fun DrawScope.bulb(cx: Float, cy: Float, r: Float, alpha: Float) {
-    drawOval(BloodRim, Offset(cx - r * 1.08f, cy - r * 1.25f), Size(r * 2.16f, r * 2.4f), alpha = alpha)
-    drawOval(
-        Brush.radialGradient(listOf(BloodLight, BloodDark), center = Offset(cx - r * 0.3f, cy - r * 0.4f), radius = r * 1.4f),
-        Offset(cx - r, cy - r * 1.15f), Size(r * 2f, r * 2.2f), alpha = alpha
-    )
-    val h = max(0.6f, r * 0.32f)
-    drawOval(BloodShine, Offset(cx - r * 0.55f, cy - r * 0.75f), Size(h, h * 1.3f), alpha = alpha)
-}
-
-/** 666TVF : le bzzt du néon, joué doucement (jamais pendant un film). */
-object Neon666Sound {
-    @Volatile private var lastAt = 0L
-    fun play(context: android.content.Context, res: Int) {
-        val now = System.currentTimeMillis()
-        if (now - lastAt < 800 || com.nuvio.tv.core.tools.Announce666.inPlayer()) return
-        lastAt = now
-        runCatching {
-            android.media.MediaPlayer.create(context.applicationContext, res)?.apply {
-                setVolume(0.3f, 0.3f)
-                setOnCompletionListener { it.release() }
-                start()
-            }
-        }
-    }
 }

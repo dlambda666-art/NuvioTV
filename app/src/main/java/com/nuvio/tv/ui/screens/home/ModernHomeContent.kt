@@ -199,7 +199,7 @@ fun ModernHomeContent(
                 LoadingIndicator()
             } else {
                 androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_entree_666),
+                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_cimetiere_666),
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
