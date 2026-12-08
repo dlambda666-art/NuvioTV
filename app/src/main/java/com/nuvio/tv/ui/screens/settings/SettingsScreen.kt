@@ -580,8 +580,7 @@ fun SettingsScreen(
                                         height = with(density) { pillHeight.toDp() }
                                     )
                                     .graphicsLayer { alpha = pillAlpha }
-                                    .clip(RoundedCornerShape(SettingsPillRadius))
-                                    .background(androidx.compose.ui.graphics.Color(0xFF9B30D9))
+                                    // 8/12 (David) : plus de pilule violette, la veine verte est dessinée sur l'onglet lui-même
                             )
                         }
                         LazyRow(

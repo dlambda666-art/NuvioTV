@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
+import com.nuvio.tv.ui.components.vein666
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -457,9 +458,11 @@ internal fun SettingsTopBarTab(
         label = "topBarTabContentColor"
     )
 
+    val vein666 = com.nuvio.tv.ui.components.rememberVeinClock666(isFocused)
     Card(
         onClick = onClick,
         modifier = appliedModifier
+            .vein666(isFocused, isSelected, vein666)
             .onGloballyPositioned { coordinates ->
                 tabCoordinates = coordinates
                 if (isFocused) onFocusedTabPositioned?.invoke(coordinates)
@@ -474,24 +477,25 @@ internal fun SettingsTopBarTab(
                     }
                 }
             },
+        // 8/12 (David) : onglets biomécaniques (plaque de métal), la veine verte suit le focus
         colors = CardDefaults.colors(
-            containerColor = if (isSelected) {
-                androidx.compose.ui.graphics.Color(0xFF7E22B8).copy(alpha = 0.25f)
-            } else {
-                Color.Transparent
-            },
-            focusedContainerColor = if (glideIndicator) {
-                Color.Transparent
-            } else {
-                androidx.compose.ui.graphics.Color(0xFF9B30D9)
-            }
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent
         ),
         border = CardDefaults.border(border = Border.None, focusedBorder = Border.None),
         shape = CardDefaults.shape(RoundedCornerShape(SettingsPillRadius)),
         scale = CardDefaults.scale(focusedScale = 1f, pressedScale = 1f)
     ) {
+        Box {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.plaque_menu_666),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            alpha = if (isFocused || isSelected) 1f else 0.8f,
+            modifier = Modifier.matchParentSize()
+        )
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 26.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (rawIconRes != null) {
@@ -521,6 +525,7 @@ internal fun SettingsTopBarTab(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
         }
     }
 }

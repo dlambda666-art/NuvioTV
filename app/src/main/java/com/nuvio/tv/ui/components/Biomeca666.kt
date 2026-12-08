@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.components
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -87,3 +88,24 @@ object Biomeca666 {
 
     @Suppress("unused") private const val TWO_PI = 2 * PI
 }
+
+/** 8/12 : horloge de la veine (~25 images/s), seulement quand [active]. */
+@androidx.compose.runtime.Composable
+fun rememberVeinClock666(active: Boolean): androidx.compose.runtime.State<Long> {
+    val clock = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(active) {
+        if (active) {
+            val start = androidx.compose.runtime.withFrameMillis { it }
+            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - clock.value >= 40L) clock.value = it - start }
+        }
+    }
+    return clock
+}
+
+/** 8/12 : la veine verte autour d'un élément : pulse quand [focused], discrète quand [selected]. */
+fun androidx.compose.ui.Modifier.vein666(focused: Boolean, selected: Boolean, clock: androidx.compose.runtime.State<Long>): androidx.compose.ui.Modifier =
+    this.drawWithContent {
+        drawContent()
+        if (focused) with(Biomeca666) { drawVein666(clock.value) }
+        else if (selected) with(Biomeca666) { drawVein666(0L, alpha = 0.35f) }
+    }

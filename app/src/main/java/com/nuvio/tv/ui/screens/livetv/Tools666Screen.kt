@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import com.nuvio.tv.ui.components.vein666
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -1246,19 +1247,32 @@ internal object Necro666 {
 
 @Composable
 private fun TocRow666(title: String, roman: String, selected: Boolean, modifier: Modifier = Modifier, onFocused: () -> Unit) {
+    // 8/12 (David) : sommaire biomécanique, comme le menu : plaque de métal, veine verte sur le chapitre choisi
+    var focused666 by remember { mutableStateOf(false) }
+    val vein666 = com.nuvio.tv.ui.components.rememberVeinClock666(focused666)
     Surface(
         onClick = onFocused,
-        modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onFocused() },
+        modifier = modifier.fillMaxWidth()
+            .onFocusChanged { focused666 = it.isFocused; if (it.isFocused) onFocused() }
+            .vein666(focused666, selected, vein666),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(6.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color(0x44781010) else Color.Transparent,
-            focusedContainerColor = Blood,
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
             contentColor = if (selected) Color.White else com.nuvio.tv.ui.components.Font666.Green,
             focusedContentColor = Color.White
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f)
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.plaque_menu_666),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            alpha = if (focused666 || selected) 1f else 0.8f,
+            modifier = Modifier.matchParentSize()
+        )
+        Row(Modifier.padding(start = 26.dp, end = 14.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(roman, modifier = Modifier.width(38.dp), color = Color(0xFF9C8B78), style = MaterialTheme.typography.bodySmall)
             // 02/12 (David : titres coupés) : le chapitre choisi fait défiler son titre en entier
             Text(
@@ -1266,8 +1280,10 @@ private fun TocRow666(title: String, roman: String, selected: Boolean, modifier:
                 modifier = if (selected) Modifier.basicMarquee666() else Modifier
             )
         }
+        }
     }
 }
+
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun Modifier.basicMarquee666(): Modifier =
