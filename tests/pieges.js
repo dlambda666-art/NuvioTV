@@ -529,6 +529,16 @@ const cases = [
             fails++; console.log('✗ Envoi auto TorBox → magnet ' + okMagnet + ' · choisi ' + !!pick + ' · vieux ' + !!old + ' · en cache ' + !!cached + ' · autre source ' + !!other);
         } else console.log('✓ Envoi auto à TorBox : Raw récent de YggReborn pas en cache choisi ; vieux, déjà prêt ou autre source : non');
     }
+    // 9/12 (David) : le Raw du 07/12 de SkY écrit « Multi » n'a pas crié → VF sûre (groupe français connu, tracker FR)
+    {
+        const r = 'WWE.Monday.Night.Raw.2026.12.07.WEB.1080p.Multi.H265-SkY';
+        const ygg = comet._langFor({ release: r, text: r, source: 'YggReborn' });
+        const ygg2 = comet._langFor({ release: 'WWE.RAW.2026.11.23.1080p.NF.WEB-DL.MULTi.AAC2.0.HFR.H.265-SkY', text: 'WWE.RAW.2026.11.23.1080p.NF.WEB-DL.MULTi.AAC2.0.HFR.H.265-SkY', source: 'YGG' });
+        const other = comet._langFor({ release: r, text: r, source: 'Torrentio' });
+        const vostfr = comet._langFor({ release: 'WWE.Raw.2026.12.07.VOSTFR.1080p-SkY', text: 'WWE.Raw.2026.12.07.VOSTFR.1080p-SkY', source: 'YggReborn' });
+        if (ygg !== 'VF (groupe SKY)' || ygg2 !== 'VF (groupe SKY)' || other !== 'MULTi (VF ?)' || vostfr) { fails++; console.log('✗ Raw SkY « Multi » → ' + [ygg, ygg2, other, vostfr].join(' | ')); }
+        else console.log('✓ Raw SkY « Multi » / « MULTi » sur YGG = VF sûre (cri) ; ailleurs « VF ? » ; VOSTFR jamais');
+    }
     // 26/11 : la carte d'enquête citait « WWE.NXT.2026.11.18 » → 666TVF l'écartait (autre date) → écran vide
     {
         const n = comet._noDates('proche : WWE.NXT.2026.11.18.1080p · v1.1.38 · 2026-11-25 · WWE.RAW.24.11.2026');

@@ -830,7 +830,7 @@ function releaseGroup(release) {
 }
 // Groupes connus quand Frank tournait encore (09/11), puis ce que 666TVF apprend à la lecture.
 var GROUPS_FR_SEED = ['0VERFLOW', '2D', 'ALN', 'AMEN', 'ARTEFAC', 'ASUGAR', 'BATGIRL', 'BLL', 'BOUBA', 'BOUC', 'BRAD', 'BYOR', 'CHRISJ72',
-    'FW', 'HEEL', 'FTMVHD', 'TFA', 'QTZ', 'LIBERTY', 'NORRIS', 'FRATERNITY', 'EXTREME', 'SUPPLY', 'MYSTERIOUS', 'LAZARUS', 'TLUB', 'REBIRTH', 'HYPERION', 'FAN2', 'TTK', 'CHEW'];
+    'FW', 'HEEL', 'SKY', 'FTMVHD', 'TFA', 'QTZ', 'LIBERTY', 'NORRIS', 'FRATERNITY', 'EXTREME', 'SUPPLY', 'MYSTERIOUS', 'LAZARUS', 'TLUB', 'REBIRTH', 'HYPERION', 'FAN2', 'TTK', 'CHEW'];
 var GROUPS_OTHER_SEED = ['A4O', 'ALEKARTEM', 'ANONIMO_CREW', 'ARPI', 'AVC_BY_BATHORY', 'AWS', 'B9R', 'BAMAX71', 'BG', 'BLACKBIT', 'BOLLYROCKERS', 'BONE', 'MIXIO'];
 function groupsLists() {
     function csv(k) { return String(setting(k) || '').split(',').map(function (g) { return g.trim().toUpperCase(); }).filter(Boolean); }
@@ -839,6 +839,23 @@ function groupsLists() {
     return { fr: fr, other: other.filter(function (g) { return csv('groups_fr_auto').indexOf(g) < 0; }) };
 }
 var FR_TRACKER = /^(YggReborn|YGG|C411|Tr4ker|TorBox ⚡ \(ton compte\))/;
+// 9/12 (David : le Raw du 07/12 « WWE.Monday.Night.Raw.2026.12.07.WEB.1080p.Multi.H265-SkY » n'a pas crié) :
+// « Multi » écrit autrement que MULTi n'était pas reconnu, et un MULTi restait « VF ? » (pas de cri) même chez
+// un groupe français connu. Sur un tracker français, un groupe français connu (HEEL, SkY…) sans mot de langue
+// OU en MULTi/Multi = VF sûre.
+function langFor(t) {
+    var text = String(t.text || t.release || '');
+    var lang = frenchLabel(text);
+    // titre français seul, sans mot de langue (YggReborn) : proposé en « VF ? », jamais sûr
+    if (!lang && t.frTitle && !SUBTITLE_ONLY.test(text) && !CAM_RELEASE.test(text) && !OTHER_DUB.test(text)) lang = 'VF ? (titre FR)';
+    // 26/11 (SmackDown « …h265-HEEL ») + 9/12 (Raw « …Multi…-SkY »)
+    if ((!lang || /\?/.test(lang)) && FR_TRACKER.test(String(t.source || '')) && !SUBTITLE_ONLY.test(text) && !CAM_RELEASE.test(text) && !OTHER_DUB.test(text)) {
+        var g0 = releaseGroup(t.release);
+        if (g0 && frGroupSet()[g0]) lang = 'VF (groupe ' + g0 + ')';
+    }
+    if (!lang && /\bMulti\b/i.test(text)) lang = 'MULTi (VF ?)';
+    return lang;
+}
 var FR_GROUPS_CACHE = null;
 function frGroupSet() {
     if (FR_GROUPS_CACHE) return FR_GROUPS_CACHE;
@@ -951,7 +968,7 @@ function investigation(why, ygg) {
 
 // 666TVF (07/11) : trace envoyée à Frank pour l'enquête (titres et compteurs seulement :
 // jamais de clé, de passkey ni d'adresse de source).
-var COMET_VERSION = '1.1.42';
+var COMET_VERSION = '1.1.47';
 async function trace(data) { }   // 666TVF (09/11) : Frank en pause chez Hugging Face — plus de traces
 
 // --- Point d'entrée appelé par 666TV --------------------------------------
@@ -1058,15 +1075,7 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
             // même release publiée deux fois (avec ou sans « .mkv ») : une seule ligne
             var key = String(t.release).toLowerCase().replace(/[ ._-]*mkv$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
             if (seen[t.hash] || seenNames[key]) { note(t, 'doublon'); return; }
-            var lang = frenchLabel(t.text);
-            // titre français seul, sans mot de langue (YggReborn) : proposé en « VF ? », jamais sûr
-            if (!lang && t.frTitle && !SUBTITLE_ONLY.test(t.text) && !CAM_RELEASE.test(t.text) && !OTHER_DUB.test(t.text)) lang = 'VF ? (titre FR)';
-            // 26/11 (SmackDown « WWE.SmackDown.2026.11.20.NF.iNT.1080p.WEB.h265-HEEL ») : sur un tracker français,
-            // une release sans mot de langue d'un groupe français connu (HEEL, SkY appris…) est en VF
-            if (!lang && FR_TRACKER.test(String(t.source || '')) && !SUBTITLE_ONLY.test(t.text) && !CAM_RELEASE.test(t.text) && !OTHER_DUB.test(t.text)) {
-                var g0 = releaseGroup(t.release);
-                if (g0 && frGroupSet()[g0]) lang = 'VF (groupe ' + g0 + ')';
-            }
+            var lang = langFor(t);
             if (!lang) {
                 note(t, SUBTITLE_ONLY.test(t.text) ? 'VOSTFR' : CAM_RELEASE.test(t.text) ? 'CAM' : 'pas de VF');
                 return;
@@ -1178,4 +1187,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor };
