@@ -304,6 +304,14 @@ object Horreur666 {
         }
     }
 
+    /** Règle pure (testée) : 9/12 — la déchirure sanglante s'ouvre en 320 ms (léger rebond), puis reste. */
+    fun tearOpen(tMs: Long): Float = when {
+        tMs < 0 -> 0f
+        tMs < 240 -> 0.25f + 0.85f * (tMs / 240f)
+        tMs < 320 -> 1.1f - 0.1f * ((tMs - 240) / 80f)
+        else -> 1f
+    }
+
     /** 5/12 (David : « le chestburster disparaît très vite ») : il reste tant que l'annonce est là. */
     fun burstAlpha(tMs: Long): Float = if (tMs < 0) 0f else 1f
 

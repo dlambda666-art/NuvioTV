@@ -367,22 +367,21 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
                     while (bt.longValue < 5_200) { bt.longValue = System.currentTimeMillis() - start; kotlinx.coroutines.delay(16) }
                 }
                 val tms = bt.longValue
-                // 6/12 : le trou déchiré dans le bandeau (derrière la bête), puis la giclée de sang (devant)
-                if (tms >= 0) androidx.compose.foundation.Canvas(
-                    Modifier.align(androidx.compose.ui.Alignment.TopStart).offset(x = 247.dp, y = 18.dp).width(159.dp).height(150.dp)
-                ) {
-                    val cx = size.width / 2; val cy = size.height * 0.78f
-                    val open = (tms / 250f).coerceIn(0f, 1f)
-                    val tear = androidx.compose.ui.graphics.Path().apply {
-                        com.nuvio.tv.core.horreur.Horreur666.burstTear().forEachIndexed { i, (dx, dy) ->
-                            val x = cx + dx.dp.toPx() * open; val y = cy + dy.dp.toPx() * open
-                            if (i == 0) moveTo(x, y) else lineTo(x, y)
+                // 9/12 (David : « le sang à la déchirure est nul, juste les bords en rouge ») : vraie déchirure sanglante
+                // (trou, lambeaux, giclées, coulures) qui s'ouvre derrière Frank, puis la giclée de gouttes devant
+                if (tms >= 0) androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.sang_dechirure_666),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(androidx.compose.ui.Alignment.TopStart)
+                        .offset(x = 210.dp, y = 31.dp)
+                        .width(234.dp).height(182.dp)
+                        .graphicsLayer {
+                            val open = com.nuvio.tv.core.horreur.Horreur666.tearOpen(tms)
+                            scaleX = open; scaleY = open; alpha = open.coerceAtMost(1f)
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.571f)
                         }
-                        close()
-                    }
-                    drawPath(tear, Color(0xFF120002))
-                    drawPath(tear, Color(0xFF8A0A12), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()))
-                }
+                )
                 if (tms >= 0) androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.chestburster_666),
                     contentDescription = null,

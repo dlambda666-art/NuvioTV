@@ -239,21 +239,11 @@ object Announce666 {
                 val d = resources.displayMetrics.density
                 val start666 = longArrayOf(-1L)
                 fun since() = if (start666[0] < 0) -1L else android.os.SystemClock.uptimeMillis() - start666[0]
-                val tearView = object : android.view.View(app) {
-                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                    override fun onDraw(c: android.graphics.Canvas) {
-                        val t = since(); if (t < 0) return
-                        val cx = width / 2f; val cy = height * 0.78f; val open = (t / 250f).coerceIn(0f, 1f)
-                        val path = android.graphics.Path()
-                        com.nuvio.tv.core.horreur.Horreur666.burstTear().forEachIndexed { i, (dx, dy) ->
-                            val x = cx + dx * d * open; val y = cy + dy * d * open
-                            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        }
-                        path.close()
-                        p.style = android.graphics.Paint.Style.FILL; p.color = Color.rgb(18, 0, 2); c.drawPath(path, p)
-                        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 3 * d; p.color = Color.rgb(138, 10, 18); c.drawPath(path, p)
-                        if (t < 400) postInvalidateOnAnimation()
-                    }
+                // 9/12 (David : « le sang à la déchirure est nul, juste les bords en rouge ») : vraie déchirure sanglante
+                val tearView = android.widget.ImageView(app).apply {
+                    setImageResource(com.nuvio.tv.R.drawable.sang_dechirure_666)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_XY
+                    alpha = 0f
                 }
                 val splashView = object : android.view.View(app) {
                     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(176, 16, 28) }
@@ -267,7 +257,9 @@ object Announce666 {
                     }
                 }
                 val lp = { android.widget.FrameLayout.LayoutParams(dp(159), dp(150), Gravity.TOP or Gravity.START).apply { leftMargin = dp(247); topMargin = dp(18) } }
-                addView(tearView, lp())
+                addView(tearView, android.widget.FrameLayout.LayoutParams(dp(234), dp(182), Gravity.TOP or Gravity.START).apply { leftMargin = dp(210); topMargin = dp(31) })
+                tearView.pivotX = dp(234) * 0.5f; tearView.pivotY = dp(182) * 0.571f
+                tearView.scaleX = 0.25f; tearView.scaleY = 0.25f
                 addView(beast, lp())
                 addView(splashView, lp())
                 clipChildren = false
@@ -275,7 +267,9 @@ object Announce666 {
                 beast.translationY = dp(40).toFloat()
                 postDelayed({
                     start666[0] = android.os.SystemClock.uptimeMillis()
-                    tearView.invalidate(); splashView.invalidate()
+                    splashView.invalidate()
+                    tearView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
                     beast.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(600)
                         .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
                         .start()   // 5/12 (David) : il reste tant que l'annonce est affichée

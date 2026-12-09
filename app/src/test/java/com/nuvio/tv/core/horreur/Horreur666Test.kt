@@ -160,6 +160,10 @@ class Horreur666Test {
         assertEquals(1f, Horreur666.burstAlpha(60_000), 0.001f)   // 5/12 : reste tant que l'annonce est là
         assertEquals(0f, Horreur666.burstAlpha(-1), 0.001f)
         assertEquals(1f, Horreur666.burstAlpha(1_000), 0.001f)
+        // 9/12 : déchirure sanglante — fermée avant, s'ouvre avec un petit rebond, puis reste
+        assertEquals(0f, Horreur666.tearOpen(-1), 0.001f)
+        assertTrue(Horreur666.tearOpen(240) > 1f)
+        assertEquals(1f, Horreur666.tearOpen(5_000), 0.001f)
     }
 
     @Test fun `oeuf ferme qui s'ouvre doucement, la bete sort puis bondit, toutes les 30 s (25-11)`() {
