@@ -367,29 +367,15 @@ fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modif
                     while (bt.longValue < 5_200) { bt.longValue = System.currentTimeMillis() - start; kotlinx.coroutines.delay(16) }
                 }
                 val tms = bt.longValue
-                // 9/12 (David : « le sang à la déchirure est nul, juste les bords en rouge ») : vraie déchirure sanglante
-                // (trou, lambeaux, giclées, coulures) qui s'ouvre derrière Frank, puis la giclée de gouttes devant
-                if (tms >= 0) androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.sang_dechirure_666),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.TopStart)
-                        .offset(x = 210.dp, y = 31.dp)
-                        .width(234.dp).height(182.dp)
-                        .graphicsLayer {
-                            val open = com.nuvio.tv.core.horreur.Horreur666.tearOpen(tms)
-                            scaleX = open; scaleY = open; alpha = open.coerceAtMost(1f)
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.571f)
-                        }
-                )
+                // 9/12 (David) : sa déchirure sanglante est dans l'image de Frank (Gemini)
                 if (tms >= 0) androidx.compose.foundation.Image(
                     painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.chestburster_666),
                     contentDescription = null,
                     // 24/11 (retouche de David) : il sort du bandeau lui-même, au bout à droite, et regarde vers le texte
                     modifier = Modifier
                         .align(androidx.compose.ui.Alignment.TopStart)
-                        .offset(x = 288.dp, y = 18.dp)
-                        .width(118.dp)   // 8/12 : le nouveau Frank de David est en hauteur
+                        .offset(x = 247.dp, y = 18.dp)
+                        .width(159.dp)   // 9/12 : Frank + sa déchirure (image carrée)
                         .graphicsLayer {
                             val sc = com.nuvio.tv.core.horreur.Horreur666.burstScale(tms)
                             scaleX = sc; scaleY = sc
