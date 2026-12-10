@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,13 +59,21 @@ private data class LiveTvApp(
     val onlyIfInstalled: Boolean = false
 )
 
-// 10/12 (David change d'opérateur et coupe Orange TV) : les chaînes passent par leurs applis gratuites —
-// RTL play, Auvio (RTBF) et TF1+. Orange TV n'apparaît plus que s'il est encore installé.
+// 10/12 (David change d'opérateur et coupe Orange TV) : les chaînes passent par leurs applis gratuites,
+// réunies dans une seule tuile « Stream Cell » (image de Gemini) : chaque capsule ouvre son appli.
+private val STREAM_CELL_APPS = listOf(
+    LiveTvApp("RTL play", "RTL tvi, Club RTL, Plug RTL", listOf("rtl play", "rtlplay"), "RTL play"),
+    LiveTvApp("Auvio", "La Une, Tipik, La Trois", listOf("auvio"), "RTBF Auvio"),
+    LiveTvApp("TF1+", "TF1, TMC, TFX… (catalogue)", listOf("tf1"), "TF1+")
+)
+/** Les capsules dans l'image (fractions : gauche, haut, largeur, hauteur). */
+private val STREAM_CELL_ZONES = listOf(
+    floatArrayOf(0.075f, 0.575f, 0.195f, 0.225f),
+    floatArrayOf(0.385f, 0.590f, 0.215f, 0.205f),
+    floatArrayOf(0.730f, 0.580f, 0.200f, 0.200f)
+)
+
 private val LIVE_TV_APPS = listOf(
-    LiveTvApp("RTL play", "RTL tvi, Club RTL, Plug RTL · direct et replay", listOf("rtl play", "rtlplay"), "RTL play"),
-    LiveTvApp("Auvio", "La Une, Tipik, La Trois (RTBF) · direct et replay", listOf("auvio"), "RTBF Auvio"),
-    LiveTvApp("TF1+", "TF1, TMC, TFX… · streaming et replay", listOf("tf1"), "TF1+"),
-    LiveTvApp("Orange TV", "Toutes tes chaînes Orange", listOf("orange tv", "orange"), "Orange TV Belgium", tileRes = com.nuvio.tv.R.drawable.tile_live_tv_666, onlyIfInstalled = true),
     LiveTvApp("TizenTube", "YouTube sans pub", listOf("tizentube", "tizen tube"), "TizenTube", tileRes = com.nuvio.tv.R.drawable.tile_tizentube_666),
     LiveTvApp("Cache Cleaner", "Vide le cache des applis", listOf("tduk", "cache cleaner"), "TDUK App Cache Cleaner", tileRes = com.nuvio.tv.R.drawable.tile_cache_cleaner_666)
 )
@@ -120,9 +129,9 @@ object LaunchedApp666 {
 @Composable
 fun LiveTvScreen() {
     val context = LocalContext.current
-    val shown = remember { LIVE_TV_APPS.map { it to findInstalledApp(context, it) }.filter { (a, i) -> !a.onlyIfInstalled || i != null } }
-    val apps = shown.map { it.first }
-    val installed = shown.map { it.second }
+    val apps = LIVE_TV_APPS
+    val installed = remember { apps.map { findInstalledApp(context, it) } }
+    val cellInstalled = remember { STREAM_CELL_APPS.map { findInstalledApp(context, it) } }
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 
@@ -138,18 +147,24 @@ fun LiveTvScreen() {
             color = com.nuvio.tv.ui.components.Font666.Green
         )
         Text(
-            text = "Tes chaînes avec RTL play, Auvio et TF1+, YouTube sans pub avec TizenTube, et le ménage avec Cache Cleaner. Une appli pas encore installée ouvre le Play Store.",
+            text = "Stream Cell : choisis RTL play, Auvio ou TF1+ avec les flèches et appuie. YouTube sans pub avec TizenTube, le ménage avec Cache Cleaner. Une appli pas encore installée ouvre le Play Store.",
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextSecondary
         )
         Spacer(Modifier.height(NuvioTheme.spacing.sm))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            StreamCellCard(
+                installed = cellInstalled,
+                onOpen = { i -> launch(context, STREAM_CELL_APPS[i], cellInstalled[i]) },
+                firstFocus = firstFocus,
+                modifier = Modifier.weight(2f)
+            )
             apps.forEachIndexed { index, app ->
                 LiveTvCard(
                     app = app,
                     installed = installed[index],
                     onClick = { launch(context, app, installed[index]) },
-                    modifier = Modifier.weight(1f).then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier)
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -233,3 +248,55 @@ private fun LiveTvCard(
         }
     }
 }
+
+
+/**
+ * 10/12 : la tuile Stream Cell de David. Une seule image, trois capsules : chacune prend le focus
+ * (gauche / droite pour passer de l'une à l'autre) et ouvre son appli.
+ */
+@Composable
+private fun StreamCellCard(
+    installed: List<InstalledApp?>,
+    onOpen: (Int) -> Unit,
+    firstFocus: FocusRequester,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(16.dp)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = modifier
+            .aspectRatio(16f / 9f)
+            .clip(shape)
+    ) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.tile_stream_cell_666),
+            contentDescription = "Stream Cell",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        STREAM_CELL_ZONES.forEachIndexed { i, z ->
+            val capsule = RoundedCornerShape(percent = 45)
+            Surface(
+                onClick = { onOpen(i) },
+                modifier = Modifier
+                    .offset(maxWidth * z[0], maxHeight * z[1])
+                    .width(maxWidth * z[2])
+                    .height(maxHeight * z[3])
+                    .then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    focusedContainerColor = com.nuvio.tv.ui.components.Font666.Green.copy(alpha = 0.12f)
+                ),
+                border = ClickableSurfaceDefaults.border(
+                    focusedBorder = Border(BorderStroke(3.dp, com.nuvio.tv.ui.components.Font666.Green), shape = capsule)
+                ),
+                shape = ClickableSurfaceDefaults.shape(capsule),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f)
+            ) {
+                if (installed[i] == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    Text("à installer", style = MaterialTheme.typography.labelSmall, color = com.nuvio.tv.ui.components.Font666.Green)
+                }
+            }
+        }
+    }
+}
+
