@@ -249,27 +249,35 @@ private class Dream666View(context: Context) : View(context) {
 
     /** The Thing : tempête de neige, toutes les nuits (23/11 : fond enneigé de David). */
     private val snowNight = com.nuvio.tv.core.horreur.Horreur666.snowNight(System.currentTimeMillis() / 86_400_000L)
-    private val flakes = List(com.nuvio.tv.core.horreur.Tempete666.flakeCount(Light666.active)) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
+    // 10/12 (David) : flocons flous de formes différentes, gros flous qui passent devant l'écran
+    private val flakes = com.nuvio.tv.core.horreur.Tempete666.storm(Light666.active, 667L)
+    private val flocons666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_666, BitmapFactory.Options().apply { inScaled = false }) }
+    private val floconsFront666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_front_666, BitmapFactory.Options().apply { inScaled = false }) }
+    private val flakePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val flakeSrc = android.graphics.Rect()
+    private val flakeDst = RectF()
     // 5/12 (David : « tout ce qui est neige devient rouge sang ») : flocons rouge sang
     private val snowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(200, 16, 30) }
     private fun drawSnow(canvas: Canvas, t: Float, w: Float, h: Float) {
         // 6/12 (David : « presque une tempête, dans tous les sens ») : toutes les nuits, et beaucoup plus
         val k = w / 1920f
+        val T = com.nuvio.tv.core.horreur.Tempete666
         for (f in flakes) {
-            val sp = f[2]
-            // 8/12 (David : « une joyeuse tempête ») : grains et gros flocons ronds, chacun son vent, sans traînée
-            val T = com.nuvio.tv.core.horreur.Tempete666
-            val (fx, fy) = T.flakeChaos(f, t)
+            val (fx, fy) = T.flakeStorm(f, t)
+            val front = T.isFront(f)
+            val cell = if (front) T.FRONT_CELL else T.ATLAS_CELL
+            val idx = T.stormShape(f)
+            val sx = if (front) idx * cell else (idx % T.ATLAS_COLS) * cell
+            val sy = if (front) 0 else (idx / T.ATLAS_COLS) * cell
+            flakeSrc.set(sx, sy, sx + cell, sy + cell)
+            val px = T.stormCellPx(f) * k
             val x = fx * w; val y = fy * h
-            val rad = T.chaosRadius(sp) * k
-            snowPaint.color = T.bloodRgb(f[3]) or (0xFF shl 24)
-            if (T.isBigFlake(sp)) {
-                snowPaint.alpha = 51; canvas.drawCircle(x, y, rad * 1.5f, snowPaint)
-                snowPaint.alpha = 148; canvas.drawCircle(x, y, rad, snowPaint)
-            } else {
-                snowPaint.alpha = (130 + 110 * sp).toInt().coerceAtMost(255)
-                canvas.drawCircle(x, y, rad, snowPaint)
-            }
+            flakeDst.set(x - px / 2, y - px / 2, x + px / 2, y + px / 2)
+            flakePaint.alpha = (255 * T.stormAlpha(f)).toInt().coerceIn(0, 255)
+            val ang = T.stormAngle(f, t)
+            if (ang != 0f) { canvas.save(); canvas.rotate(ang, x, y) }
+            canvas.drawBitmap(if (front) floconsFront666 else flocons666, flakeSrc, flakeDst, flakePaint)
+            if (ang != 0f) canvas.restore()
         }
         snowPaint.color = Color.rgb(200, 16, 30)
         // le blizzard : un voile blanc qui pulse

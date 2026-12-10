@@ -39,6 +39,63 @@ object Tempete666 {
     /** Opacité (0..255). */
     fun snowAlpha(sp: Float) = (120 + 135 * sp).toInt().coerceAtMost(255)
 
+    // ---------- 10/12 (David, photo de neige « bokeh ») : flocons flous de formes différentes ----------
+    // Atlas flocons_666 : 8 × 4 cases de 64 px (ronds, ovales, carrés, triangles, polygones, étoile, paquets),
+    // flous, cœur plus clair. flocons_front_666 : 4 cases de 128 px très floues (les gros qui passent devant l'écran).
+    const val ATLAS_COLS = 8
+    const val ATLAS_CELLS = 32
+    const val ATLAS_CELL = 64
+    const val FRONT_CELLS = 4
+    const val FRONT_CELL = 128
+    /** Rayon de la forme dans sa case (px de l'atlas). */
+    private const val CELL_R = 11f
+    private const val FRONT_R = 22f
+
+    fun frontCount(light: Boolean) = if (light) 5 else 9
+    /** Un flocon : x0, y0, vitesse (0,4–1 ; 1,6–2,6 = gros flou devant l'écran), phase. */
+    fun newFlake(rng: java.util.Random, front: Boolean): FloatArray = floatArrayOf(
+        rng.nextFloat(), rng.nextFloat(),
+        if (front) 1.6f + rng.nextFloat() else 0.4f + rng.nextFloat() * 0.6f,
+        rng.nextFloat() * 6.28f
+    )
+    /** La neige complète, triée : les petits au fond, les gros flous devant en dernier. */
+    fun storm(light: Boolean, seed: Long): List<FloatArray> {
+        val rng = java.util.Random(seed)
+        return (List(flakeCount(light)) { newFlake(rng, false) } + List(frontCount(light)) { newFlake(rng, true) })
+            .sortedBy { it[2] }
+    }
+    fun isFront(f: FloatArray) = f[2] > 1.2f
+    private fun frac(v: Float) = v - kotlin.math.floor(v)
+
+    /**
+     * Règle pure (testée) : position (fractions de l'écran). Chacun sa direction (même vers le haut un instant),
+     * des tourbillons et des rafales qui changent de sens ; en moyenne tout descend.
+     */
+    fun flakeStorm(f: FloatArray, t: Float): Pair<Float, Float> {
+        val sp = f[2]; val ph = f[3]
+        val dir = frac(ph * 7.13f) * 6.2832f
+        val dx = cos(dir); val dy = sin(dir) * 0.6f + 0.5f
+        val k = 0.21f * sp
+        val gust = 0.5f * k * sin(ph * 3.7f) * (-cos(t * 0.9f + ph * 0.3f) / 0.9f) * 1.4f
+        val x = f[0] + k * 0.6f * dx * t + 0.06f * sin(t * 1.3f + ph) + 0.035f * sin(t * 0.7f + 2 * ph) + gust
+        val y = f[1] + k * (0.6f * dy + 0.35f) * t + 0.05f * cos(t * 1.1f + ph) + 0.03f * cos(t * 0.9f + ph * 1.7f)
+        return (frac(x)) to (frac((y + 0.06f) / 1.12f) * 1.12f - 0.06f)
+    }
+    /** Rayon de la forme (px pour un écran de 1920 de large). */
+    fun stormRadius(f: FloatArray): Float =
+        if (isFront(f)) 44f + 52f * frac(f[3] * 3.3f)
+        else { val q = (f[2] - 0.4f) / 0.6f; 2.4f + 18f * Math.pow(q.coerceIn(0f, 1f).toDouble(), 2.6).toFloat() }
+    fun stormAlpha(f: FloatArray): Float =
+        if (isFront(f)) 0.35f + 0.2f * frac(f[3] * 5.1f)
+        else { val q = (f[2] - 0.4f) / 0.6f; (0.55f + 0.4f * q) * (if (stormRadius(f) < 6f) 0.95f else 0.8f) }
+    /** Case de l'atlas. */
+    fun stormShape(f: FloatArray): Int = if (isFront(f)) (frac(f[3] * 11.7f) * FRONT_CELLS).toInt().coerceIn(0, FRONT_CELLS - 1)
+        else (frac(f[3] * 13.37f) * ATLAS_CELLS).toInt().coerceIn(0, ATLAS_CELLS - 1)
+    /** Il tourne sur lui-même (degrés) ; les tout petits ne tournent pas (invisible, et plus léger). */
+    fun stormAngle(f: FloatArray, t: Float): Float = if (stormRadius(f) < 5f) 0f else (f[3] * 57f + t * 60f * sin(f[3] * 5.1f)) % 360f
+    /** Taille de la case à l'écran (px à 1920) : la forme fait stormRadius. */
+    fun stormCellPx(f: FloatArray): Float = if (isFront(f)) FRONT_CELL * stormRadius(f) / FRONT_R else ATLAS_CELL * stormRadius(f) / CELL_R
+
     /**
      * 8/12 (David : « un mélange de gros et de petits, les flocons vont dans tous les sens, gauche droite en même
      * temps, une joyeuse tempête ») : chaque flocon a son propre vent (gauche, droite ou presque rien) et

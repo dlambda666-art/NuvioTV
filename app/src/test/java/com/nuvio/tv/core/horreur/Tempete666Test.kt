@@ -15,6 +15,18 @@ class Tempete666Test {
         }
     }
 
+    @Test fun `neige du 10-12 - formes variees, gros flous devant, toujours dans l'ecran`() {
+        val all = Tempete666.storm(false, 666L)
+        assertEquals(Tempete666.flakeCount(false) + Tempete666.frontCount(false), all.size)
+        assertTrue(Tempete666.isFront(all.last()))                    // les gros flous dessinés en dernier
+        assertTrue(all.map { Tempete666.stormShape(it) }.toSet().size > 20)
+        for (f in all) for (t in listOf(0f, 3.3f, 60f, 3600f)) {
+            val (x, y) = Tempete666.flakeStorm(f, t)
+            assertTrue(x in 0f..1f && y in -0.06f..1.06f)
+        }
+        assertTrue(all.filter { Tempete666.isFront(it) }.all { Tempete666.stormRadius(it) >= 44f })
+    }
+
     @Test fun `tempete - plus de flocons qu'avant`() {
         assertTrue(Tempete666.flakeCount(false) > 170 && Tempete666.flakeCount(true) > 90)
     }

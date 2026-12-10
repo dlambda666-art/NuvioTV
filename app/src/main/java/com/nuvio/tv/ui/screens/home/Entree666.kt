@@ -47,10 +47,10 @@ private val GHOST_FACES_LEFT = booleanArrayOf(false, true, false, true)
 @Composable
 fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val light = com.nuvio.tv.core.tools.Light666.active
-    val flakes = remember {
-        val rng = java.util.Random(666)
-        List(com.nuvio.tv.core.horreur.Tempete666.flakeCount(light)) { floatArrayOf(rng.nextFloat(), rng.nextFloat(), 0.4f + rng.nextFloat() * 0.6f, rng.nextFloat() * 6.28f) }
-    }
+    // 10/12 (David) : flocons flous de formes différentes, gros flous qui passent devant l'écran
+    val flakes = remember { com.nuvio.tv.core.horreur.Tempete666.storm(light, 666L) }
+    val flocons666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_666)
+    val floconsFront666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_front_666)
     // 6/12 : nuages qui passent devant la lune, et l'orage (éclairs muets)
     val clouds = remember {
         val rng = java.util.Random(13)
@@ -207,20 +207,27 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // la neige : le vent tourne par rafales (droite, gauche, droite), comme dans l'écran de veille
         // 6/12 (David) : presque une tempête, dans tous les sens
         val k666 = w / 1920f
+        val T = com.nuvio.tv.core.horreur.Tempete666
         for (f in flakes) {
-            val sp = f[2]
-            // 8/12 (David : « une joyeuse tempête ») : grains et gros flocons ronds, chacun son vent, sans traînée
-            val T = com.nuvio.tv.core.horreur.Tempete666
-            val (fx, fy) = T.flakeChaos(f, t)
+            val (fx, fy) = T.flakeStorm(f, t)
+            val front = T.isFront(f)
+            val cell = if (front) T.FRONT_CELL else T.ATLAS_CELL
+            val idx = T.stormShape(f)
+            val src = if (front) androidx.compose.ui.unit.IntOffset(idx * cell, 0)
+                else androidx.compose.ui.unit.IntOffset((idx % T.ATLAS_COLS) * cell, (idx / T.ATLAS_COLS) * cell)
+            val px = T.stormCellPx(f) * k666
             val x = fx * w; val y = fy * h
-            val rad = T.chaosRadius(sp) * k666
-            val col = Color(0xFF000000.toInt() or T.bloodRgb(f[3]))
-            if (T.isBigFlake(sp)) {
-                drawCircle(col.copy(alpha = 0.2f * alpha), radius = rad * 1.5f, center = Offset(x, y))
-                drawCircle(col.copy(alpha = 0.58f * alpha), radius = rad, center = Offset(x, y))
-            } else {
-                drawCircle(col.copy(alpha = (130 + 110 * sp) / 255f * alpha), radius = rad, center = Offset(x, y))
+            val ang = T.stormAngle(f, t)
+            val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                drawImage(
+                    if (front) floconsFront666 else flocons666,
+                    srcOffset = src, srcSize = androidx.compose.ui.unit.IntSize(cell, cell),
+                    dstOffset = androidx.compose.ui.unit.IntOffset((x - px / 2).toInt(), (y - px / 2).toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(px.toInt().coerceAtLeast(1), px.toInt().coerceAtLeast(1)),
+                    alpha = T.stormAlpha(f) * alpha
+                )
             }
+            if (ang == 0f) draw() else rotate(ang, Offset(x, y)) { draw() }
         }
         // l'éclair blanchit tout le cimetière un instant
         if (flash > 0f) drawRect(Color(0xFFE6ECFF), alpha = alpha * 0.42f * flash, blendMode = BlendMode.Plus)
