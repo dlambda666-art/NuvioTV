@@ -186,7 +186,12 @@ class Tools666ViewModel @Inject constructor(
             // 666TVF : chaque plugin passe le test Matrix sur la Shield (liens de config compris).
             _checks.value = rows + Health666("Plugins · test Matrix", "en cours (environ 1 min)…", null)
             val plugins = withContext(Dispatchers.IO) { runCatching { pluginHealth.checkAll() }.getOrDefault(emptyList()) }
-            _checks.value = rows + plugins.map { Health666("Plugin · ${it.name}", it.detail, it.ok) }
+            // 10/12 (David : « je ne vois pas où est C411 ») : l'état de chaque source de Comet666, une ligne chacune
+            val src666 = runCatching { pluginHealth.sources() }.getOrDefault(emptyList()).map {
+                Health666("Comet666 · ${it.name}", it.status.ifBlank { "pas interrogé" },
+                    when { it.status.startsWith("ok") -> true; it.status.startsWith("panne") || it.status == "vide" -> false; else -> null })
+            }
+            _checks.value = rows + plugins.map { Health666("Plugin · ${it.name}", it.detail, it.ok) } + src666
             _running.value = false
         }
     }
