@@ -61,8 +61,8 @@ object Tempete666 {
     fun newFlake(rng: java.util.Random, front: Boolean): FloatArray {
         val depth = if (front) 1.6f + rng.nextFloat() else if (rng.nextFloat() < 0.6f) 0.4f + 0.6f * rng.nextFloat() else 0.4f + 0.3f * rng.nextFloat()   // + une couche lointaine
         val r = rng.nextFloat()
-        val vmul = if (front) 1.5f + 1.1f * rng.nextFloat() else if (r < 0.25f) 0.45f + 0.3f * rng.nextFloat()
-            else if (r < 0.8f) 0.8f + 0.6f * rng.nextFloat() else 1.6f + 1.0f * rng.nextFloat()
+        val vmul = if (front) 1.8f + 1.4f * rng.nextFloat() else if (r < 0.25f) 0.45f + 0.3f * rng.nextFloat()
+            else if (r < 0.8f) 0.8f + 0.6f * rng.nextFloat() else 2.0f + 1.4f * rng.nextFloat()   // 10/12 : les rapides filent
         return floatArrayOf(rng.nextFloat(), rng.nextFloat(), depth, rng.nextFloat() * 6.28f, vmul)
     }
     /** La neige complète, triée : les petits au fond, les gros flous devant en dernier. */
@@ -82,7 +82,7 @@ object Tempete666 {
         val sp = f[2]; val ph = f[3]
         val dir = frac(ph * 7.13f) * 6.2832f
         val dx = cos(dir); val dy = sin(dir) * 0.6f + 0.5f
-        val k = 0.21f * (0.35f + 0.65f * kotlin.math.min(sp, 1.6f)) * (if (f.size > 4) f[4] else 1f)   // loin = lent (parallaxe) × vitesse propre
+        val k = 0.32f * (0.35f + 0.65f * kotlin.math.min(sp, 1.6f)) * (if (f.size > 4) f[4] else 1f)   // loin = lent (parallaxe) × vitesse propre
         val gust = 0.5f * k * sin(ph * 3.7f) * (-cos(t * 0.9f + ph * 0.3f) / 0.9f) * 1.4f
         val sw = 0.4f + 0.6f * kotlin.math.min(sp, 1.6f)   // les tourbillons du lointain paraissent plus petits
         val x = f[0] + k * 0.6f * dx * t + sw * (0.06f * sin(t * 1.3f + ph) + 0.035f * sin(t * 0.7f + 2 * ph)) + gust
