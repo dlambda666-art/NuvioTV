@@ -172,6 +172,10 @@ class SourceFailoverRulesTest {
     }
 
     @Test fun `01-12 lien bloque au demarrage - pas d'image, ou image mais jamais avance`() {
+        // 10/12 : reculer ou mettre en pause pendant la mesure → le chien de garde ne change pas de lien
+        assertTrue(SourceFailoverRules.userActedDuring666(lastSeekAtMs = 10_500, measuredAtMs = 10_000, pausedSeen = false))
+        assertTrue(SourceFailoverRules.userActedDuring666(lastSeekAtMs = 0, measuredAtMs = 10_000, pausedSeen = true))
+        assertFalse(SourceFailoverRules.userActedDuring666(lastSeekAtMs = 9_000, measuredAtMs = 10_000, pausedSeen = false))
         assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = false, buffering = true, startPosMs = 0, nowPosMs = 0))
         assertTrue(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = true, startPosMs = 3_600_000, nowPosMs = 3_600_200))
         assertFalse(SourceFailoverRules.stuckAtStart666(firstFrame = true, buffering = false, startPosMs = 3_600_000, nowPosMs = 3_600_000))

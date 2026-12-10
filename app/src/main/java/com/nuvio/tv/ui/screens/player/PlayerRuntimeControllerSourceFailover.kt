@@ -104,6 +104,10 @@ internal object SourceFailoverRules {
     fun sameSpotAgain666(stalls: List<Pair<Long, Long>>, posMs: Long, nowMs: Long): Boolean =
         posMs > 5_000L && stalls.any { (p, at) -> kotlin.math.abs(posMs - p) <= 4_000L && nowMs - at >= 10_000L }
 
+    /** 10/12 — règle pure (testée) : un saut (reculer, avancer) ou une pause pendant la mesure du chien de garde. */
+    fun userActedDuring666(lastSeekAtMs: Long, measuredAtMs: Long, pausedSeen: Boolean): Boolean =
+        pausedSeen || lastSeekAtMs >= measuredAtMs
+
     fun stuckAtStart666(firstFrame: Boolean, buffering: Boolean, startPosMs: Long, nowPosMs: Long, wantsToPlay: Boolean = false): Boolean =
         !firstFrame || ((buffering || wantsToPlay) && nowPosMs - startPosMs < 1_000L)
 
@@ -240,7 +244,17 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 // Maintenant : on mesure si la lecture AVANCE entre +8 s et +16 s (après le saut de reprise).
                 kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666 / 2)
                 val startPos666 = _playbackTimeline.value.currentPosition
-                kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666 / 2)
+                val measuredAt666 = android.os.SystemClock.elapsedRealtime()
+                var pausedSeen666 = userPausedManually
+                repeat(8) {
+                    kotlinx.coroutines.delay(STARTUP_TIMEOUT_MS_666 / 16)
+                    if (userPausedManually) pausedSeen666 = true
+                }
+                // 10/12 (David, Shield du haut : « quand je recule, ça sort du film » ; « en pause, ça reprend seul ») :
+                // reculer dans les 16 premières secondes faisait croire au chien de garde que la lecture n'avançait
+                // pas → lien suivant (qui reprenait en lecture, et le changement de lecteur faisait mourir Frank).
+                // Un saut ou une pause pendant la mesure = c'est toi qui commandes : on ne touche à rien.
+                if (SourceFailoverRules.userActedDuring666(lastSeekAt666, measuredAt666, pausedSeen666)) return@launch
                 val state = _uiState.value
                 // 01/12 : aussi quand une image est sortie mais que la lecture n'a jamais avancé (reprise à une
                 // position : le titre pulse toujours, le fichier ne suit pas)
