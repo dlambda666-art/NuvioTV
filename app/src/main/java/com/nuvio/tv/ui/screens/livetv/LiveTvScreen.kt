@@ -53,12 +53,18 @@ private data class LiveTvApp(
     val labelMatches: List<String>,
     val storeQuery: String,
     /** 666TV : image de tuile intégrée (sinon la bannière de l'appli). */
-    val tileRes: Int? = null
+    val tileRes: Int? = null,
+    /** 10/12 : tuile cachée si l'appli n'est pas (plus) installée (Orange TV après le changement d'opérateur). */
+    val onlyIfInstalled: Boolean = false
 )
 
-// 666TV : un seul raccourci, Orange TV (toutes les chaînes de l'abonnement, RTLplay et Auvio inclus).
+// 10/12 (David change d'opérateur et coupe Orange TV) : les chaînes passent par leurs applis gratuites —
+// RTL play, Auvio (RTBF) et TF1+. Orange TV n'apparaît plus que s'il est encore installé.
 private val LIVE_TV_APPS = listOf(
-    LiveTvApp("Orange TV", "Toutes tes chaînes · RTLplay et Auvio inclus", listOf("orange tv", "orange"), "Orange TV Belgium", tileRes = com.nuvio.tv.R.drawable.tile_live_tv_666),
+    LiveTvApp("RTL play", "RTL tvi, Club RTL, Plug RTL · direct et replay", listOf("rtl play", "rtlplay"), "RTL play"),
+    LiveTvApp("Auvio", "La Une, Tipik, La Trois (RTBF) · direct et replay", listOf("auvio"), "RTBF Auvio"),
+    LiveTvApp("TF1+", "TF1, TMC, TFX… · streaming et replay", listOf("tf1"), "TF1+"),
+    LiveTvApp("Orange TV", "Toutes tes chaînes Orange", listOf("orange tv", "orange"), "Orange TV Belgium", tileRes = com.nuvio.tv.R.drawable.tile_live_tv_666, onlyIfInstalled = true),
     LiveTvApp("TizenTube", "YouTube sans pub", listOf("tizentube", "tizen tube"), "TizenTube", tileRes = com.nuvio.tv.R.drawable.tile_tizentube_666),
     LiveTvApp("Cache Cleaner", "Vide le cache des applis", listOf("tduk", "cache cleaner"), "TDUK App Cache Cleaner", tileRes = com.nuvio.tv.R.drawable.tile_cache_cleaner_666)
 )
@@ -114,7 +120,9 @@ object LaunchedApp666 {
 @Composable
 fun LiveTvScreen() {
     val context = LocalContext.current
-    val installed = remember { LIVE_TV_APPS.map { findInstalledApp(context, it) } }
+    val shown = remember { LIVE_TV_APPS.map { it to findInstalledApp(context, it) }.filter { (a, i) -> !a.onlyIfInstalled || i != null } }
+    val apps = shown.map { it.first }
+    val installed = shown.map { it.second }
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 
@@ -130,13 +138,13 @@ fun LiveTvScreen() {
             color = com.nuvio.tv.ui.components.Font666.Green
         )
         Text(
-            text = "Tes chaînes avec Orange TV, YouTube sans pub avec TizenTube, et le ménage avec Cache Cleaner.",
+            text = "Tes chaînes avec RTL play, Auvio et TF1+, YouTube sans pub avec TizenTube, et le ménage avec Cache Cleaner. Une appli pas encore installée ouvre le Play Store.",
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextSecondary
         )
         Spacer(Modifier.height(NuvioTheme.spacing.sm))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            LIVE_TV_APPS.forEachIndexed { index, app ->
+            apps.forEachIndexed { index, app ->
                 LiveTvCard(
                     app = app,
                     installed = installed[index],

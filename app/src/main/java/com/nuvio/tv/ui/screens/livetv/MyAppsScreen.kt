@@ -89,7 +89,7 @@ private fun plateFor(index: Int): Int {
     return PLATES[texture][row % 3]
 }
 
-private val HIDDEN_LABELS = listOf("orange", "tizentube", "tizen tube", "tduk", "cache cleaner", "accueil d'android tv")
+private val HIDDEN_LABELS = listOf("orange", "rtl play", "rtlplay", "auvio", "tf1", "tizentube", "tizen tube", "tduk", "cache cleaner", "accueil d'android tv")
 
 private fun loadApps(context: Context): List<ShieldApp> {
     val pm = context.packageManager

@@ -52,12 +52,15 @@ object Rescue666 {
     fun onFrankInFront(context: Context) =
         runCatching { p(context).edit().putLong("update_at", 0L).apply() }
 
+    /** 10/12 : les applis de TV en direct (Orange TV, puis RTL play, Auvio, TF1+ après le changement d'opérateur). */
+    private val LIVE_TV_666 = Regex("orange|rtl ?play|rtlplay|auvio|rtbf|tf1", RegexOption.IGNORE_CASE)
+
     fun isOrange(context: Context, pkg: String?): Boolean {
         if (pkg == null) return false
-        if (pkg.contains("orange", ignoreCase = true)) return true
+        if (LIVE_TV_666.containsMatchIn(pkg)) return true
         return runCatching {
             val pm = context.packageManager
-            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().contains("orange", ignoreCase = true)
+            LIVE_TV_666.containsMatchIn(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString())
         }.getOrDefault(false)
     }
 
