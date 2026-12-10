@@ -29,6 +29,8 @@ class Tempete666Test {
         val v = all.filter { !Tempete666.isFront(it) }.map { it[4] }
         assertTrue(v.any { it < 0.75f } && v.any { it > 1.6f })
         assertTrue(all.count { !Tempete666.isFront(it) && it[2] < 0.7f } > 150)   // une vraie couche lointaine
+        val white = all.count { Tempete666.isWhite(it) }   // 10/12 : des blancs mêlés au rouge
+        assertTrue(white > all.size / 5 && white < all.size / 2)
     }
 
     @Test fun `tempete - plus de flocons qu'avant`() {

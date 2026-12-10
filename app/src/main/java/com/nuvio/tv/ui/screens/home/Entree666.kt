@@ -51,6 +51,8 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val flakes = remember { com.nuvio.tv.core.horreur.Tempete666.storm(light, 666L) }
     val flocons666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_666)
     val floconsFront666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_front_666)
+    val floconsBlanc666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_blanc_666)
+    val floconsFrontBlanc666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.flocons_front_blanc_666)
     // 6/12 : nuages qui passent devant la lune, et l'orage (éclairs muets)
     val clouds = remember {
         val rng = java.util.Random(13)
@@ -220,7 +222,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             val ang = T.stormAngle(f, t)
             val draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
                 drawImage(
-                    if (front) floconsFront666 else flocons666,
+                    if (T.isWhite(f)) { if (front) floconsFrontBlanc666 else floconsBlanc666 } else if (front) floconsFront666 else flocons666,
                     srcOffset = src, srcSize = androidx.compose.ui.unit.IntSize(cell, cell),
                     dstOffset = androidx.compose.ui.unit.IntOffset((x - px / 2).toInt(), (y - px / 2).toInt()),
                     dstSize = androidx.compose.ui.unit.IntSize(px.toInt().coerceAtLeast(1), px.toInt().coerceAtLeast(1)),

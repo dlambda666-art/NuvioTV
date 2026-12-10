@@ -253,6 +253,8 @@ private class Dream666View(context: Context) : View(context) {
     private val flakes = com.nuvio.tv.core.horreur.Tempete666.storm(Light666.active, 667L)
     private val flocons666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_666, BitmapFactory.Options().apply { inScaled = false }) }
     private val floconsFront666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_front_666, BitmapFactory.Options().apply { inScaled = false }) }
+    private val floconsBlanc666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_blanc_666, BitmapFactory.Options().apply { inScaled = false }) }
+    private val floconsFrontBlanc666: Bitmap by lazy { BitmapFactory.decodeResource(resources, R.drawable.flocons_front_blanc_666, BitmapFactory.Options().apply { inScaled = false }) }
     private val flakePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val flakeSrc = android.graphics.Rect()
     private val flakeDst = RectF()
@@ -276,7 +278,8 @@ private class Dream666View(context: Context) : View(context) {
             flakePaint.alpha = (255 * T.stormAlpha(f)).toInt().coerceIn(0, 255)
             val ang = T.stormAngle(f, t)
             if (ang != 0f) { canvas.save(); canvas.rotate(ang, x, y) }
-            canvas.drawBitmap(if (front) floconsFront666 else flocons666, flakeSrc, flakeDst, flakePaint)
+            val bmp = if (T.isWhite(f)) { if (front) floconsFrontBlanc666 else floconsBlanc666 } else if (front) floconsFront666 else flocons666
+            canvas.drawBitmap(bmp, flakeSrc, flakeDst, flakePaint)
             if (ang != 0f) canvas.restore()
         }
         snowPaint.color = Color.rgb(200, 16, 30)

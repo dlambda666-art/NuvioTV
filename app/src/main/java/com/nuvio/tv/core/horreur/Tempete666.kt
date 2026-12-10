@@ -72,6 +72,8 @@ object Tempete666 {
             .sortedBy { it[2] }
     }
     fun isFront(f: FloatArray) = f[2] > 1.2f
+    /** 10/12 (la belle-fille de David : « mélanger des blancs ») : environ 1 flocon sur 3 est blanc. */
+    fun isWhite(f: FloatArray) = frac(f[3] * 17.31f) < 0.3f
     private fun frac(v: Float) = v - kotlin.math.floor(v)
 
     /**
