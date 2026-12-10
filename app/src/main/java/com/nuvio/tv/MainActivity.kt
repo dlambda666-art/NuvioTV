@@ -2456,6 +2456,7 @@ private fun ModernSidebarScaffold(
     var isSidebarExpanded by remember { mutableStateOf(false) }
     var sidebarCollapsePending by remember { mutableStateOf(false) }
     var pendingContentFocusTransfer by remember { mutableStateOf(false) }
+    var sidebarHasFocus666 by remember { mutableStateOf(false) }
     var pendingSidebarFocusRequest by remember { mutableStateOf(false) }
     var focusedDrawerIndex by remember { mutableStateOf(-1) }
     var isFloatingPillIconOnly by remember { mutableStateOf(false) }
@@ -2615,6 +2616,24 @@ private fun ModernSidebarScaffold(
         sidebarOwnsFocus = showSidebar && isSidebarExpanded
     )
 
+    // 10/12 (David, Shield du bas : « en sortant d'RTL, le menu latéral s'ouvre et je suis bloqué, la morgue
+    // s'ouvre mais le menu est toujours là ») : le menu était ouvert sans avoir le focus (Frank revenu devant
+    // avec la touche Retour d'RTL) → toutes les touches du contenu bloquées. Garde : menu ouvert sans focus
+    // → on lui redonne le focus ; s'il ne le prend toujours pas, on le referme.
+    LaunchedEffect(isSidebarExpanded, sidebarHasFocus666, sidebarCollapsePending, showSidebar) {
+        if (!showSidebar || !isSidebarExpanded || sidebarHasFocus666 || sidebarCollapsePending) return@LaunchedEffect
+        delay(600L)
+        val route = selectedDrawerRoute ?: drawerItems.firstOrNull()?.route
+        runCatching { route?.let { drawerItemFocusRequesters[it]?.requestFocus() } }
+        delay(700L)
+        if (isSidebarExpanded && !sidebarHasFocus666) {
+            isSidebarExpanded = false
+            sidebarCollapsePending = false
+            pendingSidebarFocusRequest = false
+            pendingContentFocusTransfer = true
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -2664,6 +2683,7 @@ private fun ModernSidebarScaffold(
                         isSidebarExpanded &&
                         !sidebarCollapsePending &&
                         sidebarBlocksContentKeys &&
+                        sidebarHasFocus666 &&   // 10/12 : ne bloque le contenu que si le menu a vraiment le focus
                         keyEvent.type == KeyEventType.KeyDown &&
                         isBlockedContentKey(keyEvent.key)
                     ) {
@@ -2732,6 +2752,7 @@ private fun ModernSidebarScaffold(
                         transformOrigin = TransformOrigin(0f, 0f)
                     }
                     .selectableGroup()
+                    .onFocusChanged { sidebarHasFocus666 = it.hasFocus }
                     .onPreviewKeyEvent { keyEvent ->
                         if (!isSidebarExpanded || keyEvent.type != KeyEventType.KeyDown) {
                             return@onPreviewKeyEvent false
