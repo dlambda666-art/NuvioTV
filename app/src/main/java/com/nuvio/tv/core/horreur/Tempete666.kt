@@ -10,7 +10,7 @@ import kotlin.math.sin
  */
 object Tempete666 {
     /** Nombre de flocons : tempête (la Shield du haut, plus juste, en a moins). */
-    fun flakeCount(light: Boolean) = if (light) 260 else 460   // 8/12 : la neige dense de la vidéo de David
+    fun flakeCount(light: Boolean) = if (light) 280 else 560   // 10/12 : plus de petits au loin (profondeur)
 
     /**
      * Position (fractions de l'écran, 0..1) d'un flocon [x0, y0, vitesse 0.4..1, phase 0..2π] au temps t (s).
@@ -53,11 +53,18 @@ object Tempete666 {
 
     fun frontCount(light: Boolean) = if (light) 5 else 9
     /** Un flocon : x0, y0, vitesse (0,4–1 ; 1,6–2,6 = gros flou devant l'écran), phase. */
-    fun newFlake(rng: java.util.Random, front: Boolean): FloatArray = floatArrayOf(
-        rng.nextFloat(), rng.nextFloat(),
-        if (front) 1.6f + rng.nextFloat() else 0.4f + rng.nextFloat() * 0.6f,
-        rng.nextFloat() * 6.28f
-    )
+    /**
+     * 10/12 (David : « des flocons en arrière-plan puis de plus en plus proches, à tous les niveaux ; des rapides,
+     * des lents, mélange les vitesses, c'est ça l'effet tempête ») : f[2] = profondeur (0,4 au loin → 1 tout près ;
+     * 1,6–2,6 = gros flou devant l'écran), f[4] = vitesse propre (0,45–2,6), indépendante de la taille.
+     */
+    fun newFlake(rng: java.util.Random, front: Boolean): FloatArray {
+        val depth = if (front) 1.6f + rng.nextFloat() else if (rng.nextFloat() < 0.6f) 0.4f + 0.6f * rng.nextFloat() else 0.4f + 0.3f * rng.nextFloat()   // + une couche lointaine
+        val r = rng.nextFloat()
+        val vmul = if (front) 1.5f + 1.1f * rng.nextFloat() else if (r < 0.25f) 0.45f + 0.3f * rng.nextFloat()
+            else if (r < 0.8f) 0.8f + 0.6f * rng.nextFloat() else 1.6f + 1.0f * rng.nextFloat()
+        return floatArrayOf(rng.nextFloat(), rng.nextFloat(), depth, rng.nextFloat() * 6.28f, vmul)
+    }
     /** La neige complète, triée : les petits au fond, les gros flous devant en dernier. */
     fun storm(light: Boolean, seed: Long): List<FloatArray> {
         val rng = java.util.Random(seed)
@@ -75,10 +82,11 @@ object Tempete666 {
         val sp = f[2]; val ph = f[3]
         val dir = frac(ph * 7.13f) * 6.2832f
         val dx = cos(dir); val dy = sin(dir) * 0.6f + 0.5f
-        val k = 0.21f * sp
+        val k = 0.21f * (0.35f + 0.65f * kotlin.math.min(sp, 1.6f)) * (if (f.size > 4) f[4] else 1f)   // loin = lent (parallaxe) × vitesse propre
         val gust = 0.5f * k * sin(ph * 3.7f) * (-cos(t * 0.9f + ph * 0.3f) / 0.9f) * 1.4f
-        val x = f[0] + k * 0.6f * dx * t + 0.06f * sin(t * 1.3f + ph) + 0.035f * sin(t * 0.7f + 2 * ph) + gust
-        val y = f[1] + k * (0.6f * dy + 0.35f) * t + 0.05f * cos(t * 1.1f + ph) + 0.03f * cos(t * 0.9f + ph * 1.7f)
+        val sw = 0.4f + 0.6f * kotlin.math.min(sp, 1.6f)   // les tourbillons du lointain paraissent plus petits
+        val x = f[0] + k * 0.6f * dx * t + sw * (0.06f * sin(t * 1.3f + ph) + 0.035f * sin(t * 0.7f + 2 * ph)) + gust
+        val y = f[1] + k * (0.6f * dy + 0.35f) * t + sw * (0.05f * cos(t * 1.1f + ph) + 0.03f * cos(t * 0.9f + ph * 1.7f))
         return (frac(x)) to (frac((y + 0.06f) / 1.12f) * 1.12f - 0.06f)
     }
     /** Rayon de la forme (px pour un écran de 1920 de large). */
@@ -87,7 +95,7 @@ object Tempete666 {
         else { val q = (f[2] - 0.4f) / 0.6f; 2.4f + 18f * Math.pow(q.coerceIn(0f, 1f).toDouble(), 2.6).toFloat() }
     fun stormAlpha(f: FloatArray): Float =
         if (isFront(f)) 0.35f + 0.2f * frac(f[3] * 5.1f)
-        else { val q = (f[2] - 0.4f) / 0.6f; (0.55f + 0.4f * q) * (if (stormRadius(f) < 6f) 0.95f else 0.8f) }
+        else { val q = (f[2] - 0.4f) / 0.6f; 0.42f + 0.48f * q }   // 10/12 : le lointain plus pâle (brume), le proche plus franc
     /** Case de l'atlas. */
     fun stormShape(f: FloatArray): Int = if (isFront(f)) (frac(f[3] * 11.7f) * FRONT_CELLS).toInt().coerceIn(0, FRONT_CELLS - 1)
         else (frac(f[3] * 13.37f) * ATLAS_CELLS).toInt().coerceIn(0, ATLAS_CELLS - 1)

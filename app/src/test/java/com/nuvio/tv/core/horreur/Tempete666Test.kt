@@ -25,6 +25,10 @@ class Tempete666Test {
             assertTrue(x in 0f..1f && y in -0.06f..1.06f)
         }
         assertTrue(all.filter { Tempete666.isFront(it) }.all { Tempete666.stormRadius(it) >= 44f })
+        // 10/12 (David : « des rapides, des lents, à tous les niveaux ») : vitesses mélangées, indépendantes de la taille
+        val v = all.filter { !Tempete666.isFront(it) }.map { it[4] }
+        assertTrue(v.any { it < 0.75f } && v.any { it > 1.6f })
+        assertTrue(all.count { !Tempete666.isFront(it) && it[2] < 0.7f } > 150)   // une vraie couche lointaine
     }
 
     @Test fun `tempete - plus de flocons qu'avant`() {
