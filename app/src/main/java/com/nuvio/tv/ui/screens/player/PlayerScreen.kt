@@ -91,6 +91,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -2722,8 +2724,8 @@ private fun ProgressBar(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            // 8/12 (David) : la barre devient un tube de verre biomécanique rempli de liquide vert
-            .height(if (isFocused) 26.dp else 18.dp)
+            // 11/12 (David) : la barre devient l'onde sonore du Predator (son affichage de ce qu'il entend)
+            .height(if (isFocused) 64.dp else 52.dp)
             .then(
                 if (focusRequester != null) Modifier.focusRequester(focusRequester)
                 else Modifier
@@ -2808,23 +2810,30 @@ private fun ProgressBar(
                 }
             }
     ) {
-        val liquidClock by androidx.compose.animation.core.rememberInfiniteTransition(label = "tube666").animateFloat(
-            initialValue = 0f, targetValue = 1f,
-            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearEasing)
-            ),
-            label = "tube666Clock"
-        )
+        // 11/12 (David : « Predator est avec Alien mon monstre préféré… son graphique de ce qu'il entend comme barre
+        // de progression : ça devient vert au fur et à mesure du film, pareil en avance / recul rapide ») :
+        // l'onde éteinte sur toute la largeur, l'onde allumée jusqu'à la position, et un trait lumineux au curseur.
+        val ondeOff = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.pred_onde_off_666)
+        val ondeOn = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.pred_onde_on_666)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            with(Tube666) {
-                drawTube666(
-                    progress = animatedProgress,
-                    buffered = animatedBufferedProgress,
-                    clock = liquidClock,
-                    focused = isFocused,
-                    chapterFractions = if (duration > 0) chapters.map { it.startMs.toFloat() / duration.toFloat() } else emptyList()
-                )
+            val w = size.width; val h = size.height
+            val dst = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
+            drawImage(ondeOff, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            if (animatedBufferedProgress > animatedProgress) {
+                drawRect(Color(0xFF66FF66).copy(alpha = 0.06f), Offset(w * animatedProgress, 0f),
+                    androidx.compose.ui.geometry.Size(w * (animatedBufferedProgress - animatedProgress), h))
             }
+            val x = w * animatedProgress.coerceIn(0f, 1f)
+            if (x > 0f) clipRect(right = x) {
+                drawImage(ondeOn, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            }
+            if (duration > 0) chapters.forEach { c ->
+                val cx = w * (c.startMs.toFloat() / duration.toFloat())
+                drawLine(Color(0xFF9B30D9).copy(alpha = 0.8f), Offset(cx, h * 0.15f), Offset(cx, h * 0.85f), 2.dp.toPx())
+            }
+            val glow = if (isFocused) 1f else 0.7f
+            drawLine(Color(0xFF7CFF7C).copy(alpha = 0.35f * glow), Offset(x, 0f), Offset(x, h), 8.dp.toPx())
+            drawLine(Color(0xFFDFFFDF).copy(alpha = glow), Offset(x, 0f), Offset(x, h), 2.dp.toPx())
         }
     }
 }
