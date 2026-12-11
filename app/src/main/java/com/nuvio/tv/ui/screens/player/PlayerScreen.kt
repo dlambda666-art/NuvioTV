@@ -2715,11 +2715,13 @@ private fun ControlButton(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
             },
+        // 11/12 (David : « pause, son, avance… vraiment transparents, et vert ou mauve quand focalisés, pas blanc ») :
+        // au repos, du verre (argent translucide, dédoublé) ; sélectionné : icône verte sur un halo mauve.
         colors = IconButtonDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color.White,
-            contentColor = com.nuvio.tv.ui.components.Font666.Green,
-            focusedContentColor = Color.Black
+            focusedContainerColor = Color(0xFF9B30D9).copy(alpha = 0.45f),
+            contentColor = Color(0xFFE2E8E0).copy(alpha = 0.42f),
+            focusedContentColor = com.nuvio.tv.ui.components.Font666.Green
         ),
         shape = IconButtonDefaults.shape(shape = CircleShape)
     ) {
@@ -2727,13 +2729,13 @@ private fun ControlButton(
             Icon(
                 painter = iconPainter,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(NuvioTheme.spacing.xl)
+                modifier = Modifier.size(NuvioTheme.spacing.xl).then(glassEdge666(isFocused))
             )
         } else {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(28.dp).then(glassEdge666(isFocused))
             )
         }
     }
@@ -2872,14 +2874,20 @@ private fun ProgressBar(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width; val h = size.height
             val dst = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt())
-            drawImage(ondeOff, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+            // 11/12 (David, aperçu « commandes en verre » : « la barre transparente est top ») : plus de fond noir.
+            // La partie à venir est du verre (traits argentés translucides, légèrement dédoublés) ; la partie vue
+            // ne garde que ses traits verts lumineux, le film se voit derrière.
+            drawImage(ondeOff, dstOffset = androidx.compose.ui.unit.IntOffset(-1, 0), dstSize = dst,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = glassFilter666)
+            drawImage(ondeOff, dstOffset = androidx.compose.ui.unit.IntOffset(1, 0), dstSize = dst,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = glassFilter666)
             if (animatedBufferedProgress > animatedProgress) {
                 drawRect(Color(0xFF66FF66).copy(alpha = 0.06f), Offset(w * animatedProgress, 0f),
                     androidx.compose.ui.geometry.Size(w * (animatedBufferedProgress - animatedProgress), h))
             }
             val x = w * animatedProgress.coerceIn(0f, 1f)
             if (x > 0f) clipRect(right = x) {
-                drawImage(ondeOn, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                drawImage(ondeOn, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = greenGlass666)
             }
             if (duration > 0) chapters.forEach { c ->
                 val cx = w * (c.startMs.toFloat() / duration.toFloat())
@@ -2891,6 +2899,27 @@ private fun ProgressBar(
         }
     }
 }
+
+/** 11/12 : icône en verre — dessinée deux fois, décalée d'un pixel, comme la lumière qui se tord (pas si sélectionnée). */
+private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.drawWithContent {
+    val o = 1.2.dp.toPx()
+    translate(-o, -o * 0.4f) { this@drawWithContent.drawContent() }
+    translate(o, o * 0.4f) { this@drawWithContent.drawContent() }
+}
+
+// 11/12 : verre — sombre = transparent, clair = trait argenté (ou vert pour la partie vue)
+private val glassFilter666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+    0.075f, 0.15f, 0.03f, 0f, 190f,
+    0.075f, 0.15f, 0.03f, 0f, 190f,
+    0.075f, 0.15f, 0.03f, 0f, 195f,
+    0.22f, 0.43f, 0.08f, 0f, 0f
+)))
+private val greenGlass666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+    0.1f, 0.2f, 0.04f, 0f, 70f,
+    0.1f, 0.2f, 0.04f, 0f, 215f,
+    0.1f, 0.2f, 0.04f, 0f, 90f,
+    0.45f, 0.9f, 0.18f, 0f, -20f
+)))
 
 /** The name of the chapter at [positionMs], or "Chapter N" when the file gives it none. */
 @Composable
