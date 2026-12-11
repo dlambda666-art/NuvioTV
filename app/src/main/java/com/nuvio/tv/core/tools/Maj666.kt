@@ -76,10 +76,10 @@ object Maj666 {
      * (déjà allumé pour les mises à jour) : il arrête l'appli, efface son cache et le cache des applis. La première
      * fois, la TV demande « Autoriser le débogage » : cocher « Toujours autoriser ». Rien ne marche → on ouvre quand même.
      */
-    fun cleanAppCache(context: Context, pkg: String): Boolean = runCatching {
+    fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->
-            d.shell("am force-stop $pkg; rm -rf /sdcard/Android/data/$pkg/cache; pm trim-caches 999G")
+            d.shell((if (stopApp) "am force-stop $pkg; " else "") + "rm -rf /sdcard/Android/data/$pkg/cache/*; pm trim-caches 999G")
         }
         true
     }.getOrDefault(false)

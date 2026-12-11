@@ -151,6 +151,8 @@ object Return666 {
     }
 }
 
+private const val CACHE_SWEEP_MS = 12 * 60_000L
+
 class Return666Service : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private var homes: Set<String> = emptySet()
@@ -169,6 +171,7 @@ class Return666Service : AccessibilityService() {
         // 11/12 : après une mise à jour, Frank ne revient qu'après 20 s de répit → on revérifie ensuite
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 24_000L)
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 40_000L)
+        handler.removeCallbacks(cacheSweep666); handler.postDelayed(cacheSweep666, CACHE_SWEEP_MS)
     }
 
     /** 20/11 : retour sur Frank après une mise à jour, ou si une autre appli a pris la place d'un film. */
@@ -207,6 +210,24 @@ class Return666Service : AccessibilityService() {
                 com.nuvio.tv.core.tools.Announce666.log(this, "🧟 Frank fermé pendant la lecture ($foreground est passé devant) → retour sur Frank", "lecture")
             }
             handler.postDelayed({ Return666.bringBack(this) }, 350L)
+        }
+    }
+
+    /**
+     * 11/12 (David : « faudrait pouvoir vider le cache toutes les 10 ou 15 min ») : tant que RTL play ou TF1+ est
+     * devant, son cache est vidé toutes les 12 min, SANS fermer l'appli (le programme continue).
+     */
+    private val cacheSweep666 = object : Runnable {
+        override fun run() {
+            val fg = Return666.foreground666
+            if (fg != null && Regex("rtl|tf1", RegexOption.IGNORE_CASE).containsMatchIn(fg)) {
+                val app = applicationContext
+                Thread {
+                    val ok = com.nuvio.tv.core.tools.Maj666.cleanAppCache(app, fg, stopApp = false)
+                    if (!ok) runCatching { com.nuvio.tv.core.tools.Announce666.log(app, "🧹 Cache de $fg pas vidé (débogage réseau éteint ou pas autorisé)", "ménage") }
+                }.start()
+            }
+            handler.postDelayed(this, CACHE_SWEEP_MS)
         }
     }
 
