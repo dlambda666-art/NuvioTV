@@ -51,6 +51,10 @@ object ApkInstaller {
             Thread.sleep(1_500L)
         }
         runCatching { System.gc() }
+        // 11/12 : d'abord le chemin sans fenêtre (débogage réseau de cette Shield), celui qui ne fige jamais
+        com.nuvio.tv.core.wake.Maj666.note(context, "installation par le débogage réseau…")
+        if (com.nuvio.tv.core.tools.Maj666.selfInstall(context, apkFile)) return
+        com.nuvio.tv.core.wake.Maj666.note(context, "débogage réseau pas possible → fenêtre de confirmation")
         val ok = runCatching {
             val installer = context.packageManager.packageInstaller
             val params = android.content.pm.PackageInstaller.SessionParams(

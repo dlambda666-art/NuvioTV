@@ -91,6 +91,22 @@ object Maj666 {
         return result
     }
 
+    /**
+     * 11/12 (Rapports de David : 3 gels sur 3 quand la Shield s'installe elle-même avec la fenêtre de
+     * confirmation ; 0 gel quand l'autre Shield l'installe par le débogage réseau) : la Shield s'installe
+     * maintenant elle-même par le même chemin que celui qui marche, sans fenêtre. False = pas possible.
+     */
+    fun selfInstall(context: Context, apk: File, timeoutMs: Long = 180_000L): Boolean {
+        // la TV peut d'abord demander « Autoriser le débogage » : 25 s pour accepter, sinon la fenêtre habituelle
+        if (selfShell(context, "echo ok", 25_000L)?.contains("ok") != true) return false
+        var ok = false
+        val t = Thread {
+            ok = runCatching { Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d -> d.install(apk) }; true }.getOrDefault(false)
+        }.apply { isDaemon = true; start() }
+        t.join(timeoutMs)
+        return ok
+    }
+
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->
