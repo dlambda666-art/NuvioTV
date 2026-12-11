@@ -57,7 +57,8 @@ internal fun SeekThumbnailOverlay(
             .conflate()
             .collect { wanted ->
                 val bitmap = viewModel.seekThumbnail(wanted * 10_000L + 5_000L) ?: return@collect
-                shown = wanted to bitmap.asImageBitmap()
+                // 11/12 (David, idée Predator) : l'aperçu passe en vision thermique, comme s'il scannait le film
+                shown = wanted to thermal666(bitmap).asImageBitmap()
             }
     }
     val (shownBucket, image) = shown ?: return
@@ -100,6 +101,25 @@ internal fun SeekThumbnailOverlay(
         }
     }
 }
+
+/** 11/12 — vision thermique : la luminance devient une palette « fer chaud » (bleu nuit → violet → rouge → jaune → blanc). */
+internal fun thermal666(src: android.graphics.Bitmap): android.graphics.Bitmap = runCatching {
+    val w = src.width; val h = src.height
+    val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
+    val stops = intArrayOf(0x050418, 0x2A0A6B, 0x8C0F8C, 0xD62828, 0xF77F00, 0xFCDC3C, 0xFFFFF0)
+    val lut = IntArray(256) { v ->
+        val t = v / 255f * (stops.size - 1); val i = t.toInt().coerceAtMost(stops.size - 2); val f = t - i
+        val a = stops[i]; val b = stops[i + 1]
+        fun ch(sh: Int) = (((a shr sh) and 255) * (1 - f) + ((b shr sh) and 255) * f).toInt()
+        (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+    for (k in px.indices) {
+        val c = px[k]
+        val l = (((c shr 16) and 255) * 77 + ((c shr 8) and 255) * 150 + (c and 255) * 29) shr 8
+        px[k] = lut[l]
+    }
+    android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+}.getOrDefault(src)
 
 private fun formatThumbTime(ms: Long): String {
     val total = ms / 1000

@@ -327,6 +327,18 @@ class PlayerViewModel @Inject constructor(
     suspend fun seekThumbnail(positionMs: Long): android.graphics.Bitmap? =
         seekThumbnailProvider.frameAt(controller.currentStreamUrl, controller.currentHeaders, positionMs)
 
+    /**
+     * 11/12 (David : « les vignettes d'aperçu, je ne les vois jamais ») : sur un gros fichier debrid, ouvrir le
+     * fichier pour la première image prend plusieurs secondes — le temps qu'elle arrive, l'avance rapide est déjà
+     * finie. On prépare donc le lecteur d'images en douce 20 s après le début (pas sur la petite Shield : mémoire).
+     */
+    fun warmThumbnails666(positionMs: Long) {
+        if (controller.smallShield666()) return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { seekThumbnailProvider.frameAt(controller.currentStreamUrl, controller.currentHeaders, positionMs) }
+        }
+    }
+
     fun bindExoSubtitleView(subtitleView: androidx.media3.ui.SubtitleView?) {
         controller.bindExoSubtitleView(subtitleView)
     }

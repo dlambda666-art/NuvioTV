@@ -1489,6 +1489,15 @@ fun PlayerScreen(
 
         // 666TV : image d'aperçu pendant qu'on avance / recule.
         if (uiState.error == null && !uiState.showSourcesPanel && !uiState.showEpisodesPanel) {
+            // 11/12 : préparer les vignettes d'aperçu 20 s après le début du film
+            var thumbsWarmed666 by remember { mutableStateOf(false) }
+            LaunchedEffect(uiState.isPlaying && !uiState.isBuffering) {
+                if (!thumbsWarmed666 && uiState.isPlaying && !uiState.isBuffering) {
+                    kotlinx.coroutines.delay(20_000L)
+                    thumbsWarmed666 = true
+                    viewModel.warmThumbnails666(viewModel.playbackTimeline.value.currentPosition + 60_000L)
+                }
+            }
             SeekThumbnailOverlay(
                 viewModel = viewModel,
                 previewPositionMs = uiState.pendingPreviewSeekPosition,
