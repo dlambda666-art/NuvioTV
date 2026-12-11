@@ -57,6 +57,8 @@ class VfWatcher666 @Inject constructor(
         // 666TVF (03/11) : + les sorties VOD / Blu-ray récentes, sans présélection
         val known = prefs.getStringSet("vf_known", emptySet()).orEmpty()
         val firstTmdb = !prefs.getBoolean("tmdb_baseline", false)
+        // 11/12 : premier passage avec la liste horreur → ses vieux films déjà en VF depuis longtemps ne crient pas
+        val firstHorror = !prefs.getBoolean("horror_baseline", false)
         runCatching { recentReleases() }.getOrDefault(emptyList()).forEach { (id, cand) ->
             if (id !in known && id !in names && names.size < MAX_CANDIDATES) names[id] = cand
         }
@@ -96,7 +98,7 @@ class VfWatcher666 @Inject constructor(
                 val c = names[id]
                 // Premier passage avec les sorties TMDB : ce qui est déjà en VF depuis longtemps ne crie pas
                 // (sauf une sortie de la semaine : celle-là, on veut la savoir).
-                if (shouldCry(firstTmdb, id in prefs.getStringSet("vf_known", emptySet()).orEmpty(), c?.released, LocalDate.now())) {
+                if (shouldCry(firstTmdb || (firstHorror && id in lastHorrorIds), id in prefs.getStringSet("vf_known", emptySet()).orEmpty(), c?.released, LocalDate.now())) {
                     val poster = c?.poster ?: posterFor(id)
                     addFresh(Found(id, c?.name ?: id, poster))
                     // 24/11 : VF le jour même de la sortie → le chestburster déchire la carte de l'annonce
@@ -113,7 +115,7 @@ class VfWatcher666 @Inject constructor(
         }
         save(done, found)
         prefs.edit().putLong("at", System.currentTimeMillis()).putInt("last_found", found.size)
-            .putBoolean("tmdb_baseline", true).putBoolean("pass_open", false).apply()
+            .putBoolean("tmdb_baseline", true).putBoolean("horror_baseline", true).putBoolean("pass_open", false).apply()
         return Run(checked = done.size, found = found)
     }
 
@@ -351,6 +353,9 @@ class VfWatcher666 @Inject constructor(
         prefs.edit().putStringSet("vf_known", (k.toList() + id).takeLast(600).toSet()).apply()
     }
 
+    /** 11/12 : les films (imdb) venus de la liste horreur au dernier passage. */
+    private var lastHorrorIds: Set<String> = emptySet()
+
     /** Sorties VOD / Blu-ray des 75 derniers jours (France puis USA), les plus vues d'abord. */
     private suspend fun recentReleases(): List<Pair<String, Cand>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val key = BuildConfig.TMDB_API_KEY
@@ -378,14 +383,26 @@ class VfWatcher666 @Inject constructor(
             val raw = Http666.get(url, 20_000) ?: continue
             parseDiscover(raw).forEach { if (it.tmdbId !in seen) cinema.putIfAbsent(it.tmdbId, it) }
         }
+        // 11/12 (David : « Crawlers n'a pas crié, Spider Island non plus », vus sur Flemmix le matin) : les petits
+        // films d'horreur ne sont jamais dans les 40 plus populaires du mois → une recherche à part, horreur
+        // seulement (sa priorité), sorties numériques ET salles récentes, États-Unis, Royaume-Uni et France.
+        val horror = LinkedHashMap<Int, TmdbRelease>()
+        for (region in listOf("US", "GB", "FR")) for ((types, fromDay) in listOf("4%7C5" to from, "2%7C3" to cinemaFrom)) for (page in 1..2) {
+            val url = "https://api.themoviedb.org/3/discover/movie?api_key=$key&language=fr-FR&region=$region" +
+                "&with_release_type=$types&release_date.gte=$fromDay&release_date.lte=$today&with_genres=27" +
+                "&without_genres=99%2C10770%2C10749&sort_by=popularity.desc&include_adult=false&page=$page"
+            val raw = Http666.get(url, 20_000) ?: continue
+            parseDiscover(raw).forEach { if (it.tmdbId !in seen && it.tmdbId !in cinema) horror.putIfAbsent(it.tmdbId, it) }
+        }
         val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
-        (vod + cinema.values.take(MAX_CINEMA)).mapNotNull { r ->
+        val horrorTmdb = horror.values.take(MAX_HORROR).map { it.tmdbId }.toSet()
+        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).mapNotNull { r ->
             val imdb = idCache.getString(r.tmdbId.toString(), null) ?: Http666.get(
                 "https://api.themoviedb.org/3/movie/${r.tmdbId}/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
                 ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(r.tmdbId.toString(), it).apply() }
             imdb?.let { it to Cand(r.title + (r.year?.let { y -> " ($y)" } ?: ""), r.poster, r.released, r.tmdbId) }
-        }
+        }.also { l -> lastHorrorIds = l.filter { it.second.tmdbId in horrorTmdb }.map { it.first }.toSet() }
     }
 
     /**
@@ -443,9 +460,10 @@ class VfWatcher666 @Inject constructor(
 
     companion object {
         const val INTERVAL_MS = 12L * 3600 * 1000
-        const val MAX_CANDIDATES = 60
+        const val MAX_CANDIDATES = 140   // 11/12 : + la liste horreur
         const val MAX_TMDB = 40
         const val MAX_CINEMA = 20
+        const val MAX_HORROR = 80
         const val CINEMA_WINDOW_DAYS = 150L
 
         private val HD = Regex("""(?i)(?<![0-9])(1080[pi]?|2160p|4k|uhd)(?![0-9])|\bhd[ ._-]?light\b""")
