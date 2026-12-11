@@ -62,7 +62,7 @@ object Meteo666 {
         cache?.let { if (!force && it.city == c && System.currentTimeMillis() - it.at < 20 * 60_000L) return it }
         return runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}" +
-                "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day" +
+                "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,is_day,precipitation,rain,showers,snowfall,cloud_cover" +
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,wind_direction_10m_dominant" +
                 "&timezone=auto&forecast_days=7"
             parse(c, Http666.get(url) ?: return null)
@@ -94,11 +94,36 @@ object Meteo666 {
             cur.optInt("relative_humidity_2m"),
             Math.round(cur.optDouble("wind_speed_10m")).toInt(),
             windDir(cur.optDouble("wind_direction_10m")),
-            cur.optInt("weather_code"),
+            coherentCode(
+                cur.optInt("weather_code"),
+                cur.optDouble("precipitation", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                cur.optDouble("snowfall", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                cur.optInt("cloud_cover", -1)
+            ),
             cur.optInt("is_day", 1) == 1,
             hm("sunrise"), hm("sunset")
         )
         return Forecast(c, n, days, now)
+    }
+
+    /**
+     * 11/12 (David, photo : « il pleut, c'est indiqué, mais en même temps soleil ») : le code « maintenant »
+     * d'Open-Meteo disait ciel dégagé alors qu'il pleuvait. Règle pure (testée) : s'il tombe quelque chose,
+     * c'est de la pluie (ou de la neige) ; sinon la couverture nuageuse réelle décide (jamais de soleil sous un
+     * ciel couvert). Le code d'origine n'est gardé que s'il ne contredit pas ces mesures.
+     */
+    fun coherentCode(code: Int, precipMm: Double, snowCm: Double, cloudPct: Int): Int {
+        val falling = code >= 51   // bruine, pluie, neige, averses, orage
+        return when {
+            snowCm > 0.0 -> if (code in 71..77 || code in 85..86) code else 71
+            precipMm > 0.0 -> if (falling) code else if (precipMm >= 2.5) 63 else 61
+            falling -> code
+            cloudPct < 0 -> code
+            cloudPct >= 85 -> if (code >= 3) code else 3
+            cloudPct >= 50 -> if (code < 2) 2 else code
+            cloudPct >= 20 -> if (code < 1) 1 else code
+            else -> code
+        }
     }
 
     fun windDir(deg: Double): String {
