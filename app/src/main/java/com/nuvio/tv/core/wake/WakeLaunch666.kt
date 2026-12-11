@@ -98,10 +98,14 @@ object WakeLaunch666 {
     /** Appelé quand Android signale que FrankenStream vient d'être mis à jour (MY_PACKAGE_REPLACED). */
     fun onUpdated(context: Context) {
         val p = context.getSharedPreferences(PREFS_OPEN, Context.MODE_PRIVATE)
-        Garde666.clearUpdating(context)   // 11/12 : l'installation est finie
-        val relaunch = shouldRelaunchAfterUpdate(p.getBoolean("relaunch_update", false), p.getBoolean("was_front", false))
+        // 11/12 (David, photo : « il revient après la mise à jour mais il fige quand même », plus rien ne répond) :
+        // la Shield se fige quand Frank redémarre juste après avoir été remplacé. Essai : plus AUCUNE réouverture
+        // automatique après une mise à jour ; Frank, son gardien et « Toujours revenir » se tiennent tranquilles
+        // 4 min. La Shield reste sur son accueil : on rouvre Frank soi-même quand on veut.
+        Garde666.markUpdating(context)
+        val relaunch = false
         p.edit().putBoolean("relaunch_update", false).apply()
-        Maj666.note(context, "Frank remplacé par la nouvelle version · réouverture : " + if (relaunch) "oui" else "non (il était derrière une autre appli)")
+        Maj666.note(context, "Frank remplacé par la nouvelle version · pas de réouverture auto (on laisse la Shield finir)")
         start(context)
         if (relaunch) {
             // 20/11 : le service « Toujours revenir » rouvrira Frank (Android refuse souvent l'ouverture directe)

@@ -76,6 +76,21 @@ object Maj666 {
      * (déjà allumé pour les mises à jour) : il arrête l'appli, efface son cache et le cache des applis. La première
      * fois, la TV demande « Autoriser le débogage » : cocher « Toujours autoriser ». Rien ne marche → on ouvre quand même.
      */
+    /**
+     * 11/12 : une commande sur SA PROPRE Shield par le débogage réseau, avec un délai maximum (si la TV attend
+     * encore « Autoriser le débogage », on n'attend pas). Null = pas possible.
+     */
+    fun selfShell(context: Context, cmd: String, timeoutMs: Long = 6_000L): String? {
+        var result: String? = null
+        val t = Thread {
+            result = runCatching {
+                Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d -> d.shell(cmd).allOutput }
+            }.getOrNull()
+        }.apply { isDaemon = true; start() }
+        t.join(timeoutMs)
+        return result
+    }
+
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->

@@ -158,6 +158,18 @@ object Rapport666 {
         if (starts.isEmpty()) line("(rien de noté depuis la mise à jour)") else starts.forEach { line(it) }
         line()
 
+        // 11/12 (gels de la Shield après les mises à jour) : ce qu'Android a noté lui-même (débogage réseau de cette
+        // Shield : la 1re fois, la TV demande « Autoriser le débogage » → « Toujours autoriser »)
+        line("== Gels / redémarrages vus par Android ==")
+        val android666 = runCatching {
+            Maj666.selfShell(context, "echo boot=$(getprop sys.boot.reason) / $(getprop persist.sys.boot.reason); " +
+                "dumpsys dropbox 2>/dev/null | grep -E 'watchdog|SYSTEM_RESTART|SYSTEM_TOMBSTONE|_anr|kernel|panic|KMSG|system_server_crash|system_server_native' | tail -n 15; " +
+                "echo ---; dumpsys dropbox --print system_server_watchdog 2>/dev/null | head -n 40")
+        }.getOrNull()
+        if (android666 == null) line("(pas accessible : accepte « Autoriser le débogage » sur la TV, coche « Toujours autoriser »)")
+        else android666.lines().filter { it.isNotBlank() }.take(70).forEach { line(it.take(160)) }
+        line()
+
         line("== Coupures réseau / redémarrages ==")
         val net = runCatching { Net666.entries(context) }.getOrDefault(emptyList()).sortedByDescending { it.start }.take(25)
         if (net.isEmpty()) line("(aucune)")
