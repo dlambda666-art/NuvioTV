@@ -22,6 +22,13 @@ internal fun PlayerRuntimeController.maybeAutoSwitchInternalPlayerOnStartupError
         InternalPlayerEngine.MVP_PLAYER -> InternalPlayerEngine.EXOPLAYER
         InternalPlayerEngine.AUTO -> if (mpvView != null) InternalPlayerEngine.EXOPLAYER else InternalPlayerEngine.MVP_PLAYER
     }
+    // 11/12 (Rapport de la Shield du haut : 5 fermetures par Android en 3 jours, toutes juste après le passage
+    // ExoPlayer → MPV, les deux lecteurs en mémoire) : sur une petite Shield (2 Go, 32 bits), plus de bascule
+    // vers MPV au démarrage → le lien suivant est essayé à la place, avec un seul lecteur en mémoire.
+    if (targetEngine == InternalPlayerEngine.MVP_PLAYER && smallShield666()) {
+        com.nuvio.tv.core.tools.Lecteur666.note(context, "pas de bascule vers MPV (petite Shield : mémoire) → lien suivant")
+        return false
+    }
     beginSwitchTraceSession(reason = "startup-failover", targetEngine = targetEngine)
     logSwitchTrace(
         stage = "startup-failover-trigger",
@@ -875,3 +882,11 @@ private fun PlayerRuntimeController.describeRememberedTrackForLog(
         "indexHint=${selection.indexHint} languageIndexHint=${selection.languageIndexHint} " +
         "forcedHint=${selection.isForcedHint}"
 }
+
+
+/** 11/12 : petite Shield (tube 2 Go, appli en 32 bits) — deux lecteurs à la fois la font tuer par Android. */
+internal fun PlayerRuntimeController.smallShield666(): Boolean = runCatching {
+    val am = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+    !android.os.Process.is64Bit() || mi.totalMem < 2_600_000_000L
+}.getOrDefault(false)

@@ -481,10 +481,12 @@ internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) 
         }
         val segmentType = AutoSkipSegmentType.fromSkipIntervalType(active.type)
         val activeKey = active.autoSkipKey()
+        // 11/12 (David : « quand il n'y a pas le bouton et que j'avance pour zapper le générique, il peut apprendre
+        // et zapper tout seul ? ») : un générique appris par Frank (2 sauts à la main au même endroit) se saute seul.
+        val learnedByFrank666 = active.provider == "frank"
         if (
-            segmentType != null &&
-            segmentType in autoSkipSegmentTypes &&
-            activeKey !in autoSkippedIntervalKeys
+            activeKey !in autoSkippedIntervalKeys &&
+            (learnedByFrank666 || segmentType != null && segmentType in autoSkipSegmentTypes)
         ) {
             autoSkippedIntervalKeys.add(activeKey)
             skipInterval(active)

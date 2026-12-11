@@ -166,7 +166,7 @@ object Cerveau666 {
         val list = (introSeen(context, series) + (fromS to toS)).takeLast(4)
         prefs(context).edit().putString("intro_$series", list.joinToString(";") { "%.1f,%.1f".format(java.util.Locale.US, it.first, it.second) }).apply()
         if (!had && learnedIntro(list) != null) {
-            Announce666.log(context, "🧠 Frank a appris où commence et finit le générique de cette série → bouton « Passer l'intro » sur les prochains épisodes", "cerveau")
+            Announce666.log(context, "🧠 Frank a appris où commence et finit le générique de cette série → il le sautera tout seul sur les prochains épisodes", "cerveau")
         }
     }
 
