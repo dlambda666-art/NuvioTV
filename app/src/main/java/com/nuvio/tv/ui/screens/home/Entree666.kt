@@ -72,6 +72,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     ).map { ImageBitmap.imageResource(it) }
     // 8/12 (David) : la plaque biomécanique de Gemini, l'épitaphe est gravée dessus
     val plaque666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.plaque_epitaphe_666)
+    val crane666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.crane_trophee_666)
     // 8/12 (David) : à chaque éclair, les câbles du cimetière s'allument en vert (version de Gemini, même cadrage)
     val cables666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.cables_eclair_666)
     val ghosts = remember { mutableListOf<EntreeGhost>() }
@@ -155,7 +156,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
         val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
         if (epCur != epCache[0]) { epCache[0] = epCur; epCache[1] = com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
-        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha, plaque666) }
+        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
         // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
@@ -370,7 +371,7 @@ private fun DrawScope.drawFog666(t: Float, alpha: Float) {
 }
 
 /** 5/12 : texte gravé (creux sombre + arête claire) sur la grande tombe de droite. */
-private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: ImageBitmap) {
+private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: ImageBitmap, crane: ImageBitmap? = null) {
     val w = size.width; val h = size.height
     val cx = w * (1775f / 1920f)
     var y = h * (700f / 1072f)
@@ -405,6 +406,15 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: 
         plaque, dstOffset = androidx.compose.ui.unit.IntOffset((cx - pw / 2).toInt(), pTop.toInt()),
         dstSize = androidx.compose.ui.unit.IntSize(pw.toInt(), ph.toInt()), alpha = alpha
     )
+    // 11/12 (David, idée Predator) : le crâne trophée (sa plaque Gemini) accroché au sommet de la tombe du dernier film vu
+    if (crane != null) {
+        val sw = pw * 0.42f
+        val sh = sw * crane.height / crane.width
+        drawImage(
+            crane, dstOffset = androidx.compose.ui.unit.IntOffset((cx - sw / 2).toInt(), (pTop - sh + ph * 0.12f).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(sw.toInt(), sh.toInt()), alpha = alpha
+        )
+    }
     for ((p, size) in rows) {
         if (p.isNotEmpty()) {
             dark.textSize = size; light.textSize = size
