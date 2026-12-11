@@ -115,7 +115,8 @@ class ThumbService666 : Service() {
             var waited = 0L
             while (service == null && waited < 12_000L) { kotlinx.coroutines.delay(100L); waited += 100L }
             val s = service ?: run {
-                lastFailure = if (bound) "le processus des images ne démarre pas" else "Android refuse le processus des images"
+                lastFailure = (if (bound) "le processus des images ne démarre pas" else "Android refuse le processus des images") +
+                    (whyDied666()?.let { " — Android : $it" } ?: "")
                 bound = false   // on retentera de le lancer à la prochaine demande
                 return null
             }
@@ -138,6 +139,31 @@ class ThumbService666 : Service() {
             val bytes = got
             return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }
+
+        /**
+         * 11/12 (Rapport : « le processus des images ne démarre pas », 12 s) : ce qu'Android a noté de la dernière
+         * mort du processus des images (plantage, mémoire, refus…), pour le Rapport.
+         */
+        private fun whyDied666(): String? = runCatching {
+            if (android.os.Build.VERSION.SDK_INT < 30) return null
+            val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val e = am.getHistoricalProcessExitReasons(app.packageName, 0, 30)
+                .firstOrNull { it.processName.endsWith(":thumbs666") } ?: return "aucune trace de lancement"
+            val ago = (System.currentTimeMillis() - e.timestamp) / 1000
+            val why = when (e.reason) {
+                android.app.ApplicationExitInfo.REASON_CRASH -> "plantage Java"
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "plantage natif"
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "manque de mémoire"
+                android.app.ApplicationExitInfo.REASON_ANR -> "bloqué (ANR)"
+                android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "échec au démarrage"
+                android.app.ApplicationExitInfo.REASON_SIGNALED -> "tué (signal ${e.status})"
+                android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "trop gourmand"
+                android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "arrêté"
+                android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "Frank est mort"
+                else -> "raison ${e.reason}"
+            }
+            "dernière mort il y a ${ago}s : $why" + (e.description?.take(90)?.let { " ($it)" } ?: "")
+        }.getOrNull()
 
         fun release() {
             if (bound) runCatching { app.unbindService(connection) }
