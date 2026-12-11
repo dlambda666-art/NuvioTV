@@ -379,6 +379,7 @@ open class MainActivity : ComponentActivity() {
 
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        createdAt666 = android.os.SystemClock.elapsedRealtime()
         installSplashScreen()
         super.onCreate(savedInstanceState)
         com.nuvio.tv.core.tools.Start666.mark("écran")
@@ -1841,6 +1842,8 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    private var createdAt666 = 0L
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val wake666 = intent.getBooleanExtra(com.nuvio.tv.core.wake.WakeLaunch666.EXTRA_WAKE, false)
@@ -1849,7 +1852,11 @@ open class MainActivity : ComponentActivity() {
         }
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             com.nuvio.tv.core.wake.WakeLaunch666.notifyHome()
-        } else if (wake666 || intent.getBooleanExtra(com.nuvio.tv.core.wake.Return666.EXTRA_RETURN, false)) {
+        } else if ((wake666 || intent.getBooleanExtra(com.nuvio.tv.core.wake.Return666.EXTRA_RETURN, false)) &&
+            // 11/12 (David : « après la mise à jour, la pierre s'est levée sur rien, refermée puis rouverte en bug ») :
+            // Frank vient d'être rouvert (mise à jour) et un 2e « retour » arrivait par-dessus → l'entrée repartait.
+            // Pendant les 20 premières secondes, on ne relance pas l'entrée.
+            android.os.SystemClock.elapsedRealtime() - createdAt666 > 20_000L) {
             // 16/11 : réveil de la Shield ou retour depuis l'accueil Nvidia → on repart de l'Abattoir
             if (com.nuvio.tv.core.wake.WakeLaunch666.shouldOpenAbattoir(
                     com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(this),

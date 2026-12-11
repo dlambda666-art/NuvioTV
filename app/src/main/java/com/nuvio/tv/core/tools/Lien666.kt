@@ -78,6 +78,21 @@ object Lien666 {
     /** Un film est en cours sur cette Shield (on n'y installe rien à ce moment-là). */
     @Volatile var playing: Boolean = false
 
+    /**
+     * 11/12 (David : « la mise à jour a arrêté le téléfilm de Noël de Madame ») : pour l'autre Shield qui veut nous
+     * mettre à jour, « un film tourne » ne se limite plus au lecteur de Frank : n'importe quel son en cours (RTL play,
+     * TF1+, YouTube, un enregistrement…) ou un battement récent du lecteur suffit à repousser la mise à jour.
+     */
+    fun busyWatching666(context: android.content.Context): Boolean {
+        if (playing) return true
+        val audio = runCatching {
+            (context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive
+        }.getOrDefault(false)
+        if (audio) return true
+        val beat = com.nuvio.tv.core.wake.Rescue666.lastBeat(context)
+        return beat > 0 && System.currentTimeMillis() - beat < 30_000L
+    }
+
     @Volatile var peer: Peer? = null
         private set
     @Volatile private var started = false
@@ -369,7 +384,7 @@ object Lien666 {
             when {
                 // 12/11 : quelle version tourne ici (et un film est-il en cours ?) — pour Maj666
                 uri == "/version" -> newFixedLengthResponse(Response.Status.OK, "application/json",
-                    JSONObject().put("code", Maj666.myCode(app)).put("name", Maj666.myName(app)).put("playing", playing).put("device", Build.DEVICE).toString())
+                    JSONObject().put("code", Maj666.myCode(app)).put("name", Maj666.myName(app)).put("playing", busyWatching666(app)).put("device", Build.DEVICE).toString())
                 // 16/11 : journal des coupures réseau (heures et durées seulement)
                 uri == "/netlog" -> newFixedLengthResponse(Response.Status.OK, "application/json", Net666.export(app))
                 // 22/11 : le « Rapport pour Claude » (texte filtré : ni clé, ni token, ni lien de config)
