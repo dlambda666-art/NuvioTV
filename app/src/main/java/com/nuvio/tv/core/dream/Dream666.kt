@@ -288,31 +288,6 @@ private class Dream666View(context: Context) : View(context) {
         canvas.drawRect(0f, 0f, w, h, snowPaint)
     }
 
-    /** Evil Dead : la caméra-entité fonce à ras du sol à travers le cimetière (12 s toutes les 7 min). */
-    private val rushPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private fun entity(now: Long): Float? = com.nuvio.tv.core.horreur.Horreur666.entityProgress(now - start)
-    private fun drawRushStreaks(canvas: Canvas, p: Float, t: Float, w: Float, h: Float) {
-        val e = sin(p * Math.PI.toFloat())                  // monte puis retombe
-        // la brume file de chaque côté, à ras du sol, de plus en plus vite
-        for (i in 0 until 10) {
-            val r0 = (t * 1.6f + i / 10f) % 1f
-            val side = if (i % 2 == 0) 1f else -1f
-            val cx = w * 0.5f + side * w * (0.05f + 0.62f * r0 * r0)
-            val cy = h * (0.70f + 0.22f * r0)
-            val rad = w * (0.04f + 0.22f * r0)
-            rushPaint.shader = android.graphics.RadialGradient(
-                cx, cy, rad, Color.argb((150 * e * (0.3f + 0.7f * r0)).toInt(), 205, 210, 220), Color.TRANSPARENT, Shader.TileMode.CLAMP
-            )
-            canvas.drawOval(cx - rad, cy - rad * 0.6f, cx + rad, cy + rad * 0.6f, rushPaint)
-        }
-        // le noir qui se resserre autour (vision de la bête)
-        rushPaint.shader = android.graphics.RadialGradient(
-            w * 0.5f, h * 0.62f, w * 0.75f, intArrayOf(Color.TRANSPARENT, Color.argb((210 * e).toInt(), 0, 0, 0)), floatArrayOf(0.45f, 1f), Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(0f, 0f, w, h, rushPaint)
-        rushPaint.shader = null
-    }
-
     /**
      * 01/12 (2) (David : « le nuage de visages doit être fixe, pas passer comme un nuage ; la lune doit vraiment
      * scintiller, sans ces rayons bizarres ») : le nuage de visages est un fond permanent, à peine visible, dans
@@ -500,17 +475,7 @@ private class Dream666View(context: Context) : View(context) {
 
     private fun drawScene(canvas: Canvas, w: Float, h: Float, now: Long, t: Float, driftX: Float, driftY: Float) {
 
-        // 23/11 : Evil Dead : pendant la course, tout le décor fonce vers nous à ras du sol
-        val rush = entity(now)
         canvas.drawColor(Color.BLACK)
-        val rushSave = canvas.save()
-        if (rush != null) {
-            val e = rush * rush * (3f - 2f * rush)
-            val z = 1f + 0.55f * e
-            val shake = sin(t * 31f) * h * 0.006f + sin(t * 17f) * h * 0.004f
-            canvas.translate(sin(t * 2.1f) * w * 0.03f * e, shake + h * 0.05f * e)
-            canvas.scale(z, z, w * 0.5f, h * 0.72f)
-        }
         // Fond
         bg?.let {
             val scale = max(w / it.width, h / it.height) * 1.06f
@@ -572,8 +537,6 @@ private class Dream666View(context: Context) : View(context) {
         }
 
         drawMoonLight(canvas, w, h, now)
-        canvas.restoreToCount(rushSave)
-        if (rush != null) drawRushStreaks(canvas, rush, t, w, h)
 
         // Nuages qui passent.
         for (c in clouds) {

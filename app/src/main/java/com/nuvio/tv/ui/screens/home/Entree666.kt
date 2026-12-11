@@ -468,16 +468,18 @@ private fun DrawScope.drawPredatorLaser666(c: Offset, spacing: Float, p: Float, 
             brush = Brush.radialGradient(listOf(Color(0xFFFF6A1A).copy(alpha = 0.35f * smoke * fade), Color.Transparent), center = c, radius = 30f * u1),
             radius = 30f * u1, center = c
         )
-        for (k in 0 until 12) {
-            val u = ((t * 0.28 + k / 12.0) % 1.0).toFloat()
-            val r = (12f + 55f * u) * u1
+        // 11/12 (David : « accentue bien la fumée qui monte ») : colonne plus épaisse, plus haute, plus dense, avec
+        // un bord gris pour qu'elle se détache aussi sur le ciel pâle du cimetière
+        for (k in 0 until 18) {
+            val u = ((t * 0.26 + k / 18.0) % 1.0).toFloat()
+            val r = (14f + 85f * u) * u1
             val sc = Offset(
-                c.x + ((k % 3) - 1) * 6f * u1 + 28f * u1 * kotlin.math.sin(t * 1.1 + k * 1.7).toFloat() * u,
-                c.y - 8f * u1 - 240f * u1 * u
+                c.x + ((k % 3) - 1) * 7f * u1 + 40f * u1 * kotlin.math.sin(t * 1.1 + k * 1.7).toFloat() * u,
+                c.y - 8f * u1 - 360f * u1 * u
             )
-            val a = 0.85f * smoke * fade * (if (u < 0.12f) u / 0.12f else 1f - (u - 0.12f) / 0.88f)
+            val a = smoke * fade * (if (u < 0.1f) u / 0.1f else 1f - (u - 0.1f) / 0.9f)
             drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFE4E0DA).copy(alpha = a), Color(0xFFBDB8B0).copy(alpha = a * 0.45f), Color.Transparent), center = sc, radius = r),
+                brush = Brush.radialGradient(listOf(Color(0xFFF2EEE8).copy(alpha = a), Color(0xFF8E8983).copy(alpha = a * 0.6f), Color.Transparent), center = sc, radius = r),
                 radius = r, center = sc
             )
         }

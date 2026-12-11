@@ -71,29 +71,10 @@ object Horreur666 {
         else -> 0f
     }
 
-    // ---------- Evil Dead / Halloween / The Thing : rythme des apparitions dans l'écran de veille ----------
+    // ---------- Halloween / The Thing : rythme des apparitions dans l'écran de veille ----------
     /** 23/11 (David) : la tempête de neige est TOUJOURS là (fond du cimetière enneigé refait avec Gemini). */
     fun snowNight(@Suppress("UNUSED_PARAMETER") epochDay: Long): Boolean = true
 
-    /**
-     * 01/12 — règle pure (testée) : part de la lune rouge découverte par le nuage qui passe (1 = rien devant).
-     * dx = écart entre le centre du nuage et la lune, cloudW = largeur du nuage, fade = apparition du nuage.
-     */
-    fun moonUncovered(dx: Float, cloudW: Float, fade: Float): Float {
-        if (cloudW <= 0f) return 1f
-        val cover = (1f - kotlin.math.abs(dx) / (cloudW * 0.45f)).coerceIn(0f, 1f)
-        return (1f - 0.8f * cover * fade.coerceIn(0f, 1f)).coerceIn(0.2f, 1f)
-    }
-
-    /**
-     * 01/12 (2) — règle pure (testée) : la tempête voile la lune puis la découvre, en douceur (≈ 30 s le cycle).
-     * 1 = découverte, 0,35 = voilée au plus fort.
-     */
-    fun stormVeil(tSec: Float): Float {
-        val c = 0.5f + 0.5f * kotlin.math.cos(tSec * VEIL_W)       // 1 → 0 → 1
-        val e = c * c * (3f - 2f * c)
-        return 0.35f + 0.65f * e
-    }
     private const val VEIL_W = 0.21f
 
     /** 01/12 (2) — règle pure (testée) : numéro du voile en cours (change quand la lune est le plus voilée). */
@@ -110,17 +91,6 @@ object Horreur666 {
     fun windDrift(tSec: Float): Float =
         -0.16f / 0.33f * kotlin.math.cos(tSec * 0.33f) - 0.07f / 0.81f * kotlin.math.cos(tSec * 0.81f + 1f)
 
-    /** 01/12 — règle pure (testée) : scintillement de la lune, entre 0 et 1 (deux battements lents mêlés). */
-    fun moonTwinkle(tSec: Float): Float =
-        (0.5f + 0.3f * kotlin.math.sin(tSec * 2.3f) + 0.2f * kotlin.math.sin(tSec * 7.1f + 1f)).coerceIn(0f, 1f)
-
-    /** Règle pure (testée) : la caméra-entité d'Evil Dead passe toutes les 7 min (12 s de course). */
-    const val ENTITY_EVERY_MS = 7 * 60_000L
-    const val ENTITY_RUN_MS = 12_000L
-    fun entityProgress(tMs: Long): Float? {
-        val p = Math.floorMod(tMs - 3 * 60_000L, ENTITY_EVERY_MS)
-        return if (p < ENTITY_RUN_MS) p.toFloat() / ENTITY_RUN_MS else null
-    }
 
     /**
      * Règle pure (testée) : la silhouette masquée (clin d'œil à Halloween) est derrière la tombe
@@ -128,35 +98,10 @@ object Horreur666 {
      */
     fun figureVisible(cloudPass: Int): Boolean = Math.floorMod(cloudPass, 3) == 1
 
-    // ---------- Nosferatu (1922, domaine public) : l'ombre qui monte le long du mur de l'Abattoir ----------
-    /**
-     * Règle pure (testée) : progression (0..1) de l'ombre, ou null si elle n'est pas là. Elle apparaît quand le néon
-     * se rallume après la grosse coupure (6,7 s du cycle de 9 s), un cycle sur trois, et disparaît à la coupure suivante.
-     */
-    fun nosferatu(t: Double): Float? {
-        val u = t - 6.7
-        if (u < 0) return null
-        val cycle = Math.floor(u / 9.0).toLong()
-        val within = u - cycle * 9.0
-        if (Math.floorMod(cycle, 3L) != 1L || within >= 8.2) return null
-        return (within / 8.2).toFloat()
-    }
-
-    // ---------- Predator : le viseur (trois points laser en triangle) sur le bouton du programme en cours ----------
-    // 25/11 (David) : toutes les 30 s, 10 s bien calés sur le bouton ; à 5 s, de la fumée monte (laser = chaleur)
+    // ---------- Predator : le viseur (trois points laser en triangle) sur le crâne trophée ----------
+    // 25/11 (David) : 10 s toutes les 30 s ; à 5 s, de la fumée monte (laser = chaleur)
     const val LASER_EVERY_MS = 30_000L
     const val LASER_SHOW_MS = 10_000L
-
-    /**
-     * Règle pure (testée) : progression (0..1) du viseur, ou null s'il n'est pas là.
-     * 25/11 (David, 21 h 23) : synchro avec la bête : les lasers arrivent quand le facehugger se pose sur le
-     * visage de Frank (CLING_AT_S) et restent 10 s ; toutes les 30 s.
-     */
-    fun predatorLaser(tMs: Long): Float? {
-        val p = leapCyclePhase(tMs / 1000.0) ?: return null
-        val q = p - CLING_AT_S
-        return if (q >= 0 && q < LASER_SHOW_MS / 1000.0) (q * 1000.0 / LASER_SHOW_MS).toFloat() else null
-    }
 
     /** Règle pure (testée) : les trois points arrivent des coins (0..0,15 = 1,5 s) puis restent calés en triangle. */
     fun laserSpread(progress: Float): Float = if (progress < 0.15f) 1f - progress / 0.15f else 0f
@@ -218,24 +163,6 @@ object Horreur666 {
         return (cold + (body - cold) * k).toInt().coerceIn(0, 255)
     }
 
-    // ---------- Alien : l'œuf de l'Abattoir (25/11 : un seul, à gauche du corps pendu) ----------
-    /** 25/11 (David) : une respiration verte (lueur + fumée) toutes les 15 s ; une sur deux, le facehugger sort (toutes les 30 s). */
-    const val EGG_EVERY_S = 15.0
-    private const val EGG_START_S = 20.0
-
-    /** Règle pure (testée) : intensité (0..1) : 6 s toutes les 15 s (montée, tenue, retombée), 0 le reste du temps. */
-    fun eggStir(t: Double): Float {
-        val u = (t - EGG_START_S)
-        if (u < 0) return 0f
-        val p = u % EGG_EVERY_S
-        return when {
-            p < 1.5 -> (p / 1.5).toFloat()
-            p < 4.5 -> 1f
-            p < 6.0 -> ((6.0 - p) / 1.5).toFloat()
-            else -> 0f
-        }
-    }
-
     // ---------- Alien : le chestburster quand un film sort en VF le jour même de sa sortie ----------
     /** Règle pure (testée) : la VF arrive le jour de la sortie (ou la veille au soir / le lendemain : ±1 jour). */
     fun releaseDay(released: java.time.LocalDate?, today: java.time.LocalDate): Boolean =
@@ -282,7 +209,6 @@ object Horreur666 {
      * giclée de sang accompagne le perçage ») : délai depuis le cri, et la giclée.
      */
     const val BURST_DELAY_MS = 3_600L
-    const val BEAST_HAS_OWN_TEAR = true   // 9/12 : le Frank de David (Gemini) arrive avec sa déchirure sanglante
 
     /**
      * Règle pure (testée) : la giclée, en dp autour du point de perçage. Chaque goutte : [dx, dy, rayon, opacité].
@@ -303,97 +229,9 @@ object Horreur666 {
         }
     }
 
-    /** Règle pure (testée) : le trou déchiré dans le bandeau (contour irrégulier), points en dp autour du centre. */
-    fun burstTear(): List<Pair<Float, Float>> {
-        // 6/12 (2) : la bête de David (Gemini) arrive avec son propre papier déchiré → plus de trou dessiné
-        if (BEAST_HAS_OWN_TEAR) return emptyList()
-        val r = java.util.Random(666)
-        return List(22) { i ->
-            val a = i / 22f * 6.2832f
-            val k = 0.7f + r.nextFloat() * 0.5f
-            kotlin.math.cos(a) * 46f * k to kotlin.math.sin(a) * 26f * k
-        }
-    }
 
-    /** Règle pure (testée) : 9/12 — la déchirure sanglante s'ouvre en 320 ms (léger rebond), puis reste. */
-    fun tearOpen(tMs: Long): Float = when {
-        tMs < 0 -> 0f
-        tMs < 240 -> 0.25f + 0.85f * (tMs / 240f)
-        tMs < 320 -> 1.1f - 0.1f * ((tMs - 240) / 80f)
-        else -> 1f
-    }
 
     /** 5/12 (David : « le chestburster disparaît très vite ») : il reste tant que l'annonce est là. */
     fun burstAlpha(tMs: Long): Float = if (tMs < 0) 0f else 1f
 
-    /**
-     * Règle pure (testée) : le facehugger sort de l'œuf une ouverture sur deux (25/11 : toutes les 30 s).
-     * 1) ses pattes sortent de l'œuf grand ouvert (1,2 s) ; 2) il bondit vers nous (1,1 s).
-     * Entre deux, l'œuf garde sa lueur verte et sa fumée (rien ne sort).
-     */
-    private fun leapCyclePhase(t: Double): Double? {
-        // 25/11 : phase dans une période de 30 s qui commence à chaque 2e respiration (0..30 s), pour que la
-        // bête, les lasers et la fumée qui suivent le bond restent dans la même scène
-        val u = t - EGG_START_S - EGG_EVERY_S
-        if (u < 0) return null
-        return u % (2 * EGG_EVERY_S)
-    }
-
-    // 25/11 (David, photo des œufs) : l'œuf est FERMÉ au repos ; une fois sur deux : ça pulse vert (0-2,5 s),
-    // il s'ouvre doucement (2,5-5,5 s), la bête monte d'entre les pétales (5,5-7,5 s), bond (7,5 s + LEAP_S),
-    // puis il se referme doucement (11,5-14 s).
-    const val OPEN_AT_S = 2.5
-    const val OPEN_S = 3.0
-    const val EMERGE_AT_S = 5.5
-    const val EMERGE_S = 2.0   // 25/11 (David) : on voit d'abord le bout des pattes dépasser, puis il bondit
-    const val LEAP_AT_S = EMERGE_AT_S + EMERGE_S
-    const val CLOSE_AT_S = 11.5
-    const val CLOSE_S = 2.5
-
-    private fun smooth(x: Double): Float { val c = x.coerceIn(0.0, 1.0); return (c * c * (3 - 2 * c)).toFloat() }
-
-    /** Règle pure (testée) : ouverture de l'œuf 0 (fermé) .. 1 (grand ouvert), toujours en douceur. */
-    fun eggOpen(t: Double): Float {
-        val p = leapCyclePhase(t) ?: return 0f
-        return when {
-            p < OPEN_AT_S -> 0f
-            p < OPEN_AT_S + OPEN_S -> smooth((p - OPEN_AT_S) / OPEN_S)
-            p < CLOSE_AT_S -> 1f
-            p < CLOSE_AT_S + CLOSE_S -> 1f - smooth((p - CLOSE_AT_S) / CLOSE_S)
-            else -> 0f
-        }
-    }
-
-    /** La bête monte d'entre les pétales : progression 0..1, ou null. */
-    fun facehuggerEmerge(t: Double): Float? {
-        val p = leapCyclePhase(t) ?: return null
-        return if (p >= EMERGE_AT_S && p < LEAP_AT_S) ((p - EMERGE_AT_S) / EMERGE_S).toFloat() else null
-    }
-
-    // 25/11 (David : « ralentis le bond, qu'on ait le temps de voir la bête ») : 2,2 s
-    const val LEAP_S = 2.2
-
-    /** Le bond (25/11 au soir : vers le visage de Frank) : progression 0..1, ou null. */
-    fun facehuggerLeap(t: Double): Float? {
-        val p = leapCyclePhase(t) ?: return null
-        return if (p >= LEAP_AT_S && p < LEAP_AT_S + LEAP_S) ((p - LEAP_AT_S) / LEAP_S).toFloat() else null
-    }
-
-    // 25/11 (David, 21 h 23) : la bête se pose sur le visage de Frank, les lasers se calent sur elle ; quand le laser
-    // chauffe (5 s), la fumée monte et elle se dissout (2 s) ; puis plus rien jusqu'au tour suivant.
-    const val CLING_AT_S = LEAP_AT_S + LEAP_S
-    const val DISSOLVE_AT_S = CLING_AT_S + 5.5
-    const val DISSOLVE_S = 2.0
-
-    /** Règle pure (testée) : opacité (0..1) de la bête agrippée au visage, ou null si elle n'y est pas. */
-    fun facehuggerCling(t: Double): Float? {
-        val p = leapCyclePhase(t) ?: return null
-        return when {
-            p < CLING_AT_S - 0.35 -> null
-            p < CLING_AT_S -> ((p - (CLING_AT_S - 0.35)) / 0.35).toFloat()   // elle se referme sur la tête en touchant
-            p < DISSOLVE_AT_S -> 1f
-            p < DISSOLVE_AT_S + DISSOLVE_S -> (1.0 - (p - DISSOLVE_AT_S) / DISSOLVE_S).toFloat()
-            else -> null
-        }
-    }
 }

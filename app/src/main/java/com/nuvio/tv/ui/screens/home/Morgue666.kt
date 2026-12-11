@@ -127,27 +127,6 @@ object Home666 {
     /** Libellé du bouton sur le tiroir choisi dans la morgue (pur, testé). */
     fun drawerPlayLabel(progress: Float): String = if (progress > 0f) "▶ Reprendre en VF" else "▶ Lecture VF"
 
-    /** 25/11 (David) : le viseur de Predator se cale sur le front de Frank, couché sur la table (image 1920 × 1080). */
-    const val FRANK_FOREHEAD_X = 1210f
-    const val FRANK_FOREHEAD_Y = 612f
-
-    /** 25/11 (David, 21 h 23, sa photo d'Alien) : la bête agrippée au visage de Frank (image 1920 × 1080) :
-     *  centre du corps, largeur de l'image facehugger_visage_666, et point visé par les lasers (sur la bête). */
-    const val FACEHUGGER_FACE_X = 1165f
-    const val FACEHUGGER_FACE_Y = 598f
-    const val FACEHUGGER_FACE_W = 270f
-    const val FACEHUGGER_LASER_X = 1188f
-    const val FACEHUGGER_LASER_Y = 578f
-
-    /** 25/11 (David, 19 h 15) : l'œuf (avec ses racines) à gauche du sac — image 1920 × 1080. X / BOTTOM = pied du corps de l'œuf. */
-    const val EGG_X = 64f
-    const val EGG_BOTTOM = 374f
-    const val EGG_H = 112f
-    /** Dans l'image oeuf_ferme_666 (œuf + racines) : centre, bas et largeur du corps de l'œuf (fractions de l'image). */
-    const val EGG_BODY_CX = 0.455f
-    const val EGG_BODY_BOTTOM = 0.772f
-    const val EGG_BODY_W = 0.335f
-
     /** Bas du corps pendu (coordonnées de l'image 1920 × 1080) et centre du corps. */
     const val BODY_X = 330f
     const val BODY_BOTTOM = 487f
