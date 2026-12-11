@@ -163,6 +163,9 @@ class Return666Service : AccessibilityService() {
         // 20/11 : le service redémarre après une mise à jour (ou si Android a fermé Frank pendant un film)
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 1_500L)
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 6_000L)
+        // 11/12 : après une mise à jour, Frank ne revient qu'après 20 s de répit → on revérifie ensuite
+        handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 24_000L)
+        handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 40_000L)
     }
 
     /** 20/11 : retour sur Frank après une mise à jour, ou si une autre appli a pris la place d'un film. */
@@ -207,6 +210,9 @@ class Return666Service : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // 11/12 : pendant qu'une mise à jour s'installe (fenêtre de confirmation, Android qui travaille), on ne
+        // ramène pas Frank par-dessus
+        if (Garde666.updatingRecently(this)) return
         if (pkg != packageName && rescueCheck(pkg)) return
         val now = SystemClock.elapsedRealtime()
         if (now - homesAt > 3_600_000L) { homes = Return666.homes(this); homesAt = now }

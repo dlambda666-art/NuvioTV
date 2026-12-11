@@ -51,6 +51,7 @@ object Garde666 {
 
     /** 6/12 : une mise à jour s'installe → le gardien ne rouvre rien pendant 4 min (Android est occupé). */
     fun markUpdating(context: Context) { runCatching { File(dir(context), "maj").writeText(System.currentTimeMillis().toString()) } }
+    fun clearUpdating(context: Context) { runCatching { File(dir(context), "maj").delete() } }
     fun updatingRecently(context: Context, now: Long = System.currentTimeMillis()): Boolean =
         runCatching { now - File(dir(context), "maj").readText().trim().toLong() in 0..240_000L }.getOrDefault(false)
 

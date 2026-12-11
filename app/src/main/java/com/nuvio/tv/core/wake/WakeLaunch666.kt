@@ -98,6 +98,7 @@ object WakeLaunch666 {
     /** Appelé quand Android signale que FrankenStream vient d'être mis à jour (MY_PACKAGE_REPLACED). */
     fun onUpdated(context: Context) {
         val p = context.getSharedPreferences(PREFS_OPEN, Context.MODE_PRIVATE)
+        Garde666.clearUpdating(context)   // 11/12 : l'installation est finie
         val relaunch = shouldRelaunchAfterUpdate(p.getBoolean("relaunch_update", false), p.getBoolean("was_front", false))
         p.edit().putBoolean("relaunch_update", false).apply()
         Maj666.note(context, "Frank remplacé par la nouvelle version · réouverture : " + if (relaunch) "oui" else "non (il était derrière une autre appli)")
@@ -110,14 +111,17 @@ object WakeLaunch666 {
             // rouvrir Frank en même temps l'étranglait. On laisse 20 s de répit.
             val delay = updateRelaunchDelayMs(android.os.Process.is64Bit(), totalRamMb(context))
             if (delay > 0) {
-                Maj666.note(context, "réouverture dans ${delay / 1000} s (petite Shield : on la laisse respirer)")
+                Maj666.note(context, "réouverture dans ${delay / 1000} s (on laisse Android finir la mise à jour)")
                 android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launchApp(context.applicationContext) }, delay)
             } else launchApp(context)
         }
     }
 
     /** Règle pure (testée) : délai avant de rouvrir Frank après une mise à jour. */
-    fun updateRelaunchDelayMs(is64Bit: Boolean, totalRamMb: Long): Long = if (!is64Bit || totalRamMb in 1..2600) 20_000L else 0L
+    // 11/12 (David : « chaque mise à jour bloque tout, no signal, obligé de débrancher » — la Shield du bas aussi) :
+    // 20 s de répit sur les deux Shields, le temps qu'Android finisse de préparer la nouvelle version.
+    @Suppress("UNUSED_PARAMETER")
+    fun updateRelaunchDelayMs(is64Bit: Boolean, totalRamMb: Long): Long = 20_000L
 
     fun totalRamMb(context: Context): Long = runCatching {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager

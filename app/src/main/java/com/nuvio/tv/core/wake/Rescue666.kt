@@ -21,7 +21,7 @@ object Rescue666 {
 
     /** Après une mise à jour : rouvrir Frank si la demande est récente et que l'appli devant n'est pas Orange TV. */
     fun shouldReturnAfterUpdate(pendingAt: Long, now: Long, foreground: String?, own: String, foregroundIsOrange: Boolean): Boolean =
-        pendingAt > 0 && now - pendingAt in 0..UPDATE_WINDOW_MS && foreground != own && !foregroundIsOrange
+        pendingAt > 0 && now - pendingAt in 18_000L..UPDATE_WINDOW_MS && foreground != own && !foregroundIsOrange   // 11/12 : pas avant 18 s
 
     /**
      * Pendant un film : Frank lisait il y a moins de [PLAYER_FRESH_MS] (battement du lecteur), il n'a pas été

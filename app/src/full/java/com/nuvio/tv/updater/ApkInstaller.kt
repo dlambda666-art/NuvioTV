@@ -43,6 +43,13 @@ object ApkInstaller {
         // de mémoire avant qu'Android installe et prépare la nouvelle version
         com.nuvio.tv.core.wake.Garde666.markUpdating(context)
         runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
+        // 11/12 (David : « chaque mise à jour bloque tout, no signal ») : avant la fenêtre de confirmation, Frank
+        // se met de côté (accueil Android) : plus d'animation, de neige, de son ni de lecteur qui tournent pendant
+        // qu'Android remplace l'appli. Il revient tout seul 20 s après l'installation.
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Thread.sleep(1_500L)
+        }
         runCatching { System.gc() }
         val ok = runCatching {
             val installer = context.packageManager.packageInstaller

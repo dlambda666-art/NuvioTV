@@ -18,6 +18,7 @@ class Rescue666Test {
         assertFalse(Rescue666.shouldReturnAfterUpdate(now - 20_000, now, own, own, false))
         assertFalse(Rescue666.shouldReturnAfterUpdate(0, now, "com.google.android.tvlauncher", own, false))
         assertFalse(Rescue666.shouldReturnAfterUpdate(now - 10 * 60_000L, now, "com.google.android.tvlauncher", own, false))
+        assertFalse(Rescue666.shouldReturnAfterUpdate(now - 5_000, now, "com.google.android.tvlauncher", own, false))   // 11/12 : pas avant 18 s
     }
 
     @Test fun `film qui demarre puis YouTube revient - Frank revient`() {

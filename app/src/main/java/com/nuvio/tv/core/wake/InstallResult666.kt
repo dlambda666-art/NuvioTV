@@ -35,6 +35,11 @@ class InstallResult666 : BroadcastReceiver() {
                 // l'appareil n'a pas voulu : on repasse par l'ancienne méthode (écran d'installation)
                 val apk = intent.getStringExtra(EXTRA_APK) ?: return
                 if (status != PackageInstaller.STATUS_FAILURE_ABORTED) fallback?.invoke(context, apk)
+                else {
+                    // 11/12 : mise à jour refusée → Frank (mis de côté pendant la confirmation) revient
+                    Garde666.clearUpdating(context)
+                    WakeLaunch666.launchApp(context)
+                }
             }
         }
     }
