@@ -2900,26 +2900,23 @@ private fun ProgressBar(
     }
 }
 
-/**
- * 11/12 (2) (David, image de Gem : « comme ça, sans le carré autour ») : icône en verre gravé — une ombre en bas à
- * droite, un reflet clair en haut à gauche, et le corps à peine teinté : on voit le film à travers.
- */
-private val glassShadow666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.22f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+private val glassOutline666 = androidx.compose.ui.graphics.Paint().apply {
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFEFF5EC).copy(alpha = 0.6f), androidx.compose.ui.graphics.BlendMode.SrcIn)
 }
-private val glassLight666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.38f), androidx.compose.ui.graphics.BlendMode.SrcIn)
-}
-private val glassBody666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFE6ECE4).copy(alpha = 0.10f), androidx.compose.ui.graphics.BlendMode.SrcIn)
-}
+private val glassHollow666 = androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.DstOut }
+private val glassPlain666 = androidx.compose.ui.graphics.Paint()
+
+/** 11/12 (3) (David : « encore plus fort… juste un fin contour, le reste vide ») : seul le contour de l'icône reste. */
 private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.drawWithContent {
-    val o = 1.4.dp.toPx()
+    val o = 1.1.dp.toPx()
     val r = androidx.compose.ui.geometry.Rect(-o * 2, -o * 2, size.width + o * 2, size.height + o * 2)
     drawIntoCanvas { c ->
-        c.saveLayer(r, glassShadow666); translate(o, o) { this@drawWithContent.drawContent() }; c.restore()
-        c.saveLayer(r, glassLight666); translate(-o * 0.7f, -o * 0.7f) { this@drawWithContent.drawContent() }; c.restore()
-        c.saveLayer(r, glassBody666); this@drawWithContent.drawContent(); c.restore()
+        c.saveLayer(r, glassPlain666)
+        for ((dx, dy) in listOf(o to 0f, -o to 0f, 0f to o, 0f to -o)) {
+            c.saveLayer(r, glassOutline666); translate(dx, dy) { this@drawWithContent.drawContent() }; c.restore()
+        }
+        c.saveLayer(r, glassHollow666); this@drawWithContent.drawContent(); c.restore()   // on vide l'intérieur
+        c.restore()
     }
 }
 
