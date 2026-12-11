@@ -370,7 +370,7 @@ object Record666 {
         while (true) {
             if (cancelled.contains(rec.id)) return Status.FAILED to "annulé"
             // Le film passe avant : pause pendant la lecture.
-            if (watching666(context)) {
+            if (Announce666.inPlayer()) {
                 note(rec.id, rec.partFile.length(), total, "⏸ En pause pendant le film")
                 delay(5_000)
                 continue
@@ -455,23 +455,25 @@ object Record666 {
 
     /** Copie le flux ; renvoie true si on s'est arrêté pour laisser passer un film. */
     /**
-     * 11/12 (David : « RTL play fige sans arrêt ») : un enregistrement auto qui télécharge à fond pendant qu'on
-     * regarde RTL play / TF1+ / Auvio prend toute la connexion. Maintenant il se met en pause dès que quelque chose
-     * joue sur la Shield (film de Frank, son d'une autre appli, appli de TV en direct devant), pas seulement Frank.
+     * 11/12 (David : « RTL play fige » puis « y'a toujours un truc qui tourne en journée ») : pendant un film de
+     * Frank, pause comme avant. Quand une AUTRE appli joue (son en cours, RTL play / TF1+ / Auvio devant),
+     * l'enregistrement continue mais au ralenti (≈ 1,5 Mo/s, 12 Mbit/s) pour laisser la place à l'autre appli.
      */
-    private fun watching666(context: Context?): Boolean {
-        if (Announce666.inPlayer()) return true
+    private fun otherWatching666(context: Context?): Boolean {
         val c = context ?: return false
         if (runCatching { (c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive }.getOrDefault(false)) return true
         return com.nuvio.tv.core.wake.Rescue666.isOrange(c, com.nuvio.tv.core.wake.Return666.foreground666)
     }
     @Volatile private var app666: Context? = null
+    const val SLOW_BYTES_PER_SEC = 1_500_000L
 
     private fun copyStream(rec: Rec, input: java.io.InputStream, start: Long, total: Long): Boolean {
         var done = start
         var lastTick = System.currentTimeMillis()
         var lastBytes = done
         var speed = 0L
+        var slow = otherWatching666(app666)
+        var windowAt = System.currentTimeMillis(); var windowBytes = 0L
         FileOutputStream(rec.partFile, start > 0).use { out ->
             val buf = ByteArray(256 * 1024)
             input.use { inp ->
@@ -481,12 +483,19 @@ object Record666 {
                     if (n < 0) break
                     out.write(buf, 0, n)
                     done += n
+                    if (slow) {
+                        windowBytes += n
+                        val ahead = windowBytes * 1000 / SLOW_BYTES_PER_SEC - (System.currentTimeMillis() - windowAt)
+                        if (ahead > 0) Thread.sleep(ahead.coerceAtMost(2_000L))
+                    }
                     val now = System.currentTimeMillis()
                     if (now - lastTick >= 1_000) {
                         speed = (done - lastBytes) * 1000 / (now - lastTick)
                         lastTick = now; lastBytes = done
-                        note(rec.id, done, total, null, speed)
-                        if (watching666(app666)) return true
+                        note(rec.id, done, total, if (slow) "🐢 Au ralenti : une autre appli regarde" else null, speed)
+                        if (Announce666.inPlayer()) return true
+                        val nowSlow = otherWatching666(app666)
+                        if (nowSlow != slow) { slow = nowSlow; windowAt = now; windowBytes = 0L }
                     }
                 }
             }
