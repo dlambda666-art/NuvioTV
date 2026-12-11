@@ -84,6 +84,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -1302,24 +1305,47 @@ fun PlayerScreen(
                 !postPlayRecommendationState.isVisible &&
                 uiState.postPlayMode !is PostPlayMode.StillWatching,
             enter = fadeIn(animationSpec = tween(200)),
-            exit = fadeOut(animationSpec = tween(1400, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+            exit = fadeOut(animationSpec = tween(1400, easing = { if (it < 0.999f) 0f else 1f }))   // 11/12 (2) : c'est le verre qui efface
         ) {
             val context = LocalContext.current
-            // 11/12 (David, idée Predator) : en disparaissant, les commandes ondulent une demi-seconde, comme le
-            // camouflage qui s'active (léger : un simple tremblé horizontal pendant le fondu).
+            // 11/12 (David, idée Predator) : en disparaissant, les commandes s'effacent comme le camouflage.
             val cloak666 by transition.animateFloat(
                 transitionSpec = { tween(1400) }, label = "cloak666"
             ) { st -> if (st == androidx.compose.animation.EnterExitState.PostExit) 1f else 0f }
-            Box(Modifier.fillMaxSize().graphicsLayer {
+            // 11/12 (2) (David, exemple de Gem : « enlever le tremblement, juste que ça devienne translucide en voyant
+            // les traits transparents comme dans le film ») : plus aucun mouvement. Les commandes deviennent du verre :
+            // les fonds sombres s'effacent, seuls les traits clairs restent, argentés et translucides, doublés d'un
+            // léger décalage (la lumière qui se tord), puis tout s'efface.
+            Box(Modifier.fillMaxSize().drawWithContent {
                 val k = cloak666
-                // 11/12 (David : « trop bref, trop rapide ») : 1,4 s, ondulation plus ample et scintillement.
-                if (k > 0f) {
-                    val e = kotlin.math.sin(k * 3.1416f)            // monte puis retombe
-                    translationX = kotlin.math.sin(k * 46f) * 16.dp.toPx() * (0.35f + e)
-                    translationY = kotlin.math.sin(k * 29f + 1.3f) * 4.dp.toPx() * e
-                    scaleX = 1f + 0.05f * e
-                    scaleY = 1f - 0.025f * e
-                    alpha = 1f - 0.45f * kotlin.math.abs(kotlin.math.sin(k * 61f)) * e
+                if (k <= 0f) { drawContent(); return@drawWithContent }
+                fun sm(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                val g = sm(k / 0.3f)                      // passage au verre
+                val fade = 1f - sm((k - 0.4f) / 0.6f)      // puis il s'efface
+                if (fade <= 0.01f) return@drawWithContent
+                val lr = 0.3f; val lg = 0.59f; val lb = 0.11f
+                fun m(i: Float, gl: Float) = i * (1f - g) + gl * g
+                val cm = androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                    m(1f, 0.25f * lr), m(0f, 0.25f * lg), m(0f, 0.25f * lb), 0f, 190f * g,
+                    m(0f, 0.25f * lr), m(1f, 0.25f * lg), m(0f, 0.25f * lb), 0f, 190f * g,
+                    m(0f, 0.25f * lr), m(0f, 0.25f * lg), m(1f, 0.25f * lb), 0f, 195f * g,
+                    1.1f * lr * g * fade, 1.1f * lg * g * fade, 1.1f * lb * g * fade, (1f - g) * fade, 0f
+                ))
+                val off = 2.dp.toPx() * g
+                val paint = androidx.compose.ui.graphics.Paint().apply {
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(cm)
+                    alpha = 1f - 0.4f * g
+                }
+                val bounds = androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size)
+                drawIntoCanvas { c ->
+                    c.saveLayer(bounds, paint)
+                    translate(-off, -off * 0.4f) { this@drawWithContent.drawContent() }
+                    c.restore()
+                    if (off > 0.5f) {
+                        c.saveLayer(bounds, paint)
+                        translate(off, off * 0.4f) { this@drawWithContent.drawContent() }
+                        c.restore()
+                    }
                 }
             }) {
                 PlayerControlsOverlay(
