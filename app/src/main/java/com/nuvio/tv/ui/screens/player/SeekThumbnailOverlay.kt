@@ -45,7 +45,14 @@ internal fun SeekThumbnailOverlay(
 ) {
     val timeline by viewModel.playbackTimeline.collectAsState()
     var shown by remember { mutableStateOf<Pair<Long, ImageBitmap>?>(null) }
-    val position = previewPositionMs ?: return
+    // 11/12 (David : « pas de vignette visible ») : la vignette reste 1,5 s après le saut au lieu de disparaître
+    // aussitôt, et un cadre « SCAN » apparaît tout de suite pendant que l'image arrive.
+    var linger by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(previewPositionMs) {
+        if (previewPositionMs != null) linger = previewPositionMs
+        else if (linger != null) { kotlinx.coroutines.delay(1_500L); linger = null }
+    }
+    val position = previewPositionMs ?: linger ?: return
     if (timeline.isLive || timeline.duration <= 0L) return
 
     val bucket = position / 10_000L
@@ -61,7 +68,8 @@ internal fun SeekThumbnailOverlay(
                 shown = wanted to thermal666(bitmap).asImageBitmap()
             }
     }
-    val (shownBucket, image) = shown ?: return
+    val shownBucket = shown?.first
+    val image = shown?.second
     val isCurrent = shownBucket == bucket
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -78,7 +86,7 @@ internal fun SeekThumbnailOverlay(
                 .padding(bottom = if (controlsVisible) 160.dp else 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
+            if (image != null) Image(
                 bitmap = image,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -88,7 +96,16 @@ internal fun SeekThumbnailOverlay(
                     .background(Color.Black)
                     .border(2.dp, Color.White.copy(alpha = 0.85f), shape)
                     .alpha(if (isCurrent) 1f else 0.45f)
-            )
+            ) else androidx.compose.foundation.layout.Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(thumbWidth, thumbHeight)
+                    .clip(shape)
+                    .background(Color(0xFF0A0420))
+                    .border(2.dp, com.nuvio.tv.ui.components.Font666.Green.copy(alpha = 0.7f), shape)
+            ) {
+                Text("SCAN…", style = MaterialTheme.typography.titleSmall, color = com.nuvio.tv.ui.components.Font666.Green)
+            }
             Text(
                 text = formatThumbTime(position),
                 style = MaterialTheme.typography.titleSmall,

@@ -1302,20 +1302,24 @@ fun PlayerScreen(
                 !postPlayRecommendationState.isVisible &&
                 uiState.postPlayMode !is PostPlayMode.StillWatching,
             enter = fadeIn(animationSpec = tween(200)),
-            exit = fadeOut(animationSpec = tween(520))
+            exit = fadeOut(animationSpec = tween(1400, easing = androidx.compose.animation.core.FastOutLinearInEasing))
         ) {
             val context = LocalContext.current
             // 11/12 (David, idée Predator) : en disparaissant, les commandes ondulent une demi-seconde, comme le
             // camouflage qui s'active (léger : un simple tremblé horizontal pendant le fondu).
             val cloak666 by transition.animateFloat(
-                transitionSpec = { tween(520) }, label = "cloak666"
+                transitionSpec = { tween(1400) }, label = "cloak666"
             ) { st -> if (st == androidx.compose.animation.EnterExitState.PostExit) 1f else 0f }
             Box(Modifier.fillMaxSize().graphicsLayer {
                 val k = cloak666
+                // 11/12 (David : « trop bref, trop rapide ») : 1,4 s, ondulation plus ample et scintillement.
                 if (k > 0f) {
-                    translationX = kotlin.math.sin(k * 38f) * 7.dp.toPx() * k
-                    scaleX = 1f + 0.015f * k
-                    scaleY = 1f - 0.01f * k
+                    val e = kotlin.math.sin(k * 3.1416f)            // monte puis retombe
+                    translationX = kotlin.math.sin(k * 46f) * 16.dp.toPx() * (0.35f + e)
+                    translationY = kotlin.math.sin(k * 29f + 1.3f) * 4.dp.toPx() * e
+                    scaleX = 1f + 0.05f * e
+                    scaleY = 1f - 0.025f * e
+                    alpha = 1f - 0.45f * kotlin.math.abs(kotlin.math.sin(k * 61f)) * e
                 }
             }) {
                 PlayerControlsOverlay(

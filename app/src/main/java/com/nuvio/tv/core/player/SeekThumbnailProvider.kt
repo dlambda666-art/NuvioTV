@@ -24,6 +24,10 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
     // 15/11 : quand le lecteur d'images d'Android échoue (MKV 4K, HDR, Dolby Vision, liens debrid…),
     // FFmpeg prend le relais, dans un processus à part (ThumbService666).
     private val ffmpeg666 = context?.let { ThumbService666.Client(it) }
+    // 11/12 (David : « pas de vignette visible ») : ce qui se passe s'écrit dans le Rapport (étapes du lecteur).
+    private val app666 = context?.applicationContext
+    private var firstNoted666 = false
+    private fun note666(step: String) { app666?.let { com.nuvio.tv.core.tools.Lecteur666.note(it, "vignettes : $step") } }
     private var useFfmpegFor666: String? = null
     private var ffmpegFailures666 = 0
     private val dispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -56,6 +60,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                         blackCount++
                         if (blackCount >= 2) {
                             Log.d(TAG, "black frames only: thumbnails disabled for this stream")
+                            note666("images noires (HDR / Dolby Vision ?) → FFmpeg")
                             failedUrl = url
                             cache.evictAll()
                         }
@@ -67,11 +72,12 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                     // Le fichier ne se laisse pas parcourir (enregistrement TV, MKV sans index…) :
                     // on renvoie toujours la même image. Mieux vaut ne rien montrer qu'une image fausse.
                     Log.d(TAG, "same frame at different positions: thumbnails disabled for this stream")
+                    note666("toujours la même image → FFmpeg")
                     failedUrl = url
                     cache.evictAll()
                     return@withLock ffmpegFrame666(url, headers, bucket)
                 }
-                frame?.also { cache.put(bucket, it) } ?: ffmpegFrame666(url, headers, bucket)
+                frame?.also { cache.put(bucket, it); firstImage666("Android") } ?: ffmpegFrame666(url, headers, bucket)
             }
         }
     }
@@ -84,11 +90,25 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         if (ffmpegFailures666 >= 3) return null
         useFfmpegFor666 = url
         val timeUs = (bucket * BUCKET_MS + BUCKET_MS / 2) * 1000L
+        val t0 = android.os.SystemClock.elapsedRealtime()
         val frame = client.frame(url, headers, timeUs)?.takeUnless { isBlack(it) }
-        if (frame == null) { ffmpegFailures666++; return null }
+        if (frame == null) {
+            ffmpegFailures666++
+            note666("FFmpeg sans image (" + (android.os.SystemClock.elapsedRealtime() - t0) / 100 / 10.0 + " s)" +
+                if (ffmpegFailures666 >= 3) " → plus de vignettes pour ce film" else "")
+            return null
+        }
+        firstImage666("FFmpeg")
         ffmpegFailures666 = 0
         cache.put(bucket, frame)
         return frame
+    }
+
+    private var askedAt666 = 0L
+    private fun firstImage666(how: String) {
+        if (firstNoted666) return
+        firstNoted666 = true
+        note666("1re image prête ($how, " + (android.os.SystemClock.elapsedRealtime() - askedAt666) / 100 / 10.0 + " s)")
     }
 
     private fun grab(mmr: MediaMetadataRetriever, timeUs: Long, option: Int): Bitmap? = runCatching {
@@ -141,12 +161,15 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
 
     private fun open(url: String, headers: Map<String, String>): MediaMetadataRetriever? {
         val mmr = MediaMetadataRetriever()
+        val t0 = android.os.SystemClock.elapsedRealtime()
         return runCatching {
             mmr.setDataSource(url, headers)
+            note666("fichier ouvert (" + (android.os.SystemClock.elapsedRealtime() - t0) / 100 / 10.0 + " s)")
             retriever = mmr
             mmr
         }.onFailure {
             Log.d(TAG, "cannot open stream for thumbnails: ${it.message}")
+            note666("Android n'ouvre pas le fichier → FFmpeg")
             runCatching { mmr.release() }
             failedUrl = url
         }.getOrNull()
@@ -156,6 +179,8 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         retriever?.let { runCatching { it.release() } }
         retriever = null
         openedUrl = url
+        firstNoted666 = false
+        askedAt666 = android.os.SystemClock.elapsedRealtime()
         useFfmpegFor666 = null
         ffmpegFailures666 = 0
         cache.evictAll()
