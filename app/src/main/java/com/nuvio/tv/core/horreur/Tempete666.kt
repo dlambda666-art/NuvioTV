@@ -95,9 +95,13 @@ object Tempete666 {
     fun stormRadius(f: FloatArray): Float =
         if (isFront(f)) 44f + 52f * frac(f[3] * 3.3f)
         else { val q = (f[2] - 0.4f) / 0.6f; 2.4f + 18f * Math.pow(q.coerceIn(0f, 1f).toDouble(), 2.6).toFloat() }
-    fun stormAlpha(f: FloatArray): Float =
-        if (isFront(f)) 0.35f + 0.2f * frac(f[3] * 5.1f)
-        else { val q = (f[2] - 0.4f) / 0.6f; 0.42f + 0.48f * q }   // 10/12 : le lointain plus pâle (brume), le proche plus franc
+    fun stormAlpha(f: FloatArray): Float {
+        val a = if (isFront(f)) 0.35f + 0.2f * frac(f[3] * 5.1f)
+            else { val q = (f[2] - 0.4f) / 0.6f; 0.42f + 0.48f * q }   // 10/12 : le lointain plus pâle (brume), le proche plus franc
+        // 11/12 (David : « quelques flocons sur la gauche tirent encore sur le rose ») : un rouge trop transparent
+        // sur la brume claire du fond devient rose → les flocons rouges restent assez opaques pour rester sang.
+        return if (isWhite(f)) a else a.coerceAtLeast(if (isFront(f)) 0.5f else 0.66f)
+    }
     /** Case de l'atlas. */
     fun stormShape(f: FloatArray): Int = if (isFront(f)) (frac(f[3] * 11.7f) * FRONT_CELLS).toInt().coerceIn(0, FRONT_CELLS - 1)
         else (frac(f[3] * 13.37f) * ATLAS_CELLS).toInt().coerceIn(0, ATLAS_CELLS - 1)
