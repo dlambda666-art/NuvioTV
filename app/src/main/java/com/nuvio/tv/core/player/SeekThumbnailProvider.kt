@@ -51,6 +51,8 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                 val mmr = retriever ?: open(url, headers) ?: return@withLock ffmpegFrame666(url, headers, bucket)
                 val timeUs = (bucket * BUCKET_MS + BUCKET_MS / 2) * 1000L
                 var frame = grab(mmr, timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: grab(mmr, timeUs, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)   // 11/12 : 2e essai
+                if (frame == null && !androidNullNoted666) { androidNullNoted666 = true; note666("Android ne sort pas d'image → FFmpeg") }
                 // 666TV : image toute noire (souvent en 4K HDR / Dolby Vision, que la Shield ne sait
                 // pas « photographier ») : on réessaie un peu plus loin, puis on n'affiche plus rien.
                 if (frame != null && isBlack(frame)) {
@@ -83,6 +85,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
     }
 
     private var blackCount = 0
+    private var androidNullNoted666 = false
 
     /** 15/11 : l'image par FFmpeg (processus à part). Trois échecs de suite → on arrête pour ce fichier. */
     private suspend fun ffmpegFrame666(url: String, headers: Map<String, String>, bucket: Long): Bitmap? {
@@ -94,7 +97,8 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         val frame = client.frame(url, headers, timeUs)?.takeUnless { isBlack(it) }
         if (frame == null) {
             ffmpegFailures666++
-            note666("FFmpeg sans image (" + (android.os.SystemClock.elapsedRealtime() - t0) / 100 / 10.0 + " s)" +
+            note666("FFmpeg sans image (" + (android.os.SystemClock.elapsedRealtime() - t0) / 100 / 10.0 + " s" +
+                (client.lastFailure?.let { " : $it" } ?: "") + ")" +
                 if (ffmpegFailures666 >= 3) " → plus de vignettes pour ce film" else "")
             return null
         }
@@ -188,6 +192,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         firstSignatureBucket = -1
         stuckCount = 0
         blackCount = 0
+        androidNullNoted666 = false
     }
 
     suspend fun release() = withContext(dispatcher) {

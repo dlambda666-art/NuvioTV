@@ -104,12 +104,21 @@ class ThumbService666 : Service() {
             bound = runCatching { app.bindService(Intent(app, ThumbService666::class.java), connection, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
         }
 
-        suspend fun frame(url: String, headers: Map<String, String>, timeUs: Long, timeoutMs: Long = 8_000L): Bitmap? {
+        /** 11/12 : pourquoi la dernière demande n'a rien donné (pour le Rapport). */
+        @Volatile var lastFailure: String? = null
+
+        suspend fun frame(url: String, headers: Map<String, String>, timeUs: Long, timeoutMs: Long = 15_000L): Bitmap? {
+            lastFailure = null
             ensureBound()
-            // le premier lancement du processus prend un instant
+            // le premier lancement du processus prend un instant — 11/12 (Rapport de David : « FFmpeg sans image
+            // (3,0 s) » trois fois) : 3 s ne suffisaient pas pendant qu'un film 4K tourne → jusqu'à 12 s
             var waited = 0L
-            while (service == null && waited < 3_000L) { kotlinx.coroutines.delay(100L); waited += 100L }
-            val s = service ?: return null
+            while (service == null && waited < 12_000L) { kotlinx.coroutines.delay(100L); waited += 100L }
+            val s = service ?: run {
+                lastFailure = if (bound) "le processus des images ne démarre pas" else "Android refuse le processus des images"
+                bound = false   // on retentera de le lancer à la prochaine demande
+                return null
+            }
             val id = ids.incrementAndGet()
             val deferred = CompletableDeferred<ByteArray?>()
             waiting[id] = deferred
@@ -123,7 +132,10 @@ class ThumbService666 : Service() {
                 }
             }
             if (runCatching { s.send(msg) }.isFailure) { waiting.remove(id); return null }
-            val bytes = withTimeoutOrNull(timeoutMs) { deferred.await() } ?: run { waiting.remove(id); null } ?: return null
+            val got = withTimeoutOrNull(timeoutMs) { deferred.await() ?: ByteArray(0) }
+            if (got == null) { waiting.remove(id); lastFailure = "trop long (" + timeoutMs / 1000 + " s)"; return null }
+            if (got.isEmpty()) { lastFailure = if (service == null) "le processus des images est tombé (fichier bizarre ?)" else "FFmpeg n'a pas su lire ce moment du fichier"; return null }
+            val bytes = got
             return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }
 
