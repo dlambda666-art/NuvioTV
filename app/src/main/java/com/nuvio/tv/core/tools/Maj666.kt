@@ -107,6 +107,32 @@ object Maj666 {
         return ok
     }
 
+    /** 11/12 : installe la version [version] publiée (APK de son ABI) sur l'autre Shield, par le débogage réseau. */
+    fun installOnPeer(context: Context, peer: Lien666.Peer, version: String): Boolean = runCatching {
+        Dadb.create(peer.host, ADB_PORT, keyPair(context)).use { d ->
+            val abis = runCatching { d.shell("getprop ro.product.cpu.abilist").output.trim() }.getOrDefault("")
+                .split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val want = pickAbi(abis) ?: "armeabi-v7a"
+            val apk = if (version == myName(context) && want == myAbi(context)) File(context.applicationInfo.sourceDir)
+                else download(context, version, want)
+            com.nuvio.tv.core.wake.Maj666.note(context, "j'installe la $version sur l'autre Shield (${peer.name}), à sa demande")
+            d.install(apk)
+        }
+        true
+    }.getOrElse {
+        com.nuvio.tv.core.wake.Maj666.note(context, "installation de la $version sur l'autre Shield ratée : " + (it.message ?: "?").take(80))
+        false
+    }
+
+    /** 11/12 : demande à l'autre Shield de nous installer [version]. Vrai si elle a dit oui. */
+    fun askPeerToInstallMe(version: String): Boolean = runCatching {
+        val p = Lien666.peer ?: return false
+        val c = (java.net.URL(p.base + "/maj-moi?v=" + version).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 4_000; readTimeout = 6_000
+        }
+        try { c.responseCode == 200 && c.inputStream.bufferedReader().readText().trim() == "ok" } finally { c.disconnect() }
+    }.getOrDefault(false)
+
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->

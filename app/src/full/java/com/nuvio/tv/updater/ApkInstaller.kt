@@ -51,7 +51,16 @@ object ApkInstaller {
             Thread.sleep(1_500L)
         }
         runCatching { System.gc() }
-        // 11/12 : d'abord le chemin sans fenêtre (débogage réseau de cette Shield), celui qui ne fige jamais
+        // 11/12 (Rapports des deux Shields : installée par elle-même → gel, même par le débogage réseau ; installée
+        // par l'autre Shield → jamais de gel) : on demande d'abord à l'autre Shield de nous installer.
+        val version666 = runCatching {
+            @Suppress("DEPRECATION") context.packageManager.getPackageArchiveInfo(apkFile.path, 0)?.versionName
+        }.getOrNull()
+        if (version666 != null && com.nuvio.tv.core.tools.Maj666.askPeerToInstallMe(version666)) {
+            com.nuvio.tv.core.wake.Maj666.note(context, "l'autre Shield m'installe la $version666")
+            return
+        }
+        // sinon : par le débogage réseau de cette Shield
         com.nuvio.tv.core.wake.Maj666.note(context, "installation par le débogage réseau…")
         if (com.nuvio.tv.core.tools.Maj666.selfInstall(context, apkFile)) return
         com.nuvio.tv.core.wake.Maj666.note(context, "débogage réseau pas possible → fenêtre de confirmation")
