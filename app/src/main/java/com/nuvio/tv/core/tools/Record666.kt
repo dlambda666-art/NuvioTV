@@ -363,13 +363,14 @@ object Record666 {
         var rec = rec0
         var relinks = 0
         rec.file.parentFile?.mkdirs()
+        app666 = context.applicationContext
         fetchImages(rec)
         var attempts = 0
         var total = rec.total
         while (true) {
             if (cancelled.contains(rec.id)) return Status.FAILED to "annulé"
             // Le film passe avant : pause pendant la lecture.
-            if (Announce666.inPlayer()) {
+            if (watching666(context)) {
                 note(rec.id, rec.partFile.length(), total, "⏸ En pause pendant le film")
                 delay(5_000)
                 continue
@@ -453,6 +454,19 @@ object Record666 {
     }
 
     /** Copie le flux ; renvoie true si on s'est arrêté pour laisser passer un film. */
+    /**
+     * 11/12 (David : « RTL play fige sans arrêt ») : un enregistrement auto qui télécharge à fond pendant qu'on
+     * regarde RTL play / TF1+ / Auvio prend toute la connexion. Maintenant il se met en pause dès que quelque chose
+     * joue sur la Shield (film de Frank, son d'une autre appli, appli de TV en direct devant), pas seulement Frank.
+     */
+    private fun watching666(context: Context?): Boolean {
+        if (Announce666.inPlayer()) return true
+        val c = context ?: return false
+        if (runCatching { (c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive }.getOrDefault(false)) return true
+        return com.nuvio.tv.core.wake.Rescue666.isOrange(c, com.nuvio.tv.core.wake.Return666.foreground666)
+    }
+    @Volatile private var app666: Context? = null
+
     private fun copyStream(rec: Rec, input: java.io.InputStream, start: Long, total: Long): Boolean {
         var done = start
         var lastTick = System.currentTimeMillis()
@@ -472,7 +486,7 @@ object Record666 {
                         speed = (done - lastBytes) * 1000 / (now - lastTick)
                         lastTick = now; lastBytes = done
                         note(rec.id, done, total, null, speed)
-                        if (Announce666.inPlayer()) return true
+                        if (watching666(app666)) return true
                     }
                 }
             }

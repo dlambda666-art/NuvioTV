@@ -138,6 +138,9 @@ object Return666 {
     }
 
     /** Ouvre FrankenStream (depuis le service : Android l'autorise toujours à un service d'accessibilité). */
+    /** 11/12 : l'appli au premier plan (vue par le service), pour mettre les téléchargements en pause devant RTL play. */
+    @Volatile var foreground666: String? = null
+
     fun bringBack(context: Context) {
         val launch = context.packageManager.getLeanbackLaunchIntentForPackage(context.packageName)
             ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -210,6 +213,7 @@ class Return666Service : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (!Return666.isTransient(pkg)) Return666.foreground666 = pkg
         // 11/12 : pendant qu'une mise à jour s'installe (fenêtre de confirmation, Android qui travaille), on ne
         // ramène pas Frank par-dessus
         if (Garde666.updatingRecently(this)) return
