@@ -156,7 +156,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         // 5/12 : l'épitaphe — le dernier film fini, gravé sur la grande tombe de droite
         val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
         if (epCur != epCache[0]) { epCache[0] = epCur; epCache[1] = com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
-        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
+        @Suppress("UNCHECKED_CAST") (epCache[1] as? List<String>)?.let { drawEpitaph666(it, alpha, plaque666, crane666, t) }
         // les spectres (en silence), lumière additive comme dans l'écran de veille
         ghosts.removeAll { t - it.start > it.duration }
         // 5/12 (David) : à l'ouverture de la morgue ou de la pierre, les spectres du cimetière disparaissent net
@@ -371,7 +371,7 @@ private fun DrawScope.drawFog666(t: Float, alpha: Float) {
 }
 
 /** 5/12 : texte gravé (creux sombre + arête claire) sur la grande tombe de droite. */
-private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: ImageBitmap, crane: ImageBitmap? = null) {
+private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: ImageBitmap, crane: ImageBitmap? = null, t: Float = 0f) {
     val w = size.width; val h = size.height
     val cx = w * (1775f / 1920f)
     var y = h * (700f / 1072f)
@@ -414,6 +414,10 @@ private fun DrawScope.drawEpitaph666(lines: List<String>, alpha: Float, plaque: 
             crane, dstOffset = androidx.compose.ui.unit.IntOffset((cx - sw / 2).toInt(), (pTop - sh + ph * 0.12f).toInt()),
             dstSize = androidx.compose.ui.unit.IntSize(sw.toInt(), sh.toInt()), alpha = alpha
         )
+        // 11/12 (David) : le viseur du Predator (trois points laser) se cale sur le front du crâne, puis fumée
+        com.nuvio.tv.core.horreur.Horreur666.trophyLaser((t * 1000f).toLong())?.let { p ->
+            drawPredatorLaser666(Offset(cx, pTop - sh + ph * 0.12f + sh * 0.34f), sw * 0.075f, p, t, alpha * (if (alpha >= 0.99f) 1f else 0f))
+        }
     }
     for ((p, size) in rows) {
         if (p.isNotEmpty()) {
@@ -445,4 +449,64 @@ private fun wrap(s: String, p: android.graphics.Paint, maxW: Float): List<String
 /** Pour les autres écrans (cimetière derrière la pierre) : l'ombre de la lune selon la vraie phase. */
 object MoonPhaseDraw666 {
     fun DrawScope.draw(c: Offset, r: Float, phase: Float) = drawMoonPhase666(c, r, phase)
+}
+
+/**
+ * 11/12 (David : « ravoir mon laser à trois points avec la fumée qui s'en suit ») : repris de l'ancienne scène
+ * Predator / Frank (25/11) : trois points arrivent des coins et se calent en triangle (1,5 s), à 5 s le laser
+ * chauffe : lueur orange et fumée qui monte. Ne dessine rien hors de ses 10 s toutes les 30 s.
+ */
+private fun DrawScope.drawPredatorLaser666(c: Offset, spacing: Float, p: Float, tSec: Float, alpha: Float) {
+    if (alpha <= 0.01f) return
+    val t = tSec.toDouble()
+    val spread = com.nuvio.tv.core.horreur.Horreur666.laserSpread(p)
+    val smoke = com.nuvio.tv.core.horreur.Horreur666.laserSmoke(p)
+    val fade = minOf(1f, (1f - p) * 20f) * alpha
+    val u1 = size.width / 1920f
+    if (smoke > 0f) {
+        drawCircle(
+            brush = Brush.radialGradient(listOf(Color(0xFFFF6A1A).copy(alpha = 0.35f * smoke * fade), Color.Transparent), center = c, radius = 30f * u1),
+            radius = 30f * u1, center = c
+        )
+        for (k in 0 until 12) {
+            val u = ((t * 0.28 + k / 12.0) % 1.0).toFloat()
+            val r = (12f + 55f * u) * u1
+            val sc = Offset(
+                c.x + ((k % 3) - 1) * 6f * u1 + 28f * u1 * kotlin.math.sin(t * 1.1 + k * 1.7).toFloat() * u,
+                c.y - 8f * u1 - 240f * u1 * u
+            )
+            val a = 0.85f * smoke * fade * (if (u < 0.12f) u / 0.12f else 1f - (u - 0.12f) / 0.88f)
+            drawCircle(
+                brush = Brush.radialGradient(listOf(Color(0xFFE4E0DA).copy(alpha = a), Color(0xFFBDB8B0).copy(alpha = a * 0.45f), Color.Transparent), center = sc, radius = r),
+                radius = r, center = sc
+            )
+        }
+    }
+    val red = Color(0xFFFF2D23)
+    val dark = Color(0xFF140000)
+    listOf(-90.0, 30.0, 150.0).forEachIndexed { i, deg ->
+        val a = Math.toRadians(deg).toFloat()
+        val from = Math.toRadians(deg + 40.0 * spread).toFloat()
+        val far = 520f * u1 * spread
+        val jitter = (0.5f + 1.4f * spread) * u1 * kotlin.math.sin(t * 23.0 + i * 2.1).toFloat()
+        val pt = Offset(
+            c.x + spacing * kotlin.math.cos(a) + far * kotlin.math.cos(from) + jitter,
+            c.y + spacing * kotlin.math.sin(a) + far * kotlin.math.sin(from) - jitter
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFF281E).copy(alpha = 0.85f * fade), Color(0xFFFF1414).copy(alpha = 0.4f * fade), Color.Transparent),
+                center = pt, radius = 14f * u1
+            ),
+            radius = 14f * u1, center = pt
+        )
+        val g = 10f * u1 * (0.88f + 0.12f * kotlin.math.sin(t * 9.0 + i).toFloat())
+        val hO = Offset(g, 0f); val vO = Offset(0f, g * 0.7f)
+        drawLine(dark.copy(alpha = 0.55f * fade), pt - hO, pt + hO, strokeWidth = 4f * u1)
+        drawLine(dark.copy(alpha = 0.55f * fade), pt - vO, pt + vO, strokeWidth = 4f * u1)
+        drawLine(red.copy(alpha = fade), pt - hO, pt + hO, strokeWidth = 2f * u1)
+        drawLine(red.copy(alpha = fade), pt - vO, pt + vO, strokeWidth = 2f * u1)
+        drawCircle(dark.copy(alpha = 0.6f * fade), radius = 4f * u1, center = pt)
+        drawCircle(Color(0xFFFFF4F0).copy(alpha = fade), radius = 2.6f * u1, center = pt)
+    }
 }

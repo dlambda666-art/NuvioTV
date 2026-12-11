@@ -120,6 +120,15 @@ class Horreur666Test {
         assertEquals(1f, Horreur666.laserSmoke(0.95f), 0.001f)
     }
 
+    @Test fun `laser sur le crane trophee - 10 s toutes les 30 s`() {
+        assertNull(Horreur666.trophyLaser(5_000))
+        assertEquals(0f, Horreur666.trophyLaser(12_000)!!, 0.001f)
+        assertNotNull(Horreur666.trophyLaser(21_500))
+        assertNull(Horreur666.trophyLaser(22_500))
+        assertNull(Horreur666.trophyLaser(40_000))
+        assertNotNull(Horreur666.trophyLaser(42_500))
+    }
+
     @Test fun `vision thermique 7 s toutes les 5 min, froid bleu chaud rouge`() {
         assertNull(Horreur666.thermalVision(60_000))
         assertNotNull(Horreur666.thermalVision(90_000 + 1_000))

@@ -164,6 +164,17 @@ object Horreur666 {
     /** Règle pure (testée) : la fumée sous les points : rien avant 5 s, puis elle monte de plus en plus (0..1). */
     fun laserSmoke(progress: Float): Float = if (progress < 0.5f) 0f else ((progress - 0.5f) / 0.3f).coerceAtMost(1f)
 
+    /**
+     * 11/12 (David : « ravoir mon laser à trois points avec la fumée ») : le viseur revient, calé sur le front du
+     * crâne trophée de la tombe. Règle pure (testée) : 10 s toutes les 30 s, la première fois 12 s après l'arrivée.
+     */
+    fun trophyLaser(tMs: Long): Float? {
+        val u = tMs - 12_000L
+        if (u < 0) return null
+        val p = Math.floorMod(u, LASER_EVERY_MS)
+        return if (p < LASER_SHOW_MS) p.toFloat() / LASER_SHOW_MS else null
+    }
+
     // ---------- Predator : vision thermique dans l'écran de veille ----------
     const val THERMAL_EVERY_MS = 5 * 60_000L
     const val THERMAL_SHOW_MS = 7_000L
