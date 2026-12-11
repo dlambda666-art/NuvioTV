@@ -126,15 +126,33 @@ object Announce666 {
      * (ce premier appui la ferme, il n'arrive pas à l'autre appli). À appeler sur le fil principal.
      */
     /** Affiche téléchargée hors du fil principal (petite taille), puis posée dans la bannière. */
-    private fun loadPoster(url: String, onLoaded: (android.graphics.Bitmap) -> Unit) {
+    private fun loadPoster(app: Context, url: String, onLoaded: (android.graphics.Bitmap) -> Unit) {
+        // 11/12 (David : « pas eu l'affiche, cadre gris vide » pour Projet dernière chance) : le simple
+        // téléchargement maison ratait parfois. On passe d'abord par le chargeur d'images de Frank (Coil :
+        // cache, OkHttp, nouvelles tentatives), puis l'ancien téléchargement en secours, 3 essais.
         Thread {
-            runCatching {
-                if (url.startsWith("file:")) android.graphics.BitmapFactory.decodeFile(android.net.Uri.parse(url).path)
-                else (java.net.URL(url).openConnection() as java.net.HttpURLConnection).run {
-                    connectTimeout = 8000; readTimeout = 8000
-                    try { inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } } finally { disconnect() }
+            var bmp: android.graphics.Bitmap? = null
+            if (!url.startsWith("file:")) bmp = runCatching {
+                kotlinx.coroutines.runBlocking {
+                    val req = coil3.request.ImageRequest.Builder(app).data(url).size(coil3.size.Size(160, 240)).build()
+                    val res = coil3.SingletonImageLoader.get(app).execute(req)
+                    ((res as? coil3.request.SuccessResult)?.image as? coil3.BitmapImage)?.bitmap
                 }
-            }.getOrNull()?.let(onLoaded)
+            }.getOrNull()
+            var tries = 0
+            while (bmp == null && tries < 3) {
+                tries++
+                bmp = runCatching {
+                    if (url.startsWith("file:")) android.graphics.BitmapFactory.decodeFile(android.net.Uri.parse(url).path)
+                    else (java.net.URL(url).openConnection() as java.net.HttpURLConnection).run {
+                        connectTimeout = 10_000; readTimeout = 10_000; instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "FrankenStream")
+                        try { inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } } finally { disconnect() }
+                    }
+                }.getOrNull()
+                if (bmp == null && tries < 3) Thread.sleep(1500L * tries)
+            }
+            bmp?.let(onLoaded)
         }.start()
     }
 
@@ -212,7 +230,7 @@ object Announce666 {
                 row.addView(text(line, 16f, Color.WHITE), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 box.addView(row)
                 exorcise(row)
-                loadPoster(url) { bmp -> img.post { img.setImageBitmap(bmp) } }
+                loadPoster(app, url) { bmp -> img.post { img.setImageBitmap(bmp) } }
             }
             box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0x8F, 0x8A, 0x85)))
             // 21/11 : Frank surgit à côté de l'annonce, aussi par-dessus les autres applis (comme dans le Calendrier)
