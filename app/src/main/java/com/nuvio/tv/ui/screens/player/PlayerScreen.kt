@@ -91,6 +91,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1301,79 +1302,93 @@ fun PlayerScreen(
                 !postPlayRecommendationState.isVisible &&
                 uiState.postPlayMode !is PostPlayMode.StillWatching,
             enter = fadeIn(animationSpec = tween(200)),
-            exit = fadeOut(animationSpec = tween(200))
+            exit = fadeOut(animationSpec = tween(520))
         ) {
             val context = LocalContext.current
-            PlayerControlsOverlay(
-                uiState = uiState,
-                viewModel = viewModel,
-                playPauseFocusRequester = playPauseFocusRequester,
-                progressBarFocusRequester = progressBarFocusRequester,
-                streamInfoFocusRequester = streamInfoFocusRequester,
-                reportCodeVisible = reportCodeVisible,
-                progressBarUpFocusRequester = when {
-                    skipButtonActuallyVisible -> skipIntroFocusRequester
-                    uiState.postPlayMode is PostPlayMode.AutoPlay -> nextEpisodeFocusRequester
-                    else -> null
-                },
-                onPlayPause = { viewModel.onEvent(PlayerEvent.OnPlayPause) },
-                onPlayNextEpisode = { viewModel.onEvent(PlayerEvent.OnPlayNextEpisode) },
-                onSeekForward = { viewModel.onEvent(PlayerEvent.OnSeekForward) },
-                onSeekBackward = { viewModel.onEvent(PlayerEvent.OnSeekBackward) },
-                onSeekTo = { viewModel.onEvent(PlayerEvent.OnSeekTo(it)) },
-                onShowChaptersPanel = { viewModel.onEvent(PlayerEvent.OnShowChaptersPanel) },
-                onShowEpisodesPanel = { viewModel.onEvent(PlayerEvent.OnShowEpisodesPanel) },
-                onShowSourcesPanel = { viewModel.onEvent(PlayerEvent.OnShowSourcesPanel) },
-                onShowAudioDialog = { viewModel.onEvent(PlayerEvent.OnShowAudioOverlay) },
-                onShowSubtitleDialog = { viewModel.onEvent(PlayerEvent.OnShowSubtitleOverlay) },
-                onShowSpeedDialog = { viewModel.onEvent(PlayerEvent.OnShowSpeedDialog) },
-                onToggleAspectRatio = {
-                    Log.d("PlayerScreen", "onToggleAspectRatio called - dispatching event")
-                    viewModel.onEvent(PlayerEvent.OnToggleAspectRatio)
-                },
-                onSwitchPlayerEngine = { viewModel.onEvent(PlayerEvent.OnSwitchInternalPlayerEngine) },
-                onReportPlaybackIssue = { viewModel.onEvent(PlayerEvent.OnReportPlaybackIssue) },
-                onToggleMoreActions = {
-                    if (uiState.showMoreDialog) {
-                        viewModel.onEvent(PlayerEvent.OnDismissMoreDialog)
-                    } else {
-                        viewModel.onEvent(PlayerEvent.OnShowMoreDialog)
-                    }
-                },
-                onOpenInExternalPlayer = {
-                    if (!externalHandoffInProgress) {
-                        externalHandoffInProgress = true
-                        val timeline = viewModel.playbackTimeline.value
-                        val completed = !timeline.isLive &&
-                            timeline.duration > 0L &&
-                            (timeline.currentPosition.toFloat() / timeline.duration.toFloat()) >= WatchProgress.COMPLETED_THRESHOLD
-                        viewModel.launchInExternalPlayer(context, timeline.currentPosition) { launched ->
-                            externalHandoffInProgress = false
-                            if (launched && !exitDispatched) {
-                                exitDispatched = true
-                                currentOnBackPress(
-                                    uiState.currentVideoId,
-                                    uiState.currentSeason,
-                                    uiState.currentEpisode,
-                                    uiState.streamAutoPlayMode != StreamAutoPlayMode.MANUAL,
-                                    completed
-                                )
+            // 11/12 (David, idée Predator) : en disparaissant, les commandes ondulent une demi-seconde, comme le
+            // camouflage qui s'active (léger : un simple tremblé horizontal pendant le fondu).
+            val cloak666 by transition.animateFloat(
+                transitionSpec = { tween(520) }, label = "cloak666"
+            ) { st -> if (st == androidx.compose.animation.EnterExitState.PostExit) 1f else 0f }
+            Box(Modifier.fillMaxSize().graphicsLayer {
+                val k = cloak666
+                if (k > 0f) {
+                    translationX = kotlin.math.sin(k * 38f) * 7.dp.toPx() * k
+                    scaleX = 1f + 0.015f * k
+                    scaleY = 1f - 0.01f * k
+                }
+            }) {
+                PlayerControlsOverlay(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    playPauseFocusRequester = playPauseFocusRequester,
+                    progressBarFocusRequester = progressBarFocusRequester,
+                    streamInfoFocusRequester = streamInfoFocusRequester,
+                    reportCodeVisible = reportCodeVisible,
+                    progressBarUpFocusRequester = when {
+                        skipButtonActuallyVisible -> skipIntroFocusRequester
+                        uiState.postPlayMode is PostPlayMode.AutoPlay -> nextEpisodeFocusRequester
+                        else -> null
+                    },
+                    onPlayPause = { viewModel.onEvent(PlayerEvent.OnPlayPause) },
+                    onPlayNextEpisode = { viewModel.onEvent(PlayerEvent.OnPlayNextEpisode) },
+                    onSeekForward = { viewModel.onEvent(PlayerEvent.OnSeekForward) },
+                    onSeekBackward = { viewModel.onEvent(PlayerEvent.OnSeekBackward) },
+                    onSeekTo = { viewModel.onEvent(PlayerEvent.OnSeekTo(it)) },
+                    onShowChaptersPanel = { viewModel.onEvent(PlayerEvent.OnShowChaptersPanel) },
+                    onShowEpisodesPanel = { viewModel.onEvent(PlayerEvent.OnShowEpisodesPanel) },
+                    onShowSourcesPanel = { viewModel.onEvent(PlayerEvent.OnShowSourcesPanel) },
+                    onShowAudioDialog = { viewModel.onEvent(PlayerEvent.OnShowAudioOverlay) },
+                    onShowSubtitleDialog = { viewModel.onEvent(PlayerEvent.OnShowSubtitleOverlay) },
+                    onShowSpeedDialog = { viewModel.onEvent(PlayerEvent.OnShowSpeedDialog) },
+                    onToggleAspectRatio = {
+                        Log.d("PlayerScreen", "onToggleAspectRatio called - dispatching event")
+                        viewModel.onEvent(PlayerEvent.OnToggleAspectRatio)
+                    },
+                    onSwitchPlayerEngine = { viewModel.onEvent(PlayerEvent.OnSwitchInternalPlayerEngine) },
+                    onReportPlaybackIssue = { viewModel.onEvent(PlayerEvent.OnReportPlaybackIssue) },
+                    onToggleMoreActions = {
+                        if (uiState.showMoreDialog) {
+                            viewModel.onEvent(PlayerEvent.OnDismissMoreDialog)
+                        } else {
+                            viewModel.onEvent(PlayerEvent.OnShowMoreDialog)
+                        }
+                    },
+                    onOpenInExternalPlayer = {
+                        if (!externalHandoffInProgress) {
+                            externalHandoffInProgress = true
+                            val timeline = viewModel.playbackTimeline.value
+                            val completed = !timeline.isLive &&
+                                timeline.duration > 0L &&
+                                (timeline.currentPosition.toFloat() / timeline.duration.toFloat()) >= WatchProgress.COMPLETED_THRESHOLD
+                            viewModel.launchInExternalPlayer(context, timeline.currentPosition) { launched ->
+                                externalHandoffInProgress = false
+                                if (launched && !exitDispatched) {
+                                    exitDispatched = true
+                                    currentOnBackPress(
+                                        uiState.currentVideoId,
+                                        uiState.currentSeason,
+                                        uiState.currentEpisode,
+                                        uiState.streamAutoPlayMode != StreamAutoPlayMode.MANUAL,
+                                        completed
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                onShowStreamInfo = {
-                    restoreStreamInfoFocus = true
-                    viewModel.onEvent(PlayerEvent.OnShowStreamInfo)
-                },
-                onResetHideTimer = {
-                    viewModel.scheduleHideControls()
-                    viewModel.onUserInteraction()
-                },
-                onHideControls = { viewModel.hideControls() },
-                onBack = { exitPlayer() },
-                skipButtonVisible = skipButtonActuallyVisible
-            )
+                    },
+                    onShowStreamInfo = {
+                        restoreStreamInfoFocus = true
+                        viewModel.onEvent(PlayerEvent.OnShowStreamInfo)
+                    },
+                    onResetHideTimer = {
+                        viewModel.scheduleHideControls()
+                        viewModel.onUserInteraction()
+                    },
+                    onHideControls = { viewModel.hideControls() },
+                    onBack = { exitPlayer() },
+                    skipButtonVisible = skipButtonActuallyVisible
+                )
+            }
         }
 
         // Aspect ratio indicator (floating pill)
