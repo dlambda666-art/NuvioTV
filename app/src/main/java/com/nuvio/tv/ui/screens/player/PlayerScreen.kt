@@ -2719,8 +2719,8 @@ private fun ControlButton(
         // au repos, du verre (argent translucide, dédoublé) ; sélectionné : icône verte sur un halo mauve.
         colors = IconButtonDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color(0xFF9B30D9).copy(alpha = 0.45f),
-            contentColor = Color(0xFFE2E8E0).copy(alpha = 0.42f),
+            focusedContainerColor = Color(0xFF9B30D9).copy(alpha = 0.40f),
+            contentColor = Color.White,
             focusedContentColor = com.nuvio.tv.ui.components.Font666.Green
         ),
         shape = IconButtonDefaults.shape(shape = CircleShape)
@@ -2900,11 +2900,27 @@ private fun ProgressBar(
     }
 }
 
-/** 11/12 : icône en verre — dessinée deux fois, décalée d'un pixel, comme la lumière qui se tord (pas si sélectionnée). */
+/**
+ * 11/12 (2) (David, image de Gem : « comme ça, sans le carré autour ») : icône en verre gravé — une ombre en bas à
+ * droite, un reflet clair en haut à gauche, et le corps à peine teinté : on voit le film à travers.
+ */
+private val glassShadow666 = androidx.compose.ui.graphics.Paint().apply {
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+}
+private val glassLight666 = androidx.compose.ui.graphics.Paint().apply {
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.75f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+}
+private val glassBody666 = androidx.compose.ui.graphics.Paint().apply {
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFE6ECE4).copy(alpha = 0.32f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+}
 private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.drawWithContent {
-    val o = 1.2.dp.toPx()
-    translate(-o, -o * 0.4f) { this@drawWithContent.drawContent() }
-    translate(o, o * 0.4f) { this@drawWithContent.drawContent() }
+    val o = 1.4.dp.toPx()
+    val r = androidx.compose.ui.geometry.Rect(-o * 2, -o * 2, size.width + o * 2, size.height + o * 2)
+    drawIntoCanvas { c ->
+        c.saveLayer(r, glassShadow666); translate(o, o) { this@drawWithContent.drawContent() }; c.restore()
+        c.saveLayer(r, glassLight666); translate(-o * 0.7f, -o * 0.7f) { this@drawWithContent.drawContent() }; c.restore()
+        c.saveLayer(r, glassBody666); this@drawWithContent.drawContent(); c.restore()
+    }
 }
 
 // 11/12 : verre — sombre = transparent, clair = trait argenté (ou vert pour la partie vue)
