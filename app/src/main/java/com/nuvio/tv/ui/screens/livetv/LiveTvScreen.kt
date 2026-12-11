@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.livetv
 
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -97,7 +98,25 @@ private fun findInstalledApp(context: Context, app: LiveTvApp): InstalledApp? {
     return InstalledApp(pkg, banner)
 }
 
-private fun launch(context: Context, app: LiveTvApp, installed: InstalledApp?) {
+/**
+ * 11/12 (David : pubs de lancement de RTL play qui figent) : RTL play et TF1+ (les deux avec pubs au lancement)
+ * s'ouvrent avec un cache tout propre. 6 s maximum ; si le ménage échoue, l'appli s'ouvre quand même.
+ */
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+private fun launchCleaned666(context: Context, app: LiveTvApp, installed: InstalledApp?) {
+    val pkg = installed?.packageName
+    if (pkg == null || app.title == "Auvio") { openLiveApp(context, app, installed); return }
+    val appCtx = context.applicationContext
+    kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        val ok = kotlinx.coroutines.withTimeoutOrNull(6_000L) {
+            kotlinx.coroutines.runInterruptible { com.nuvio.tv.core.tools.Maj666.cleanAppCache(appCtx, pkg) }
+        } == true
+        runCatching { com.nuvio.tv.core.tools.Announce666.log(appCtx, if (ok) "🧹 Cache de ${app.title} vidé avant l'ouverture" else "🧹 Cache de ${app.title} pas vidé (débogage réseau éteint ou pas autorisé)", "ménage") }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { openLiveApp(context, app, installed) }
+    }
+}
+
+private fun openLiveApp(context: Context, app: LiveTvApp, installed: InstalledApp?) {
     val pm = context.packageManager
     val intent = installed?.let {
         pm.getLeanbackLaunchIntentForPackage(it.packageName) ?: pm.getLaunchIntentForPackage(it.packageName)
@@ -155,7 +174,7 @@ fun LiveTvScreen() {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             StreamCellCard(
                 installed = cellInstalled,
-                onOpen = { i -> launch(context, STREAM_CELL_APPS[i], cellInstalled[i]) },
+                onOpen = { i -> launchCleaned666(context, STREAM_CELL_APPS[i], cellInstalled[i]) },
                 firstFocus = firstFocus,
                 modifier = Modifier.weight(2f)
             )
@@ -163,7 +182,7 @@ fun LiveTvScreen() {
                 LiveTvCard(
                     app = app,
                     installed = installed[index],
-                    onClick = { launch(context, app, installed[index]) },
+                    onClick = { openLiveApp(context, app, installed[index]) },
                     modifier = Modifier.weight(1f)
                 )
             }

@@ -71,6 +71,20 @@ object Maj666 {
     }
 
     /**
+     * 11/12 (David : « les pubs de lancement de RTL play figent ; vider le cache a fonctionné ; fais-le en auto ») :
+     * avant d'ouvrir RTL play (ou TF1+) depuis Stream Cell, Frank parle à SA PROPRE Shield par le débogage réseau
+     * (déjà allumé pour les mises à jour) : il arrête l'appli, efface son cache et le cache des applis. La première
+     * fois, la TV demande « Autoriser le débogage » : cocher « Toujours autoriser ». Rien ne marche → on ouvre quand même.
+     */
+    fun cleanAppCache(context: Context, pkg: String): Boolean = runCatching {
+        require(pkg.matches(Regex("[A-Za-z0-9._]+")))
+        Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->
+            d.shell("am force-stop $pkg; rm -rf /sdcard/Android/data/$pkg/cache; pm trim-caches 999G")
+        }
+        true
+    }.getOrDefault(false)
+
+    /**
      * Si l'autre Shield a une version plus ancienne : on lui installe la nôtre.
      * Renvoie une ligne pour « Dernières annonces » (null = rien à faire).
      */
