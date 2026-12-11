@@ -2905,13 +2905,13 @@ private fun ProgressBar(
  * droite, un reflet clair en haut à gauche, et le corps à peine teinté : on voit le film à travers.
  */
 private val glassShadow666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.45f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.22f), androidx.compose.ui.graphics.BlendMode.SrcIn)
 }
 private val glassLight666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.75f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.White.copy(alpha = 0.38f), androidx.compose.ui.graphics.BlendMode.SrcIn)
 }
 private val glassBody666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFE6ECE4).copy(alpha = 0.32f), androidx.compose.ui.graphics.BlendMode.SrcIn)
+    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFE6ECE4).copy(alpha = 0.10f), androidx.compose.ui.graphics.BlendMode.SrcIn)
 }
 private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.drawWithContent {
     val o = 1.4.dp.toPx()
