@@ -40,11 +40,17 @@ import javax.inject.Inject
 @HiltAndroidApp
 class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
-    @Inject lateinit var startupSyncService: StartupSyncService
-    @Inject lateinit var androidTvChannelSyncService: AndroidTvChannelSyncService
-    @Inject lateinit var sentrySettingsDataStore: SentrySettingsDataStore
-    @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
-    @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
+    // 12/12 (Rapport : le processus des images meurt au démarrage — « plantage Java » — et le gardien ne démarre pas
+    // à temps — ANR startForeground) : ces services démarraient (synchro, réseau…) dans CHAQUE processus de Frank,
+    // même les petits. Ils ne sont plus créés que dans le processus principal (dagger.Lazy).
+    @Inject lateinit var startupSyncServiceLazy: dagger.Lazy<StartupSyncService>
+    @Inject lateinit var androidTvChannelSyncServiceLazy: dagger.Lazy<AndroidTvChannelSyncService>
+    @Inject lateinit var sentrySettingsDataStoreLazy: dagger.Lazy<SentrySettingsDataStore>
+    @Inject lateinit var imagePerformancePreferencesLazy: dagger.Lazy<ImagePerformancePreferences>
+    @Inject lateinit var simklAnimeIdPreferenceHolderLazy: dagger.Lazy<SimklAnimeIdPreferenceHolder>
+    private val sentrySettingsDataStore get() = sentrySettingsDataStoreLazy.get()
+    private val androidTvChannelSyncService get() = androidTvChannelSyncServiceLazy.get()
+    private val imagePerformancePreferences get() = imagePerformancePreferencesLazy.get()
 
     companion object {
         /**
@@ -77,12 +83,30 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
     }
 
     override fun onCreate() {
+        // 12/12 : un plantage dans un petit processus (images, gardien) est gardé pour le Rapport
+        runCatching {
+            val p = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else null
+            if (p != null && p.contains(':')) {
+                val prev = Thread.getDefaultUncaughtExceptionHandler()
+                Thread.setDefaultUncaughtExceptionHandler { t, e ->
+                    runCatching {
+                        java.io.File(filesDir, "plantage_" + p.substringAfter(':') + ".txt").writeText(
+                            java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.FRANCE).format(java.util.Date()) + "\n" +
+                                android.util.Log.getStackTraceString(e).lines().take(25).joinToString("\n"))
+                    }
+                    prev?.uncaughtException(t, e)
+                }
+            }
+        }
         super.onCreate()
         // 15/11 : le petit processus des images d'aperçu (FFmpeg) ne lance rien d'autre
         val proc666 = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else null
         if (proc666?.endsWith(":thumbs666") == true) return
         // 04/12 : le gardien (rouvre Frank s'il meurt) ne charge rien de Frank
         if (proc666?.endsWith(com.nuvio.tv.core.wake.Garde666.PROCESS_SUFFIX) == true) return
+        // processus principal seulement : la synchro et l'anime Simkl démarrent comme avant
+        startupSyncServiceLazy.get()
+        simklAnimeIdPreferenceHolderLazy.get()
         runCatching { com.nuvio.tv.core.horreur.Epitaphe666.init(this) }
         // 12/12 : la petite Shield (32 bits ou moins de 2,6 Go) ne décode pas l'AV1 → ces liens passent en dernier
         runCatching {

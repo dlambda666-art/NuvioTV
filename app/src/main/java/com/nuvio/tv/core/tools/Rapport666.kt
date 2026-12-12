@@ -175,6 +175,13 @@ object Rapport666 {
         else android666.lines().filter { it.isNotBlank() }.take(70).forEach { line(it.take(160)) }
         line()
 
+        // 12/12 : le dernier plantage de chaque petit processus de Frank (images, gardien)
+        context.filesDir.listFiles { f -> f.name.startsWith("plantage_") }?.forEach { f ->
+            line("== Plantage du processus « " + f.name.removePrefix("plantage_").removeSuffix(".txt") + " » ==")
+            runCatching { f.readText() }.getOrDefault("").lines().take(25).forEach { line(it.take(160)) }
+            line()
+        }
+
         line("== Coupures réseau / redémarrages ==")
         val net = runCatching { Net666.entries(context) }.getOrDefault(emptyList()).sortedByDescending { it.start }.take(25)
         if (net.isEmpty()) line("(aucune)")
