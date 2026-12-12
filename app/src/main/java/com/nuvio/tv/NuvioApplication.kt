@@ -84,6 +84,13 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 04/12 : le gardien (rouvre Frank s'il meurt) ne charge rien de Frank
         if (proc666?.endsWith(com.nuvio.tv.core.wake.Garde666.PROCESS_SUFFIX) == true) return
         runCatching { com.nuvio.tv.core.horreur.Epitaphe666.init(this) }
+        // 12/12 : la petite Shield (32 bits ou moins de 2,6 Go) ne décode pas l'AV1 → ces liens passent en dernier
+        runCatching {
+            val mi = android.app.ActivityManager.MemoryInfo()
+            (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(mi)
+            com.nuvio.tv.core.player.StreamAutoPlaySelector.noAv1666 =
+                !android.os.Process.is64Bit() || mi.totalMem < 2_600L * 1024 * 1024
+        }
         // 01/12 : chronomètre du démarrage (Rapport pour Claude)
         com.nuvio.tv.core.tools.Start666.processStarted()
         SentryInitializer.start(this, sentrySettingsDataStore)

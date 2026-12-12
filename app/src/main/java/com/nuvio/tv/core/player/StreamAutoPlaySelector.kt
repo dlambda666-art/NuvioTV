@@ -63,6 +63,7 @@ object StreamAutoPlaySelector {
      */
     fun lastBucket666(stream: Stream): Int = when {
         isDvOnly(stream) -> 2
+        noAv1666 && isAv1(stream) -> 2
         isRemux(stream) -> 1
         else -> 0
     }
@@ -277,7 +278,18 @@ object StreamAutoPlaySelector {
 
     /** Ce que la lecture auto et le lien suivant ne lancent jamais (s'il existe autre chose). */
     fun autoPlayBlocked(stream: Stream, season: Int?, episode: Int?): Boolean =
-        episodeRank(stream, season, episode) >= 2 || isDvOnly(stream)
+        episodeRank(stream, season, episode) >= 2 || isDvOnly(stream) || (noAv1666 && isAv1(stream))
+
+    /**
+     * 12/12 (Rapport du haut : La Quatrième Dimension ne passe pas, « Libgav1VideoRenderer error » sur chaque lien) :
+     * la Shield tube (32 bits, 2 Go) ne décode pas l'AV1. Sur elle, les liens AV1 vont tout en bas et ne sont jamais
+     * lancés tout seuls s'il existe autre chose. Réglé au démarrage (NuvioApplication).
+     */
+    @Volatile var noAv1666: Boolean = false
+    private val AV1 = Regex("""(?i)(?<![a-z0-9])av1(?![a-z0-9])""")
+    fun isAv1Text(text: String?): Boolean = !text.isNullOrBlank() && AV1.containsMatchIn(text)
+    fun isAv1(stream: Stream): Boolean =
+        isAv1Text(listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename).joinToString(" "))
 
     // 666TVF (11/11) : déjà prêt chez le debrid (⚡, [TB+], [RD+]…) → démarre tout de suite.
     // Malfaisante en VFQ : les liens pas encore en cache ne démarraient pas, ou après des minutes.
