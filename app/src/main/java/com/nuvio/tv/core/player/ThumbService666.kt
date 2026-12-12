@@ -31,6 +31,7 @@ class ThumbService666 : Service() {
     private lateinit var messenger: Messenger
     private var retriever: wseemann.media.FFmpegMediaMetadataRetriever? = null
     private var openedUrl: String? = null
+    @Volatile private var lastErr666: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -39,12 +40,14 @@ class ThumbService666 : Service() {
             override fun handleMessage(msg: Message) {
                 if (msg.what != WHAT_FRAME) return
                 val data = msg.data
+                var err: String? = null
                 val bytes = runCatching {
                     frame(data.getString(KEY_URL).orEmpty(), data.getBundle(KEY_HEADERS), data.getLong(KEY_TIME_US))
-                }.onFailure { Log.d(TAG, "frame failed: ${it.message}") }.getOrNull()
+                }.onFailure { Log.d(TAG, "frame failed: ${it.message}"); err = (it.javaClass.simpleName + ": " + (it.message ?: "")).take(120) }.getOrNull()
+                if (bytes == null && err == null) err = lastErr666
                 val reply = Message.obtain(null, WHAT_FRAME).apply {
                     arg1 = msg.arg1
-                    this.data = Bundle().apply { if (bytes != null) putByteArray(KEY_JPEG, bytes) }
+                    this.data = Bundle().apply { if (bytes != null) putByteArray(KEY_JPEG, bytes); err?.let { putString(KEY_ERR, it) } }
                 }
                 runCatching { msg.replyTo?.send(reply) }
             }
@@ -53,7 +56,9 @@ class ThumbService666 : Service() {
 
     private fun frame(url: String, headers: Bundle?, timeUs: Long): ByteArray? {
         if (!url.startsWith("http", ignoreCase = true)) return null
-        if (url != openedUrl) {
+        lastErr666 = null
+        // 12/12 : si l'ouverture avait raté, on réessaie (avant : bloqué sur « rien » pour tout le film)
+        if (url != openedUrl || retriever == null) {
             runCatching { retriever?.release() }
             retriever = null
             openedUrl = url
@@ -62,7 +67,8 @@ class ThumbService666 : Service() {
             retriever = wseemann.media.FFmpegMediaMetadataRetriever().also { it.setDataSource(url, h) }
         }
         val mmr = retriever ?: return null
-        val bmp = mmr.getFrameAtTime(timeUs, wseemann.media.FFmpegMediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
+        val bmp = mmr.getFrameAtTime(timeUs, wseemann.media.FFmpegMediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            ?: run { lastErr666 = "FFmpeg ouvre le fichier mais ne rend pas d'image à cet endroit"; return null }
         val scaled = Bitmap.createScaledBitmap(bmp, WIDTH, HEIGHT, true)
         if (scaled !== bmp) bmp.recycle()
         return ByteArrayOutputStream().use { out ->
@@ -87,6 +93,7 @@ class ThumbService666 : Service() {
         private val waiting = java.util.concurrent.ConcurrentHashMap<Int, CompletableDeferred<ByteArray?>>()
         private val replies = Messenger(object : Handler(Looper.getMainLooper()) {
             override fun handleMessage(msg: Message) {
+                msg.data?.getString(KEY_ERR)?.let { lastServiceErr = it }
                 waiting.remove(msg.arg1)?.complete(msg.data?.getByteArray(KEY_JPEG))
             }
         })
@@ -104,11 +111,13 @@ class ThumbService666 : Service() {
             bound = runCatching { app.bindService(Intent(app, ThumbService666::class.java), connection, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
         }
 
+        @Volatile private var lastServiceErr: String? = null
         /** 11/12 : pourquoi la dernière demande n'a rien donné (pour le Rapport). */
         @Volatile var lastFailure: String? = null
 
         suspend fun frame(url: String, headers: Map<String, String>, timeUs: Long, timeoutMs: Long = 15_000L): Bitmap? {
             lastFailure = null
+            lastServiceErr = null
             ensureBound()
             // le premier lancement du processus prend un instant — 11/12 (Rapport de David : « FFmpeg sans image
             // (3,0 s) » trois fois) : 3 s ne suffisaient pas pendant qu'un film 4K tourne → jusqu'à 12 s
@@ -135,7 +144,7 @@ class ThumbService666 : Service() {
             if (runCatching { s.send(msg) }.isFailure) { waiting.remove(id); return null }
             val got = withTimeoutOrNull(timeoutMs) { deferred.await() ?: ByteArray(0) }
             if (got == null) { waiting.remove(id); lastFailure = "trop long (" + timeoutMs / 1000 + " s)"; return null }
-            if (got.isEmpty()) { lastFailure = if (service == null) "le processus des images est tombé (fichier bizarre ?)" else "FFmpeg n'a pas su lire ce moment du fichier"; return null }
+            if (got.isEmpty()) { lastFailure = if (service == null) "le processus des images est tombé (fichier bizarre ?)" else (lastServiceErr ?: "FFmpeg n'a pas su lire ce moment du fichier"); return null }
             val bytes = got
             return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         }
@@ -178,6 +187,7 @@ class ThumbService666 : Service() {
         const val KEY_HEADERS = "headers"
         const val KEY_TIME_US = "t"
         const val KEY_JPEG = "jpeg"
+        const val KEY_ERR = "err666"
         const val WIDTH = 384
         const val HEIGHT = 216
     }

@@ -385,6 +385,16 @@ object Lien666 {
                 // 12/11 : quelle version tourne ici (et un film est-il en cours ?) — pour Maj666
                 // 11/12 (Rapports : une Shield qui s'installe elle-même se fige, celle que l'autre installe jamais) :
                 // l'autre Shield nous demande de l'installer → on télécharge SA version (son ABI) et on l'installe.
+                // 12/12 (Rapport : FFmpeg « n'a pas su lire » les liens https des cavaliers) : relais local, en
+                // simple http, pour le processus des images seulement (127.0.0.1), avec les sauts (Range)
+                uri == "/flux666" -> {
+                    val from = session.remoteIpAddress.orEmpty()
+                    val k = session.parameters["k"]?.firstOrNull().orEmpty()
+                    val src = Relais666.get(k)
+                    if (src == null || (from != "127.0.0.1" && from != "::1" && !from.endsWith(":127.0.0.1")))
+                        newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "non")
+                    else Relais666.serve(src, session.headers["range"])
+                }
                 uri == "/maj-moi" -> {
                     val v = session.parameters["v"]?.firstOrNull().orEmpty()
                     val from = session.remoteIpAddress.orEmpty()
@@ -460,3 +470,45 @@ object Lien666 {
         }
     }
 }
+
+/**
+ * 12/12 : relais local pour FFmpeg (vignettes). Le lecteur enregistre le vrai lien (https + en-têtes) sous une clé
+ * au hasard ; FFmpeg lit http://127.0.0.1:8666/flux666?k=… et le relais va chercher les octets demandés.
+ */
+object Relais666 {
+    data class Src(val url: String, val headers: Map<String, String>)
+    private val map = java.util.concurrent.ConcurrentHashMap<String, Src>()
+
+    fun register(url: String, headers: Map<String, String>): String {
+        map.entries.firstOrNull { it.value.url == url }?.let { return it.key }
+        if (map.size > 8) map.clear()
+        val k = java.util.UUID.randomUUID().toString().replace("-", "")
+        map[k] = Src(url, headers)
+        return k
+    }
+
+    fun localUrl(url: String, headers: Map<String, String>): String =
+        "http://127.0.0.1:${Lien666.PORT}/flux666?k=" + register(url, headers)
+
+    fun get(k: String): Src? = map[k]
+
+    fun serve(src: Src, range: String?): fi.iki.elonen.NanoHTTPD.Response {
+        val c = (java.net.URL(src.url).openConnection() as java.net.HttpURLConnection).apply {
+            instanceFollowRedirects = true; connectTimeout = 15_000; readTimeout = 30_000
+            src.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+            if (!range.isNullOrBlank()) setRequestProperty("Range", range)
+        }
+        val code = c.responseCode
+        val len = c.contentLengthLong
+        val mime = c.contentType ?: "application/octet-stream"
+        val status = if (code == 206) fi.iki.elonen.NanoHTTPD.Response.Status.PARTIAL_CONTENT else fi.iki.elonen.NanoHTTPD.Response.Status.OK
+        val input = if (code in 200..299) c.inputStream else return fi.iki.elonen.NanoHTTPD.newFixedLengthResponse(
+            fi.iki.elonen.NanoHTTPD.Response.Status.BAD_REQUEST, "text/plain", "source $code")
+        val r = if (len >= 0) fi.iki.elonen.NanoHTTPD.newFixedLengthResponse(status, mime, input, len)
+            else fi.iki.elonen.NanoHTTPD.newChunkedResponse(status, mime, input)
+        r.addHeader("Accept-Ranges", "bytes")
+        c.getHeaderField("Content-Range")?.let { r.addHeader("Content-Range", it) }
+        return r
+    }
+}
+
