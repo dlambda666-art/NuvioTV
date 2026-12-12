@@ -35,7 +35,7 @@ class ThumbService666 : Service() {
     override fun onCreate() {
         super.onCreate()
         thread = HandlerThread("thumbs666").apply { start() }
-        messenger = Messenger(object : Handler(thread.looper) {
+        handler666 = object : Handler(thread.looper) {
             override fun handleMessage(msg: Message) {
                 if (msg.what != WHAT_FRAME) return
                 // 12/12 (David : « deux images puis toujours la même ») : quand on avance vite, les demandes
@@ -56,8 +56,10 @@ class ThumbService666 : Service() {
                 }
                 runCatching { msg.replyTo?.send(reply) }
             }
-        })
+        }
+        messenger = Messenger(handler666)
     }
+    private lateinit var handler666: Handler
 
     /**
      * 12/12 (Rapport : « UnsatisfiedLinkError : cannot locate symbol av_init_packet ») : l'ancien lecteur d'images
@@ -121,6 +123,8 @@ class ThumbService666 : Service() {
         while (System.currentTimeMillis() < deadline) {
             f = newestJpeg(t0)
             if (f != null) { Thread.sleep(80); break }
+            // 12/12 : David vise déjà ailleurs → on abandonne celle-ci, MPV saute directement à la nouvelle
+            if (handler666.hasMessages(WHAT_FRAME)) { lastErr666 = "dépassée"; return null }
             Thread.sleep(100)
         }
         if (f == null) { lastErr666 = "MPV n'a pas sorti d'image à temps (25 s)"; return null }
@@ -144,8 +148,9 @@ class ThumbService666 : Service() {
         private val waiting = java.util.concurrent.ConcurrentHashMap<Int, CompletableDeferred<ByteArray?>>()
         private val replies = Messenger(object : Handler(Looper.getMainLooper()) {
             override fun handleMessage(msg: Message) {
+                val d = waiting.remove(msg.arg1) ?: return   // demande déjà abandonnée côté lecteur
                 msg.data?.getString(KEY_ERR)?.let { lastServiceErr = it }
-                waiting.remove(msg.arg1)?.complete(msg.data?.getByteArray(KEY_JPEG))
+                d.complete(msg.data?.getByteArray(KEY_JPEG))
             }
         })
         private val connection = object : ServiceConnection {
@@ -193,7 +198,7 @@ class ThumbService666 : Service() {
                 }
             }
             if (runCatching { s.send(msg) }.isFailure) { waiting.remove(id); return null }
-            val got = withTimeoutOrNull(timeoutMs) { deferred.await() ?: ByteArray(0) }
+            val got = try { withTimeoutOrNull(timeoutMs) { deferred.await() ?: ByteArray(0) } } finally { if (!deferred.isCompleted) waiting.remove(id) }
             if (got == null) { waiting.remove(id); lastFailure = "trop long (" + timeoutMs / 1000 + " s)"; return null }
             if (got.isEmpty()) { lastFailure = if (service == null) "le processus des images est tombé (fichier bizarre ?)" else (lastServiceErr ?: "FFmpeg n'a pas su lire ce moment du fichier"); return null }
             val bytes = got

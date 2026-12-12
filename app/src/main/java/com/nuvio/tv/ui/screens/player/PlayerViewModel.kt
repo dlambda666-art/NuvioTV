@@ -324,8 +324,32 @@ class PlayerViewModel @Inject constructor(
     /** 666TV : image d'aperçu pendant l'avance / le retour rapide. */
     private val seekThumbnailProvider = com.nuvio.tv.core.player.SeekThumbnailProvider(context)
 
+    /** 12/12 (David : « coupe les vignettes en haut ») : pas de vignettes sur la petite Shield, juste l'heure. */
+    val thumbs666: Boolean by lazy { !controller.smallShield666() }
+
     suspend fun seekThumbnail(positionMs: Long): android.graphics.Bitmap? =
-        seekThumbnailProvider.frameAt(controller.currentStreamUrl, controller.currentHeaders, positionMs)
+        if (!thumbs666) null
+        else seekThumbnailProvider.frameAt(controller.currentStreamUrl, controller.currentHeaders, positionMs)
+
+    /**
+     * 12/12 (David : « c'est très lent par moment ») : pendant que le film tourne normalement, une image toutes
+     * les 2 minutes du film est préparée en douce — d'abord la demi-heure qui vient, puis le reste du film.
+     * Une seule à la fois, jamais devant une demande de David ; le lecteur arrête dès que le film recharge.
+     */
+    suspend fun prefetchThumbnail666(): Boolean {
+        if (!thumbs666) return false
+        val url = controller.currentStreamUrl
+        if (seekThumbnailProvider.givenUp(url)) return false
+        val t = playbackTimeline.value
+        if (t.isLive || t.duration <= 0L) return false
+        val step = 120_000L
+        val here = t.currentPosition / step * step
+        val ahead = (1..15).map { here + it * step }
+        val all = generateSequence(step) { it + step }.takeWhile { it < t.duration - 30_000L }
+        val target = (ahead.asSequence() + all).firstOrNull { it < t.duration - 30_000L && !seekThumbnailProvider.hasNear(url, it + 5_000L) }
+            ?: return false
+        return seekThumbnailProvider.prefetch(url, controller.currentHeaders, target + 5_000L)
+    }
 
     /**
      * 11/12 (David : « les vignettes d'aperçu, je ne les vois jamais ») : sur un gros fichier debrid, ouvrir le
@@ -333,7 +357,7 @@ class PlayerViewModel @Inject constructor(
      * finie. On prépare donc le lecteur d'images en douce 20 s après le début (pas sur la petite Shield : mémoire).
      */
     fun warmThumbnails666(positionMs: Long) {
-        if (controller.smallShield666()) return
+        if (!thumbs666) return
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { seekThumbnailProvider.frameAt(controller.currentStreamUrl, controller.currentHeaders, positionMs) }
         }

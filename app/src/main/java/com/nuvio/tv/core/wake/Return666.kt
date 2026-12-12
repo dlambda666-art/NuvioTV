@@ -220,7 +220,9 @@ class Return666Service : AccessibilityService() {
     private val cacheSweep666 = object : Runnable {
         override fun run() {
             val fg = Return666.foreground666
-            if (fg != null && Regex("rtl|tf1", RegexOption.IGNORE_CASE).containsMatchIn(fg)) {
+            // 12/12 : plus de ménage sur la petite Shield (Stream Cell retirée en haut)
+            if (fg != null && !com.nuvio.tv.core.player.StreamAutoPlaySelector.noAv1666 &&
+                Regex("rtl|tf1", RegexOption.IGNORE_CASE).containsMatchIn(fg)) {
                 val app = applicationContext
                 Thread {
                     val ok = com.nuvio.tv.core.tools.Maj666.cleanAppCache(app, fg, stopApp = false)

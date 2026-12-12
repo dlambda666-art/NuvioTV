@@ -151,6 +151,8 @@ fun LiveTvScreen() {
     val apps = LIVE_TV_APPS
     val installed = remember { apps.map { findInstalledApp(context, it) } }
     val cellInstalled = remember { STREAM_CELL_APPS.map { findInstalledApp(context, it) } }
+    // 12/12 (David : « vire Stream Cell en haut, on ne s'en sert pas ») : pas de Stream Cell sur la petite Shield
+    val withCell666 = !com.nuvio.tv.core.player.StreamAutoPlaySelector.noAv1666
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 
@@ -166,13 +168,14 @@ fun LiveTvScreen() {
             color = com.nuvio.tv.ui.components.Font666.Green
         )
         Text(
-            text = "Stream Cell : choisis RTL play, Auvio ou TF1+ avec les flèches et appuie. YouTube sans pub avec TizenTube, le ménage avec Cache Cleaner. Une appli pas encore installée ouvre le Play Store.",
+            text = (if (withCell666) "Stream Cell : choisis RTL play, Auvio ou TF1+ avec les flèches et appuie. " else "") +
+                "YouTube sans pub avec TizenTube, le ménage avec Cache Cleaner. Une appli pas encore installée ouvre le Play Store.",
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextSecondary
         )
         Spacer(Modifier.height(NuvioTheme.spacing.sm))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            StreamCellCard(
+            if (withCell666) StreamCellCard(
                 installed = cellInstalled,
                 onOpen = { i -> launchCleaned666(context, STREAM_CELL_APPS[i], cellInstalled[i]) },
                 firstFocus = firstFocus,
@@ -184,6 +187,7 @@ fun LiveTvScreen() {
                     installed = installed[index],
                     onClick = { openLiveApp(context, app, installed[index]) },
                     modifier = Modifier.weight(1f)
+                        .then(if (!withCell666 && index == 0) Modifier.focusRequester(firstFocus) else Modifier)
                 )
             }
         }

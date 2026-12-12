@@ -118,10 +118,43 @@ object Maj666 {
             com.nuvio.tv.core.wake.Maj666.note(context, "j'installe la $version sur l'autre Shield (${peer.name}), à sa demande")
             d.install(apk)
         }
+        watchPeerAfterInstall666(context, peer, version)
         true
     }.getOrElse {
+        if (it.message?.contains("Broken pipe", true) == true) watchPeerAfterInstall666(context, peer, version)
         com.nuvio.tv.core.wake.Maj666.note(context, "installation de la $version sur l'autre Shield ratée : " + (it.message ?: "?").take(80))
         false
+    }
+
+    /**
+     * 12/12 (David : « la maj a encore fait écran noir » en bas — l'installation par l'autre Shield réussit, mais
+     * Frank, qui est l'écran d'accueil, ne revient pas) : 40 s après l'installation, on regarde si Frank tourne sur
+     * l'autre Shield ; sinon on le rouvre à distance. Tout est noté dans le Rapport, pour savoir si c'est Frank
+     * qui ne revient pas ou la Shield entière qui ne répond plus.
+     */
+    private fun watchPeerAfterInstall666(context: Context, peer: Lien666.Peer, version: String) {
+        val app = context.applicationContext
+        Thread {
+            Thread.sleep(40_000L)
+            val pkg = app.packageName
+            val note = { s: String -> com.nuvio.tv.core.wake.Maj666.note(app, s) }
+            runCatching {
+                Dadb.create(peer.host, ADB_PORT, keyPair(app)).use { d ->
+                    val running = d.shell("pidof $pkg").output.trim().isNotEmpty()
+                    if (running) { note("40 s après la $version : Frank tourne bien sur l'autre Shield (${peer.name})"); return@use }
+                    val comp = d.shell("cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER $pkg")
+                        .output.lines().map { it.trim() }.lastOrNull { it.startsWith("$pkg/") }
+                    val r = if (comp != null) d.shell("am start -n $comp").output.trim()
+                        else d.shell("monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1").output.trim()
+                    Thread.sleep(8_000L)
+                    val back = d.shell("pidof $pkg").output.trim().isNotEmpty()
+                    note("40 s après la $version : Frank n'était pas revenu sur l'autre Shield (${peer.name}) → je l'ai rouvert à distance : " +
+                        (if (back) "il tourne" else "toujours rien (" + r.take(60) + ")"))
+                }
+            }.onFailure {
+                note("40 s après la $version : l'autre Shield (${peer.name}) ne répond plus du tout (" + (it.message ?: it.javaClass.simpleName).take(60) + ") — c'est la Shield entière qui bloque, pas Frank")
+            }
+        }.start()
     }
 
     /** 11/12 : demande à l'autre Shield de nous installer [version]. Vrai si elle a dit oui. */
@@ -178,6 +211,10 @@ object Maj666 {
             }
         }
         val name = myName(context)
+        // 12/12 (Rapports : « Broken pipe » alors que l'autre Shield s'ouvrait bien sur la nouvelle version) : la
+        // connexion casse souvent à la toute fin, installation faite. Dans les deux cas on va vérifier.
+        val brokenPipe = result.exceptionOrNull()?.message?.contains("Broken pipe", true) == true
+        if (result.isSuccess || brokenPipe) watchPeerAfterInstall666(context, peer, name)
         if (result.isSuccess) {
             p.edit().putString("last", "$name installée sur ${peer.name}").apply()
             "⬆ Mise à jour $name installée sur l'autre Shield (${peer.name})"

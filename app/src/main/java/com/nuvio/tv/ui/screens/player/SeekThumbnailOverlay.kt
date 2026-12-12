@@ -30,7 +30,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -58,11 +58,13 @@ internal fun SeekThumbnailOverlay(
     val bucket = position / 10_000L
     val latestPosition = rememberUpdatedState(position)
     // Une image à la fois : pendant qu'elle arrive, on ne garde que la dernière position visée.
+    // 12/12 : collectLatest — une nouvelle position annule l'attente de l'ancienne (avant, on attendait la fin
+    // de chaque image, d'où « la même image pendant 5-6 sauts »)
     LaunchedEffect(Unit) {
+        if (!viewModel.thumbs666) return@LaunchedEffect
         snapshotFlow { latestPosition.value / 10_000L }
             .distinctUntilChanged()
-            .conflate()
-            .collect { wanted ->
+            .collectLatest { wanted ->
                 val bitmap = viewModel.seekThumbnail(wanted * 10_000L + 5_000L) ?: return@collect
                 // 11/12 (David, idée Predator) : l'aperçu passe en vision thermique, comme s'il scannait le film
                 shown = wanted to thermal666(bitmap).asImageBitmap()
@@ -71,6 +73,9 @@ internal fun SeekThumbnailOverlay(
     val shownBucket = shown?.first
     val image = shown?.second
     val isCurrent = shownBucket == bucket
+    // 12/12 (David : « la même image pendant 5-6 sauts ») : une image d'il y a plus d'une minute n'est plus
+    // montrée — c'est le cadre SCAN, avec l'heure, en attendant la bonne
+    val close = shownBucket != null && kotlin.math.abs(shownBucket - bucket) <= 6
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val thumbWidth = 256.dp
@@ -86,7 +91,8 @@ internal fun SeekThumbnailOverlay(
                 .padding(bottom = if (controlsVisible) 160.dp else 96.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (image != null) Image(
+            if (!viewModel.thumbs666) Unit   // petite Shield : juste l'heure
+            else if (image != null && close) Image(
                 bitmap = image,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -95,7 +101,7 @@ internal fun SeekThumbnailOverlay(
                     .clip(shape)
                     .background(Color.Black)
                     .border(2.dp, Color.White.copy(alpha = 0.85f), shape)
-                    .alpha(if (isCurrent) 1f else 0.45f)
+                    .alpha(if (isCurrent) 1f else 0.7f)
             ) else androidx.compose.foundation.layout.Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier

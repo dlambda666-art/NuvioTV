@@ -39,16 +39,62 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         override fun sizeOf(key: Long, value: Bitmap): Int = value.byteCount
     }
 
+    /** 12/12 : la dernière position visée par David (les demandes plus anciennes sont abandonnées). */
+    @Volatile private var latestBucket666 = -1L
+
     /** Image à [positionMs] dans [url], ou null si le fichier ne s'y prête pas. */
     suspend fun frameAt(url: String, headers: Map<String, String>, positionMs: Long): Bitmap? {
         if (url.isBlank() || !url.startsWith("http", ignoreCase = true)) return null
         val bucket = positionMs / BUCKET_MS
+        latestBucket666 = bucket
+        // 12/12 (David : « la même image pendant 5-6 sauts ») : une image déjà prête à moins d'une minute
+        // (préparée en douce ou déjà vue) s'affiche tout de suite, sans faire attendre MPV
+        if (url == openedUrl) nearest666(bucket)?.let { return it }
         return withContext(dispatcher) {
             mutex.withLock {
+                // pendant qu'on attendait son tour, David a déjà visé ailleurs : on laisse tomber celle-ci
+                if (bucket != latestBucket666) return@withLock cache.get(bucket)
+                grabLocked666(url, headers, bucket)
+            }
+        }
+    }
+
+    /**
+     * 12/12 : préparation en douce pendant que le film tourne. Ne passe jamais devant une demande de David :
+     * si le lecteur d'images est occupé, on ne fait rien.
+     */
+    suspend fun prefetch(url: String, headers: Map<String, String>, positionMs: Long): Boolean {
+        if (url.isBlank() || !url.startsWith("http", ignoreCase = true)) return false
+        val bucket = positionMs / BUCKET_MS
+        return withContext(dispatcher) {
+            if (!mutex.tryLock()) return@withContext false
+            try {
+                if (url == openedUrl && cache.get(bucket) != null) true
+                else grabLocked666(url, headers, bucket) != null
+            } finally { mutex.unlock() }
+        }
+    }
+
+    /** Vrai si une image proche (moins d'une minute) de [positionMs] est déjà prête pour [url]. */
+    fun hasNear(url: String, positionMs: Long): Boolean = url == openedUrl && nearest666(positionMs / BUCKET_MS) != null
+
+    /** Vrai quand ce film ne donne plus de vignettes (trop d'échecs). */
+    fun givenUp(url: String): Boolean = url == openedUrl && ffmpegFailures666 >= 3
+
+    private fun nearest666(bucket: Long): Bitmap? {
+        cache.get(bucket)?.let { return it }
+        for (d in 1..NEAR_BUCKETS) {
+            cache.get(bucket + d)?.let { return it }
+            cache.get(bucket - d)?.let { return it }
+        }
+        return null
+    }
+
+    private suspend fun grabLocked666(url: String, headers: Map<String, String>, bucket: Long): Bitmap? {
                 if (url != openedUrl) reset(url)
-                cache.get(bucket)?.let { return@withLock it }
-                if (url == failedUrl || url == useFfmpegFor666) return@withLock ffmpegFrame666(url, headers, bucket)
-                val mmr = retriever ?: open(url, headers) ?: return@withLock ffmpegFrame666(url, headers, bucket)
+                cache.get(bucket)?.let { return it }
+                if (url == failedUrl || url == useFfmpegFor666) return ffmpegFrame666(url, headers, bucket)
+                val mmr = retriever ?: open(url, headers) ?: return ffmpegFrame666(url, headers, bucket)
                 val timeUs = (bucket * BUCKET_MS + BUCKET_MS / 2) * 1000L
                 // 12/12 (Rapports : « fichier ouvert » puis plus rien — Android restait bloqué à chercher l'image
                 // pendant que le film chargeait) : 8 s maximum, sinon FFmpeg prend la main pour ce film
@@ -58,7 +104,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                     useFfmpegFor666 = url
                     retriever = null
                     Thread { runCatching { mmr.release() } }.start()
-                    return@withLock ffmpegFrame666(url, headers, bucket)
+                    return ffmpegFrame666(url, headers, bucket)
                 }
                 var frame = timed as Bitmap?
                 if (frame == null && !androidNullNoted666) { androidNullNoted666 = true; note666("Android ne sort pas d'image → FFmpeg") }
@@ -75,7 +121,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                             failedUrl = url
                             cache.evictAll()
                         }
-                        return@withLock ffmpegFrame666(url, headers, bucket)
+                        return ffmpegFrame666(url, headers, bucket)
                     }
                 }
                 if (frame != null) blackCount = 0
@@ -86,11 +132,9 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                     note666("toujours la même image → FFmpeg")
                     failedUrl = url
                     cache.evictAll()
-                    return@withLock ffmpegFrame666(url, headers, bucket)
+                    return ffmpegFrame666(url, headers, bucket)
                 }
-                frame?.also { cache.put(bucket, it); firstImage666("Android") } ?: ffmpegFrame666(url, headers, bucket)
-            }
-        }
+                return frame?.also { cache.put(bucket, it); firstImage666("Android") } ?: ffmpegFrame666(url, headers, bucket)
     }
 
     private var blackCount = 0
@@ -225,6 +269,7 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         const val BUCKET_MS = 10_000L
         const val WIDTH = 384
         const val HEIGHT = 216
-        const val CACHE_BYTES = 24 * 1024 * 1024
+        const val CACHE_BYTES = 32 * 1024 * 1024
+        const val NEAR_BUCKETS = 6   // une minute de chaque côté
     }
 }

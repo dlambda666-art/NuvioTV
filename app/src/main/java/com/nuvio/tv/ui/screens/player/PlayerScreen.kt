@@ -1528,6 +1528,16 @@ fun PlayerScreen(
                     viewModel.warmThumbnails666(viewModel.playbackTimeline.value.currentPosition + 60_000L)
                 }
             }
+            // 12/12 : préparation en douce des vignettes — seulement quand le film tourne sans recharger et
+            // qu'on n'est pas en train d'avancer ; tout s'arrête dès que le lecteur recharge
+            val calm666 = thumbsWarmed666 && uiState.isPlaying && !uiState.isBuffering && uiState.pendingPreviewSeekPosition == null
+            LaunchedEffect(calm666) {
+                if (!calm666 || !viewModel.thumbs666) return@LaunchedEffect
+                while (true) {
+                    kotlinx.coroutines.delay(6_000L)
+                    runCatching { viewModel.prefetchThumbnail666() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                }
+            }
             SeekThumbnailOverlay(
                 viewModel = viewModel,
                 previewPositionMs = uiState.pendingPreviewSeekPosition,
