@@ -65,7 +65,7 @@ internal fun SeekThumbnailOverlay(
         snapshotFlow { latestPosition.value / 10_000L }
             .distinctUntilChanged()
             .collectLatest { wanted ->
-                val bitmap = viewModel.seekThumbnail(wanted * 10_000L + 5_000L) ?: return@collect
+                val bitmap = viewModel.seekThumbnail(wanted * 10_000L + 5_000L) ?: return@collectLatest
                 // 11/12 (David, idée Predator) : l'aperçu passe en vision thermique, comme s'il scannait le film
                 shown = wanted to thermal666(bitmap).asImageBitmap()
             }
