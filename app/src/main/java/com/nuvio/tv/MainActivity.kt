@@ -1554,6 +1554,14 @@ open class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }
+                                    // 666TVF : programme de l'écran de veille (cloches + galas UFC)
+                                    runCatching {
+                                        val eps = calendarRepository.upcomingBells666(3).map { it.airInstant.toEpochMilli() to it.seriesName }
+                                        val ufc = ufcScheduleRepository666.upcomingNumbered(limit = 2)
+                                            .filter { it.start.isAfter(java.time.Instant.now()) }
+                                            .map { it.start.toEpochMilli() to it.name.substringBefore(":").trim() }
+                                        com.nuvio.tv.core.dream.Dream666Data.saveProgramme(this@MainActivity, eps + ufc)
+                                    }
                                     // 666TVF (11/11) : Mémoire 666 — échange avec l'autre Shield toutes les 6 h,
                                     // copie sur la clé et sauvegarde complète chaque jour. Jamais pendant un film.
                                     // 12/12 : ni quand une autre appli est devant (mode discret)

@@ -138,6 +138,18 @@
                 android:resource="@xml/return666_service" />
         </service>
 
+        <!-- 666TV : écran de veille « cimetière » (image fixe, 12/12) -->
+        <service
+            android:name=".core.dream.Dream666Service"
+            android:exported="true"
+            android:label="FrankenStream · Cimetière"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".core.wake.WakeLaunchService"
             android:exported="false"

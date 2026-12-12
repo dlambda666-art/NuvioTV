@@ -1337,6 +1337,16 @@ fun ModernHomeContent(
             )
         // 666TV : heure + météo, et « Reprendre » au réveil (accueil seulement).
         if (forcedBackdrop666 == null) {
+            val dreamContext = androidx.compose.ui.platform.LocalContext.current
+            LaunchedEffect(uiState.continueWatchingItems) {
+                val f = uiState.continueWatchingItems.firstOrNull() ?: return@LaunchedEffect
+                val label = when (f) {
+                    is ContinueWatchingItem.InProgress -> f.progress.name +
+                        (if (f.progress.season != null && f.progress.episode != null) " · S%02dE%02d".format(f.progress.season, f.progress.episode) else "")
+                    is ContinueWatchingItem.NextUp -> f.info.name + " · S%02dE%02d".format(f.info.season, f.info.episode)
+                }
+                com.nuvio.tv.core.dream.Dream666Data.save(dreamContext, label)
+            }
             HomeClock666(Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 30.dp))
             // 25/11 (grand ménage) : bouton « Reprendre » du réveil retiré (doublon du bouton sous le corps et de la Morgue)
         }
