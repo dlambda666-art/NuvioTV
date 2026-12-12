@@ -103,11 +103,10 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         useFfmpegFor666 = url
         val timeUs = (bucket * BUCKET_MS + BUCKET_MS / 2) * 1000L
         val t0 = android.os.SystemClock.elapsedRealtime()
-        // 12/12 : FFmpeg lit le film par le relais local (http simple), pas directement le lien https
-        val viaRelais = runCatching { com.nuvio.tv.core.tools.Relais666.localUrl(url, headers) }.getOrNull()
-        val frame = (if (viaRelais != null) client.frame(viaRelais, emptyMap(), timeUs) else client.frame(url, headers, timeUs))
-            ?.takeUnless { isBlack(it) }
+        // 12/12 (2) : c'est MPV qui sort l'image, et MPV lit le https lui-même → plus besoin du relais (plus rapide)
+        val frame = client.frame(url, headers, timeUs)?.takeUnless { isBlack(it) }
         if (frame == null) {
+            if (client.lastFailure?.contains("dépassée") == true) return null   // juste remplacée par une demande plus récente
             ffmpegFailures666++
             note666("FFmpeg sans image (" + (android.os.SystemClock.elapsedRealtime() - t0) / 100 / 10.0 + " s" +
                 (client.lastFailure?.let { " : $it" } ?: "") + ")" +

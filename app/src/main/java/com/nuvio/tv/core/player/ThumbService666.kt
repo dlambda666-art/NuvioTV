@@ -38,6 +38,12 @@ class ThumbService666 : Service() {
         messenger = Messenger(object : Handler(thread.looper) {
             override fun handleMessage(msg: Message) {
                 if (msg.what != WHAT_FRAME) return
+                // 12/12 (David : « deux images puis toujours la même ») : quand on avance vite, les demandes
+                // s'empilaient et MPV les faisait une par une. Une demande déjà dépassée par une plus récente est sautée.
+                if (hasMessages(WHAT_FRAME)) {
+                    runCatching { msg.replyTo?.send(Message.obtain(null, WHAT_FRAME).apply { arg1 = msg.arg1; data = Bundle().apply { putString(KEY_ERR, "dépassée") } }) }
+                    return
+                }
                 val data = msg.data
                 var err: String? = null
                 val bytes = runCatching {
@@ -79,9 +85,10 @@ class ThumbService666 : Service() {
         m.setOptionString("pause", "yes")
         m.setOptionString("keep-open", "yes")
         m.setOptionString("idle", "yes")
-        m.setOptionString("cache", "no")
-        m.setOptionString("demuxer-max-bytes", "8MiB")
-        m.setOptionString("demuxer-readahead-secs", "0")
+        m.setOptionString("cache", "yes")
+        m.setOptionString("demuxer-max-bytes", "16MiB")
+        m.setOptionString("demuxer-max-back-bytes", "4MiB")
+        m.setOptionString("demuxer-readahead-secs", "1")
         m.setOptionString("hr-seek", "no")
         m.setOptionString("msg-level", "all=error")
         m.init()
@@ -109,14 +116,14 @@ class ThumbService666 : Service() {
             m.command("seek", secs, "absolute+keyframes")
         }
         // l'image arrive quand MPV a sauté et décodé (réseau + décodage) : 12 s maximum
-        val deadline = System.currentTimeMillis() + 12_000L
+        val deadline = System.currentTimeMillis() + 25_000L
         var f: java.io.File? = null
         while (System.currentTimeMillis() < deadline) {
             f = newestJpeg(t0)
             if (f != null) { Thread.sleep(80); break }
             Thread.sleep(100)
         }
-        if (f == null) { lastErr666 = "MPV n'a pas sorti d'image à temps (12 s)"; return null }
+        if (f == null) { lastErr666 = "MPV n'a pas sorti d'image à temps (25 s)"; return null }
         return runCatching { f.readBytes() }.getOrNull().also { runCatching { f.delete() } }
     }
 
@@ -159,7 +166,7 @@ class ThumbService666 : Service() {
         /** 11/12 : pourquoi la dernière demande n'a rien donné (pour le Rapport). */
         @Volatile var lastFailure: String? = null
 
-        suspend fun frame(url: String, headers: Map<String, String>, timeUs: Long, timeoutMs: Long = 15_000L): Bitmap? {
+        suspend fun frame(url: String, headers: Map<String, String>, timeUs: Long, timeoutMs: Long = 30_000L): Bitmap? {
             lastFailure = null
             lastServiceErr = null
             ensureBound()
