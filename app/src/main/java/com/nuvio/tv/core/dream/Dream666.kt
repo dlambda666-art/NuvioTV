@@ -83,6 +83,12 @@ class Dream666Service : DreamService() {
     }
 }
 
+/** Les 4 tueurs : centre x, pied y, hauteur (fractions de l'écran), entre les tombes du cimetière. */
+private val TUEURS = listOf(
+    floatArrayOf(0.215f, 0.66f, 0.27f), floatArrayOf(0.37f, 0.65f, 0.27f),
+    floatArrayOf(0.575f, 0.575f, 0.17f), floatArrayOf(0.74f, 0.60f, 0.15f)
+)
+
 private class Dream666View(context: Context) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
     private val opts = BitmapFactory.Options().apply { inScaled = false; inPreferredConfig = Bitmap.Config.RGB_565 }
@@ -91,6 +97,15 @@ private class Dream666View(context: Context) : View(context) {
     private val plaque: Bitmap? = if (programme.isEmpty()) null else runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.frame_plaque_666, BitmapFactory.Options().apply { inScaled = false })
     }.getOrNull()
+    // 12/12 (David : « mets aussi les tuyaux du sol en vert, et les 4 tueurs en fixe ») : les câbles du sol
+    // allumés en vert (lumière ajoutée) et les 4 silhouettes debout entre les tombes, toujours là, immobiles
+    private val argb = BitmapFactory.Options().apply { inScaled = false }
+    private val cables: Bitmap? = runCatching { BitmapFactory.decodeResource(resources, R.drawable.cables_eclair_666, argb) }.getOrNull()
+    private val tueurs: List<Bitmap?> = listOf(R.drawable.tueur_666_0, R.drawable.tueur_666_1, R.drawable.tueur_666_2, R.drawable.tueur_666_3)
+        .map { id -> runCatching { BitmapFactory.decodeResource(resources, id, argb) }.getOrNull() }
+    private val cablePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD); alpha = 190
+    }
     private val label = Dream666Data.label(context)
     private var weather: Clock666.Weather? = null
     private var minute = 0L
@@ -154,6 +169,13 @@ private class Dream666View(context: Context) : View(context) {
             canvas.drawBitmap(b, centerCrop(b, dst), dst, paint)
         }
         canvas.drawRect(0f, 0f, w, h, veil)   // la veille : le cimetière plus sombre que l'accueil
+        cables?.let { canvas.drawBitmap(it, null, RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy), cablePaint) }
+        for ((i, spot) in TUEURS.withIndex()) {
+            val b = tueurs.getOrNull(i) ?: continue
+            val th = spot[2] * h; val tw = th * b.width / b.height
+            val cx = spot[0] * w + dx; val bottom = spot[1] * h + dy
+            canvas.drawBitmap(b, null, RectF(cx - tw / 2, bottom - th, cx + tw / 2, bottom), paint)
+        }
         drawProgramme(canvas, w, h, dx, dy)
         val d = Date()
         clockPaint.textSize = h * 0.13f

@@ -127,32 +127,34 @@ object Maj666 {
     }
 
     /**
-     * 12/12 (David : « la maj a encore fait écran noir » en bas — l'installation par l'autre Shield réussit, mais
-     * Frank, qui est l'écran d'accueil, ne revient pas) : 40 s après l'installation, on regarde si Frank tourne sur
-     * l'autre Shield ; sinon on le rouvre à distance. Tout est noté dans le Rapport, pour savoir si c'est Frank
-     * qui ne revient pas ou la Shield entière qui ne répond plus.
+     * 12/12 (Rapport du bas, 22:01 → 22:10 : après l'installation, plus rien — même pas le signal d'Android
+     * « appli remplacée ». C'est la Shield entière qui reste coincée, et la débrancher la remet toujours d'aplomb.)
+     * Donc : juste après l'installation, la Shield qui installe redémarre proprement l'autre (comme un
+     * débranchement, mais en douceur). Au redémarrage, Frank s'ouvre tout seul ; un enregistrement en cours repart.
+     * 2 min plus tard, on vérifie qu'elle répond et que Frank tourne ; tout est noté dans le Rapport.
      */
     private fun watchPeerAfterInstall666(context: Context, peer: Lien666.Peer, version: String) {
         val app = context.applicationContext
         Thread {
-            Thread.sleep(40_000L)
             val pkg = app.packageName
             val note = { s: String -> com.nuvio.tv.core.wake.Maj666.note(app, s) }
+            Thread.sleep(6_000L)
+            runCatching {
+                Dadb.create(peer.host, ADB_PORT, keyPair(app)).use { d ->
+                    note("la $version est installée sur l'autre Shield (${peer.name}) → je la redémarre (comme un débranchement, en douceur)")
+                    runCatching { d.shell("reboot") }
+                }
+            }.onFailure {
+                note("après la $version : impossible de redémarrer l'autre Shield (${peer.name}) : " + (it.message ?: it.javaClass.simpleName).take(60))
+            }
+            Thread.sleep(120_000L)
             runCatching {
                 Dadb.create(peer.host, ADB_PORT, keyPair(app)).use { d ->
                     val running = d.shell("pidof $pkg").output.trim().isNotEmpty()
-                    if (running) { note("40 s après la $version : Frank tourne bien sur l'autre Shield (${peer.name})"); return@use }
-                    val comp = d.shell("cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER $pkg")
-                        .output.lines().map { it.trim() }.lastOrNull { it.startsWith("$pkg/") }
-                    val r = if (comp != null) d.shell("am start -n $comp").output.trim()
-                        else d.shell("monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1").output.trim()
-                    Thread.sleep(8_000L)
-                    val back = d.shell("pidof $pkg").output.trim().isNotEmpty()
-                    note("40 s après la $version : Frank n'était pas revenu sur l'autre Shield (${peer.name}) → je l'ai rouvert à distance : " +
-                        (if (back) "il tourne" else "toujours rien (" + r.take(60) + ")"))
+                    note("2 min après le redémarrage : l'autre Shield répond" + if (running) ", Frank tourne ✓" else ", mais Frank ne tourne pas encore")
                 }
             }.onFailure {
-                note("40 s après la $version : l'autre Shield (${peer.name}) ne répond plus du tout (" + (it.message ?: it.javaClass.simpleName).take(60) + ") — c'est la Shield entière qui bloque, pas Frank")
+                note("2 min après le redémarrage : l'autre Shield ne répond pas encore (" + (it.message ?: it.javaClass.simpleName).take(60) + ")")
             }
         }.start()
     }
