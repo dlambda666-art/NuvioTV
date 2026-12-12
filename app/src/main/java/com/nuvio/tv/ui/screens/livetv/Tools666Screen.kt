@@ -236,6 +236,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     // 16/11 : toujours revenir à FrankenStream, ouverture sur l'Abattoir, journal des coupures
     var returnOk by remember { mutableStateOf(com.nuvio.tv.core.wake.Return666.enabled(context)) }
     var abattoirOpen by remember { mutableStateOf(com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(context)) }
+    var antiPub666 by remember { mutableStateOf(com.nuvio.tv.core.tools.AntiPub666.wanted(context)) }
     var netLocal by remember { mutableStateOf(com.nuvio.tv.core.tools.Net666.entries(context)) }
     var netRemote by remember { mutableStateOf<List<com.nuvio.tv.core.tools.Net666.Entry>?>(null) }
     // 22/11 : Rapport pour Claude (QR code vers la page du rapport, sur le réseau de la maison)
@@ -518,6 +519,17 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     onClick = {
                         abattoirOpen = !abattoirOpen
                         com.nuvio.tv.core.wake.WakeLaunch666.setAbattoirOnOpen(context, abattoirOpen)
+                    }
+                )
+            }
+            item {
+                ActionRow(
+                    "Anti-pub (DNS AdGuard) : " + if (antiPub666) "activé" else "coupé",
+                    "Bloque les pubs de RTL play (celles qui figent) pour toute la Shield. Si une appli refuse de démarrer sans sa pub, coupe-le ici : la Shield reprend le DNS normal.",
+                    onClick = {
+                        antiPub666 = !antiPub666
+                        com.nuvio.tv.core.tools.AntiPub666.set(context, antiPub666)
+                        toast(context, if (antiPub666) "Anti-pub activé" else "Anti-pub coupé : DNS normal")
                     }
                 )
             }

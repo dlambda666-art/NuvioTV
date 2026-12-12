@@ -128,6 +128,9 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // l'écran de Frank. Android relance l'appli en fond (service « toujours revenir ») sans ouvrir l'écran :
         // la Shield du bas était allumée mais ne répondait plus à celle du haut (Enregistrements vides).
         runCatching { com.nuvio.tv.core.tools.Lien666.start(this) }
+        // 12/12 : DNS anti-pub (pubs de RTL play qui figent), 45 s après le démarrage pour ne rien ralentir
+        val app666 = this
+        Thread { runCatching { Thread.sleep(45_000L); com.nuvio.tv.core.tools.AntiPub666.apply(app666) } }.apply { isDaemon = true }.start()
         androidTvChannelSyncService.start()
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).

@@ -63,6 +63,8 @@ object Rapport666 {
         line("== Réglages ==")
         line("Toujours revenir : " + if (runCatching { com.nuvio.tv.core.wake.Return666.enabled(context) }.getOrDefault(false)) "activé" else "COUPÉ")
         line("Ouvrir sur l'entrée du cimetière : " + if (runCatching { com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(context) }.getOrDefault(false)) "activé" else "coupé")
+        line("Anti-pub (DNS AdGuard) : " + (if (AntiPub666.wanted(context)) "voulu" else "coupé") +
+            " · la Shield utilise : " + (runCatching { AntiPub666.current(context) }.getOrNull() ?: "?"))
         line("4 connexions en WiFi (appris) : " + if (runCatching { WifiParallel666.learned(context) }.getOrDefault(false)) "oui" else "non")
         // 01/12 : la réserve du lecteur de CETTE Shield (tube 2 Go / Pro 3 Go)
         runCatching {
