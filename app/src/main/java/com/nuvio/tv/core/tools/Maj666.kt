@@ -136,7 +136,11 @@ object Maj666 {
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->
-            d.shell((if (stopApp) "am force-stop $pkg; " else "") + "rm -rf /sdcard/Android/data/$pkg/cache/*; pm trim-caches 999G")
+            // 12/12 (Shield du haut : écran gris, image figée puis arrêt après le ménage) : sur la petite Shield, on ne
+            // vide plus le cache de TOUTES les applis, seulement celui de l'appli ouverte
+            val small = com.nuvio.tv.core.player.StreamAutoPlaySelector.noAv1666
+            d.shell((if (stopApp) "am force-stop $pkg; " else "") + "rm -rf /sdcard/Android/data/$pkg/cache/*" +
+                (if (small) "" else "; pm trim-caches 999G"))
         }
         true
     }.getOrDefault(false)
