@@ -21,10 +21,22 @@ import androidx.compose.ui.res.imageResource
  * plus de neige, d'orage, de nuages, de brouillard, de spectres ni de laser. Une image fixe : l'éclat de la
  * lune selon la vraie phase du jour et l'épitaphe du dernier film vu. Rien ne se redessine tout seul.
  */
+/** Les 4 tueurs : centre x, pied y, hauteur (fractions de l'écran), entre les tombes du cimetière. */
+private val TUEURS_666 = listOf(
+    floatArrayOf(0.215f, 0.66f, 0.27f), floatArrayOf(0.37f, 0.65f, 0.27f),
+    floatArrayOf(0.575f, 0.575f, 0.17f), floatArrayOf(0.74f, 0.60f, 0.15f)
+)
+
 @Composable
 fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val plaque666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.plaque_epitaphe_666)
     val crane666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.crane_trophee_666)
+    // 12/12 (David : « les tuyaux du sol en vert et les 4 tueurs en fixe, dans la veille et dans l'accueil »)
+    val cables666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.cables_eclair_666)
+    val tueurs666: List<ImageBitmap> = listOf(
+        com.nuvio.tv.R.drawable.tueur_666_0, com.nuvio.tv.R.drawable.tueur_666_1,
+        com.nuvio.tv.R.drawable.tueur_666_2, com.nuvio.tv.R.drawable.tueur_666_3
+    ).map { ImageBitmap.imageResource(it) }
     val moonPhase = remember { com.nuvio.tv.core.horreur.Moon666.phase() }
     val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
     val epLines = remember(epCur) { com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
@@ -43,6 +55,15 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
         )
         drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
+        drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha * 0.75f, blendMode = BlendMode.Plus)
+        for ((i, s) in TUEURS_666.withIndex()) {
+            val b = tueurs666[i]
+            val th = s[2] * h; val tw = th * b.width / b.height
+            drawImage(
+                b, dstOffset = androidx.compose.ui.unit.IntOffset((s[0] * w - tw / 2).toInt(), (s[1] * h - th).toInt()),
+                dstSize = androidx.compose.ui.unit.IntSize(tw.toInt(), th.toInt()), alpha = alpha
+            )
+        }
         epLines?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
     }
 }
