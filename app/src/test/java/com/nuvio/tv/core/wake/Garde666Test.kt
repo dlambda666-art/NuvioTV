@@ -53,9 +53,9 @@ class Garde666Test {
     }
 
     @Test fun `petite Shield - on attend 20 s avant de rouvrir Frank apres une mise a jour`() {
-        assertEquals(20_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = false, totalRamMb = 3000))
-        assertEquals(20_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 2000))
-        assertEquals(20_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 3000))   // 11/12 : la Shield du bas aussi
+        assertEquals(40_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = false, totalRamMb = 3000))
+        assertEquals(40_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 2000))
+        assertEquals(40_000L, WakeLaunch666.updateRelaunchDelayMs(is64Bit = true, totalRamMb = 3000))   // 11/12 : la Shield du bas aussi
     }
 
     @Test fun `32 bits - reserve du lecteur 150 Mo au plus`() {

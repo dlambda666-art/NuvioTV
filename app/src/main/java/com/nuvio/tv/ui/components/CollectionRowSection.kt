@@ -250,8 +250,6 @@ private fun FolderCard(
     val tileWidth: Dp
     val tileHeight: Dp
     var isFocused by remember { mutableStateOf(false) }
-    // 666TVF : porte de l'horreur ouverte → on entre tout seul
-    com.nuvio.tv.ui.screens.home.DoorAutoEnter666(isFocused, if (folder.focusGifEnabled) folder.focusGifUrl else null, onClick)
     when (folder.tileShape) {
         PosterShape.POSTER -> { tileWidth = posterCardStyle.width; tileHeight = posterCardStyle.height }
         PosterShape.LANDSCAPE -> { tileWidth = posterCardStyle.width * (16f / 9f); tileHeight = posterCardStyle.width }
@@ -334,7 +332,8 @@ private fun FolderCard(
             }
 
             // GIF overlay: show on top of cover image or emoji, visible only once loaded
-            val focusGifUrl = if (isFocused && folder.focusGifEnabled) folder.focusGifUrl else null
+            // 12/12 (allègement) : plus d'animation au survol
+            val focusGifUrl: String? = null
             if (!focusGifUrl.isNullOrBlank()) {
                 var gifLoaded by remember(focusGifUrl) { mutableStateOf(false) }
                 val gifAlpha by animateFloatAsState(

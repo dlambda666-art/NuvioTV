@@ -180,17 +180,7 @@ fun MorgueTile666(
             return@LaunchedEffect
         }
         latestOnFocused()
-        if (Morgue666.calmUntilBlur) return@LaunchedEffect
-        // 666TVF (10/11) : la morgue ne s'ouvre pas sous l'écran d'ouverture
-        if (com.nuvio.tv.ui.components.Splash666.showing) return@LaunchedEffect
-        // 5/12 : seulement si tu viens d'y arriver avec la télécommande (pas au lancement / au réveil)
-        if (!Door666.userJustMoved()) return@LaunchedEffect
-        delay(Door666.LIFT_MS)
-        leaves = true
-        Morgue666.opening = true                 // le fond passe à la morgue pendant que les battants s'ouvrent
-        if (!Door666.autoEnter) return@LaunchedEffect
-        delay(Door666.OPEN_MS - Door666.LIFT_MS)
-        enter()
+        // 12/12 (David : « la porte ne s'ouvre qu'en cliquant dessus ») : plus d'ouverture toute seule au survol
     }
     // retour de la morgue : le focus revient sur la porte (fermée, sans se rouvrir)
     var wasOpen by remember { mutableStateOf(false) }
@@ -387,11 +377,7 @@ fun Morgue666Overlay(
         ) {
             val sw = maxWidth; val sh = maxHeight
             Image(painterResource(R.drawable.bg_morgue_tiroirs_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-            // 5/12 : de temps en temps, un spectre passe derrière les tiroirs (en silence)
-            var settled666 by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { delay(900); settled666 = true }
-            MorgueGhost666Layer(open = { settled666 && Morgue666.open }, modifier = Modifier.fillMaxSize())
-            // 666TVF (07/11) : à la place du néon du plafond, le titre en néon vert fluo (il grésille)
+            // 12/12 (allègement) : plus de spectre ni de grésillement : le titre en néon vert, fixe
             NeonTitle666(Modifier.align(Alignment.TopCenter).offset(y = sh * 0.035f))
             for (slot in 0 until Drawers666.PER_WALL) {
                 val index = wall * Drawers666.PER_WALL + slot
@@ -437,14 +423,8 @@ private fun DrawerDoor666(
     val glow by animateFloatAsState(if (focused) 1f else 0f, tween(250), label = "drawer666")
     val green = Color(0xFF78E66E)
     val useLogo = !drawer.backdrop.isNullOrBlank() && !drawer.logo.isNullOrBlank()
-    // 8/12 (David : les tiroirs de Gemini avec les affiches dedans) : la veine verte qui pulse autour du tiroir choisi
-    var veinClock by remember { mutableStateOf(0L) }
-    LaunchedEffect(focused) {
-        if (focused) {
-            val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }   // ~25 images/s : léger pour la Shield du haut
-        }
-    }
+    // 12/12 (allègement) : la veine verte autour du tiroir choisi ne pulse plus (image fixe)
+    val veinClock = 0L
     val image = if (useLogo) drawer.backdrop else (drawer.poster ?: drawer.backdrop)
     Box(
         modifier
@@ -555,15 +535,8 @@ private fun DrawerDoor666(
 /** « Continuer à regarder » en néon vert fluo : halo, tube clair au centre, grésillement de temps en temps. */
 @Composable
 private fun NeonTitle666(modifier: Modifier = Modifier) {
-    var flicker by remember { mutableStateOf(1f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(5_000L + (Math.random() * 6_000).toLong())
-            for (v in listOf(0.35f, 1f, 0.5f, 1f, 0.2f, 1f)) { flicker = v; delay(55L + (Math.random() * 70).toLong()) }
-        }
-    }
     val glow = Color(0xFF39FF14)
-    Box(modifier.graphicsLayer { alpha = 0.55f + 0.45f * flicker }) {
+    Box(modifier) {
         for ((blur, a) in listOf(46f to 0.9f, 22f to 0.9f)) {
             Text(
                 "Continuer à regarder",

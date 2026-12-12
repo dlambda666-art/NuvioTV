@@ -77,7 +77,6 @@ fun StartupSplashScreen(
 ) {
     val context = LocalContext.current
     val onClosedNow by rememberUpdatedState(onClosed)
-    LaunchedEffect(Unit) { runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.preload(context) } }
     DisposableEffect(Unit) {
         Splash666.showing = true
         Splash666.focusHeroOnce = true
@@ -92,8 +91,6 @@ fun StartupSplashScreen(
     val fade = remember { Animatable(0f) }
     LaunchedEffect(closing) {
         if (!closing) return@LaunchedEffect
-        // Machine Head : en bas, la barre de son met ~2 s à se réveiller → aucun retard ajouté ; en haut non plus
-        runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.onDoorsOpening(context) }
         fade.animateTo(1f, tween(300, easing = LinearEasing))
         onClosedNow()
     }

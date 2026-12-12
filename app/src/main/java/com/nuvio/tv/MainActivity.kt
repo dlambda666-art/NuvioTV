@@ -426,6 +426,8 @@ open class MainActivity : ComponentActivity() {
             lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 kotlinx.coroutines.delay(30_000L)
                 while (true) {
+                    // 12/12 : pas pendant qu'une autre appli est devant ici (mode discret)
+                    if (!com.nuvio.tv.core.tools.Announce666.discret666())
                     runCatching { com.nuvio.tv.core.tools.Maj666.pushIfNewer(appCtx) }.getOrNull()?.let { line ->
                         runCatching { com.nuvio.tv.core.tools.Announce666.log(appCtx, line, "mise à jour") }
                     }
@@ -1552,17 +1554,10 @@ open class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                    // 666TVF : programme de l'écran de veille (cloches + galas UFC)
-                                    runCatching {
-                                        val eps = calendarRepository.upcomingBells666(3).map { it.airInstant.toEpochMilli() to it.seriesName }
-                                        val ufc = ufcScheduleRepository666.upcomingNumbered(limit = 2)
-                                            .filter { it.start.isAfter(java.time.Instant.now()) }
-                                            .map { it.start.toEpochMilli() to it.name.substringBefore(":").trim() }
-                                        com.nuvio.tv.core.dream.Dream666Data.saveProgramme(this@MainActivity, eps + ufc)
-                                    }
                                     // 666TVF (11/11) : Mémoire 666 — échange avec l'autre Shield toutes les 6 h,
                                     // copie sur la clé et sauvegarde complète chaque jour. Jamais pendant un film.
-                                    if (!inPlayerNow666) {
+                                    // 12/12 : ni quand une autre appli est devant (mode discret)
+                                    if (!inPlayerNow666 && !com.nuvio.tv.core.tools.Announce666.discret666()) {
                                         val appCtx666 = applicationContext
                                         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                                             val mp = appCtx666.getSharedPreferences("666tv_lien", android.content.Context.MODE_PRIVATE)
@@ -1624,7 +1619,6 @@ open class MainActivity : ComponentActivity() {
                                     lines = shown.map { announceLine666(it) },
                                     onDismiss = { announcements666.value = emptyList() },
                                     posters = shown.map { it.poster },
-                                    burst = com.nuvio.tv.core.horreur.Horreur666.chestbursterFor(pendingContext666, shown.map { it.seriesId }),
                                     sticky = shown.any { it.seriesId.startsWith("alerte:reparation:") }
                                 )
                                 // 24/11 : la carte par-dessus l'autre appli a déjà ri : pas de 2e rire au retour dans Frank
@@ -1676,8 +1670,6 @@ open class MainActivity : ComponentActivity() {
                                         ).show()
                                     }
                                 }
-                                // 666TVF : le néon de l'abattoir coupe au moment du cri
-                                com.nuvio.tv.ui.screens.home.Abattoir666.requestCut()
                                 // 23/11 : le rire de Three Finger. 24/11 (réparation) : un seul rire. Frank derrière une autre
                                 // appli → c'est la carte qui l'a joué (pas de 2e rire au retour) ; Frank devant → ici, après
                                 // le cinéma et Machine Head s'ils sont en cours (30 s d'attente max).
@@ -1687,13 +1679,11 @@ open class MainActivity : ComponentActivity() {
                                             true,
                                             com.nuvio.tv.core.tools.Announce666.inPlayer(),
                                             com.nuvio.tv.ui.components.Splash666.showing,
-                                            com.nuvio.tv.ui.screens.home.AbattoirSound666.isPlaying
+                                            false
                                         ) && waited666 < 30
                                     ) { delay(1_000L); waited666++ }
                                     if (waited666 < 30 && bellLifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runCatching {
                                         com.nuvio.tv.core.horreur.Horreur666.playHeld(bellContext, com.nuvio.tv.R.raw.rire_vf_666, 0.8f)
-                                        // 01/12 : le chestburster sort au moment du cri (à chaque cri)
-                                        com.nuvio.tv.core.horreur.Horreur666.cried()
                                     }
                                 }
                             }
@@ -1728,16 +1718,6 @@ open class MainActivity : ComponentActivity() {
                     LaunchedEffect(startupDestination, startupLoadingState) {
                         if (startupDestination == StartupDestination.Content) {
                             startupLoadingState.complete = true
-                        }
-                    }
-                    // 04/12 (David) : au réveil, plus de cinéma : on est directement dans le cimetière, avec Machine Head
-                    val wakeNonce by com.nuvio.tv.core.wake.WakeLaunch666.wakeNonce.collectAsState()
-                    val wakeCtx666 = LocalContext.current
-                    LaunchedEffect(wakeNonce) {
-                        if (wakeNonce > 0) {
-                            runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.preload(wakeCtx666) }
-                            kotlinx.coroutines.delay(400L)
-                            runCatching { com.nuvio.tv.ui.screens.home.AbattoirSound666.onDoorsOpening(wakeCtx666) }
                         }
                     }
                     // 04/12 : écran noir + Riho seulement pendant le chargement du démarrage
@@ -2330,14 +2310,8 @@ private fun LegacySidebarButton(
         },
         label = "legacySidebarItemBackground"
     )
-    // 8/12 : la veine verte qui pulse autour de l'élément sélectionné (horloge d'images, seulement au focus)
-    var veinClock by remember { mutableStateOf(0L) }
-    LaunchedEffect(isFocused, expanded) {
-        if (isFocused && expanded) {
-            val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }   // ~25 images/s : léger pour la Shield du haut
-        }
-    }
+    // 12/12 (allègement) : la veine verte du menu ne pulse plus (dessinée une fois)
+    val veinClock = 0L
     val contentColor by animateColorAsState(
         targetValue = when {
             isFocused -> Color.White

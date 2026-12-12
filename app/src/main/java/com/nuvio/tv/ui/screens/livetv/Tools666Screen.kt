@@ -236,7 +236,6 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     // 16/11 : toujours revenir à FrankenStream, ouverture sur l'Abattoir, journal des coupures
     var returnOk by remember { mutableStateOf(com.nuvio.tv.core.wake.Return666.enabled(context)) }
     var abattoirOpen by remember { mutableStateOf(com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(context)) }
-    var antiPub666 by remember { mutableStateOf(com.nuvio.tv.core.tools.AntiPub666.wanted(context)) }
     var netLocal by remember { mutableStateOf(com.nuvio.tv.core.tools.Net666.entries(context)) }
     var netRemote by remember { mutableStateOf<List<com.nuvio.tv.core.tools.Net666.Entry>?>(null) }
     // 22/11 : Rapport pour Claude (QR code vers la page du rapport, sur le réseau de la maison)
@@ -522,17 +521,6 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     }
                 )
             }
-            item {
-                ActionRow(
-                    "Anti-pub (DNS AdGuard) : " + if (antiPub666) "activé" else "coupé",
-                    "Bloque les pubs de RTL play (celles qui figent) pour toute la Shield. Si une appli refuse de démarrer sans sa pub, coupe-le ici : la Shield reprend le DNS normal.",
-                    onClick = {
-                        antiPub666 = !antiPub666
-                        com.nuvio.tv.core.tools.AntiPub666.set(context, antiPub666)
-                        toast(context, if (antiPub666) "Anti-pub activé" else "Anti-pub coupé : DNS normal")
-                    }
-                )
-            }
             item { ReadRow666 { Column {
                 Text(
                     "JOURNAL DES COUPURES",
@@ -591,103 +579,6 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     "1re rangée : En VF cette semaine · Pour toi · Shudder · Prochainement, puis les portes (Horreur, Classiques, Slasher…). Netflix, Prime, HBO, Canal+, Films et Séries partent.",
                     onClick = { viewModel.reorganizeHome() }
                 )
-            }
-            item {
-                var auto by remember { mutableStateOf(com.nuvio.tv.ui.screens.home.Door666.autoEnter) }
-                ActionRow(
-                    "Entrer tout seul par les portes : " + if (auto) "activé" else "coupé",
-                    "Reste sur une porte : quand la dalle est levée, tu entres dans le cimetière sans appuyer sur OK",
-                    onClick = {
-                        auto = !auto
-                        com.nuvio.tv.ui.screens.home.Door666.setAutoEnter(context, auto)
-                    }
-                )
-            }
-            // 18/11 : son d'ambiance de l'Abattoir (fichier choisi sur la Shield, coupé par défaut)
-            item {
-                var snd by remember { mutableStateOf(com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)) }
-                var files by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
-                var denied by remember { mutableStateOf(false) }
-                var fetchMsg by remember { mutableStateOf<String?>(null) }
-                val perm = if (android.os.Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_AUDIO
-                    else android.Manifest.permission.READ_EXTERNAL_STORAGE
-                val ask = androidx.activity.compose.rememberLauncherForActivityResult(
-                    androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-                ) { ok ->
-                    denied = !ok
-                    files = if (ok) com.nuvio.tv.ui.screens.home.AbattoirSound666.audioFiles(context) else emptyList()
-                }
-                Column {
-                    ActionRow(
-                        "Son de l'entrée (Machine Head) : " + com.nuvio.tv.ui.screens.home.AbattoirSound666.modeLabel(snd.mode),
-                        "Une fois (~20 s), en arrivant dans le cimetière (au lancement et au réveil) ; jamais pendant un film. OK : marche / arrêt",
-                        onClick = {
-                            com.nuvio.tv.ui.screens.home.AbattoirSound666.nextMode(context)
-                            snd = com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)
-                        }
-                    )
-                    ActionRow(
-                        "Fichier : " + (snd.name ?: "aucun (choisir)"),
-                        "Un fichier audio de la Shield (Download, disque). Il reste sur la Shield.",
-                        onClick = {
-                            if (files != null) files = null
-                            else if (androidx.core.content.ContextCompat.checkSelfPermission(context, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED)
-                                files = com.nuvio.tv.ui.screens.home.AbattoirSound666.audioFiles(context)
-                            else ask.launch(perm)
-                        }
-                    )
-                    files?.let { list ->
-                        if (denied) ActionRow(
-                            "Autorisation refusée",
-                            "OK : ouvre les réglages de Frank › Autorisations › autoriser les fichiers audio, puis reviens choisir",
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                            .setData(android.net.Uri.fromParts("package", context.packageName, null))
-                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                                files = null
-                            }
-                        ) else if (list.isEmpty()) Text("Aucun fichier audio trouvé (dossier Download de la Shield, disques branchés)", modifier = Modifier.padding(horizontal = 18.dp), color = Color(0xFFC8C3BE))
-                        list.forEach { (uri, name) ->
-                            ActionRow("♪ $name", "Choisir ce son", onClick = {
-                                com.nuvio.tv.ui.screens.home.AbattoirSound666.setFile(context, uri, name)
-                                snd = com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)
-                                files = null
-                            })
-                        }
-                    }
-                    // 18/11 (réparation) : récupérer le son choisi sur l'autre Shield, par le lien entre les Shield
-                    ActionRow(
-                        "Récupérer le son de l'autre Shield",
-                        fetchMsg ?: "Prend le son déjà choisi sur l'autre Shield (rien à envoyer) et le garde ici",
-                        onClick = {
-                            fetchMsg = "Récupération…"
-                            scope.launch {
-                                val name = com.nuvio.tv.core.tools.Lien666.fetchAbattoirSound(context)
-                                if (name != null) {
-                                    val f = java.io.File(java.io.File(context.filesDir, "abattoir666"), name)
-                                    com.nuvio.tv.ui.screens.home.AbattoirSound666.setFile(context, android.net.Uri.fromFile(f).toString(), name)
-                                    snd = com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)
-                                    files = null
-                                    fetchMsg = "✓ $name récupéré"
-                                } else {
-                                    fetchMsg = "✗ L'autre Shield ne répond pas, ou aucun son n'y est choisi"
-                                }
-                            }
-                        }
-                    )
-                    ActionRow(
-                        "Volume du son : ${snd.volume} %",
-                        "Avec fondu de fin. OK : 10 → 20 → 30 → 40 → 60 %",
-                        onClick = {
-                            com.nuvio.tv.ui.screens.home.AbattoirSound666.nextVolume(context)
-                            snd = com.nuvio.tv.ui.screens.home.AbattoirSound666.settings(context)
-                        }
-                    )
-                }
             }
             item {
                 var level by remember { mutableStateOf(com.nuvio.tv.ui.screens.player.Level666.enabled(context)) }
@@ -1067,17 +958,6 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 )
             }
             item { CityPicker666() }
-            item {
-                var voice by remember { mutableStateOf(com.nuvio.tv.core.dream.Dream666Data.voiceEnabled(context)) }
-                ActionRow(
-                    "Voix des spectres (écran de veille) : " + if (voice) "activée" else "coupée",
-                    "Une voix d'outre-tombe quand le grand spectre passe (environ une fois par minute) · muette de minuit à 5 h",
-                    onClick = {
-                        voice = !voice
-                        com.nuvio.tv.core.dream.Dream666Data.setVoiceEnabled(context, voice)
-                    }
-                )
-            }
             item {
                 ActionRow(
                     "Pierres tombales : " + if (com.nuvio.tv.ui.components.Tomb666.enabled) "activées" else "désactivées",

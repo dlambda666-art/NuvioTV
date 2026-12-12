@@ -63,8 +63,6 @@ object Rapport666 {
         line("== Réglages ==")
         line("Toujours revenir : " + if (runCatching { com.nuvio.tv.core.wake.Return666.enabled(context) }.getOrDefault(false)) "activé" else "COUPÉ")
         line("Ouvrir sur l'entrée du cimetière : " + if (runCatching { com.nuvio.tv.core.wake.WakeLaunch666.abattoirOnOpen(context) }.getOrDefault(false)) "activé" else "coupé")
-        line("Anti-pub (DNS AdGuard) : " + (if (AntiPub666.wanted(context)) "voulu" else "coupé") +
-            " · la Shield utilise : " + (runCatching { AntiPub666.current(context) }.getOrNull() ?: "?"))
         line("4 connexions en WiFi (appris) : " + if (runCatching { WifiParallel666.learned(context) }.getOrDefault(false)) "oui" else "non")
         // 01/12 : la réserve du lecteur de CETTE Shield (tube 2 Go / Pro 3 Go)
         runCatching {
@@ -132,6 +130,12 @@ object Rapport666 {
         line("== Blocages / plantages (où, dans le code) ==")
         val traces = runCatching { com.nuvio.tv.core.wake.ExitReason666.traces(context) }.getOrDefault("")
         if (traces.isBlank()) line("(aucun noté)") else traces.lines().forEach { out.append(cleanTrace(it)).append('\n') }
+        line()
+
+        // 12/12 : le mouchard (Frank qui ne répond plus pendant 3 s ou plus, et ce qu'il faisait)
+        line("== Mouchard : Frank bloqué ≥ 3 s (version " + runCatching { Maj666.myName(context) }.getOrDefault("?") + ") ==")
+        val blocs = runCatching { Mouchard666.lines(context) }.getOrDefault(emptyList())
+        if (blocs.isEmpty()) line("(aucun)") else blocs.forEach { b -> b.lines().forEach { out.append(cleanTrace(it)).append('\n') }; line() }
         line()
 
         // 04/12 : fils et mémoire de chaque vie de Frank (Frank qui se ferme sur la Shield du haut)

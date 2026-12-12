@@ -1190,12 +1190,9 @@ private fun ModernCarouselCard(
     val focusGifUrl = when {
         payload == null -> null
         !payload.focusGifEnabled -> null
-        com.nuvio.tv.core.tools.Light666.active -> null  // 666TV : mode léger
-        isFocused -> payload.focusGifUrl
+        // 12/12 (David : « la porte ne s'ouvre qu'en cliquant ») : plus d'animation au survol, plus d'entrée seule
         else -> null
     }
-    // 666TVF : porte de l'horreur ouverte → on entre tout seul
-    DoorAutoEnter666(isFocused, payload?.focusGifUrl, onClick)
     val imageContentScale = when (item.payload) {
         is ModernPayload.CollectionFolder -> ContentScale.FillBounds
         else -> ContentScale.Crop

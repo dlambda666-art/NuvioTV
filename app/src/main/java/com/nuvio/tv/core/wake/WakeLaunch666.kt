@@ -103,29 +103,26 @@ object WakeLaunch666 {
         // automatique après une mise à jour ; Frank, son gardien et « Toujours revenir » se tiennent tranquilles
         // 4 min. La Shield reste sur son accueil : on rouvre Frank soi-même quand on veut.
         Garde666.markUpdating(context)
-        val relaunch = false
         p.edit().putBoolean("relaunch_update", false).apply()
-        Maj666.note(context, "Frank remplacé par la nouvelle version · pas de réouverture auto (on laisse la Shield finir)")
         start(context)
-        if (relaunch) {
-            // 20/11 : le service « Toujours revenir » rouvrira Frank (Android refuse souvent l'ouverture directe)
-            Rescue666.markUpdatePending(context)
-            // 6/12 (David : « après la mise à jour en haut, écran noir, plus une touche ne marche ») : sur une petite
-            // Shield (32 bits / 2 Go), Android finit de préparer la nouvelle version juste après l'installation ;
-            // rouvrir Frank en même temps l'étranglait. On laisse 20 s de répit.
-            val delay = updateRelaunchDelayMs(android.os.Process.is64Bit(), totalRamMb(context))
-            if (delay > 0) {
-                Maj666.note(context, "réouverture dans ${delay / 1000} s (on laisse Android finir la mise à jour)")
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launchApp(context.applicationContext) }, delay)
-            } else launchApp(context)
-        }
+        // 12/12 (David : écran noir après la mise à jour du bas, l'autre Shield dormait et n'a pas pu rouvrir Frank) :
+        // les gels venaient de l'installation faite par la Shield elle-même (réglé : c'est l'autre qui installe).
+        // Frank se rouvre donc à nouveau tout seul, mais tard (40 s), quand Android a fini, et seulement s'il
+        // n'est pas déjà revenu. L'autre Shield, si elle est réveillée, vérifie aussi de son côté.
+        val delay = updateRelaunchDelayMs(android.os.Process.is64Bit(), totalRamMb(context))
+        Maj666.note(context, "Frank remplacé par la nouvelle version · réouverture dans ${delay / 1000} s s'il n'est pas revenu")
+        val app = context.applicationContext
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (resumed) Maj666.note(app, "Frank était déjà revenu : rien à rouvrir")
+            else { Maj666.note(app, "je rouvre Frank après la mise à jour"); launchApp(app) }
+        }, delay)
     }
 
     /** Règle pure (testée) : délai avant de rouvrir Frank après une mise à jour. */
     // 11/12 (David : « chaque mise à jour bloque tout, no signal, obligé de débrancher » — la Shield du bas aussi) :
     // 20 s de répit sur les deux Shields, le temps qu'Android finisse de préparer la nouvelle version.
     @Suppress("UNUSED_PARAMETER")
-    fun updateRelaunchDelayMs(is64Bit: Boolean, totalRamMb: Long): Long = 20_000L
+    fun updateRelaunchDelayMs(is64Bit: Boolean, totalRamMb: Long): Long = 40_000L
 
     fun totalRamMb(context: Context): Long = runCatching {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager

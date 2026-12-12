@@ -91,18 +91,11 @@ object Biomeca666 {
     @Suppress("unused") private const val TWO_PI = 2 * PI
 }
 
-/** 8/12 : horloge de la veine (~25 images/s), seulement quand [active]. */
+/** 12/12 (allègement) : la veine ne pulse plus — horloge figée, la veine est dessinée une fois. */
 @androidx.compose.runtime.Composable
-fun rememberVeinClock666(active: Boolean): androidx.compose.runtime.State<Long> {
-    val clock = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
-    androidx.compose.runtime.LaunchedEffect(active) {
-        if (active) {
-            val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - clock.value >= 40L) clock.value = it - start }
-        }
-    }
-    return clock
-}
+@Suppress("UNUSED_PARAMETER")
+fun rememberVeinClock666(active: Boolean): androidx.compose.runtime.State<Long> =
+    androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
 
 /** 8/12 : la veine verte autour d'un élément : pulse quand [focused], discrète quand [selected]. */
 fun androidx.compose.ui.Modifier.vein666(focused: Boolean, selected: Boolean, clock: androidx.compose.runtime.State<Long>): androidx.compose.ui.Modifier =

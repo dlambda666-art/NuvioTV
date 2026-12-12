@@ -44,7 +44,23 @@ object Announce666 {
     @Volatile var browsing666: Boolean = false
 
     /** Le guetteur des sorties ne travaille que si on ne lit rien et qu'on ne cherche rien. */
-    fun watcherBusy(): Boolean = inPlayer() || browsing666
+    fun watcherBusy(): Boolean = inPlayer() || browsing666 || discret666()
+
+    /**
+     * 12/12 (David : pubs de RTL play qui figent, Frank bloqué en arrière-plan au même moment) : « mode discret ».
+     * Quand une autre appli est devant (RTL play, Auvio, YouTube…) et que la TV est allumée, Frank met en pause
+     * tout ce qui n'est pas urgent : guetteurs, enregistrements auto qui démarrent, échanges avec l'autre Shield.
+     * Le cri d'une VF reste (léger). Écran éteint (la nuit), tout reprend.
+     */
+    @Volatile var app666: Context? = null
+    fun discret666(): Boolean = runCatching {
+        val ctx = app666 ?: return false
+        if (com.nuvio.tv.core.wake.WakeLaunch666.resumed) return false
+        val fg = com.nuvio.tv.core.wake.Return666.foreground666 ?: return false
+        if (fg == ctx.packageName) return false
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        pm.isInteractive
+    }.getOrDefault(false)
 
     fun playerOpened() { _playerOpen.value = _playerOpen.value + 1 }
     fun playerClosed(now: Long = System.currentTimeMillis()) {
@@ -207,15 +223,7 @@ object Announce666 {
             // 666TVF (04/11) : l'affiche à côté de chaque ligne, comme dans 666TVF (JT RTL sur Orange)
             lines.take(4).forEachIndexed { i, line ->
                 val url = posters.getOrNull(i)
-                // 23/11 : clin d'œil à L'Exorciste : le 1er titre arrive à l'envers, puis se remet droit
-                fun exorcise(v: android.view.View) {
-                    if (i != 0) return
-                    v.rotation = 180f
-                    v.animate().rotation(0f).setStartDelay(com.nuvio.tv.core.horreur.Horreur666.UPSIDE_MS)
-                        .setDuration(com.nuvio.tv.core.horreur.Horreur666.UPSIDE_TURN_MS)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f)).start()
-                }
-                if (url.isNullOrBlank()) { box.addView(text(line, 16f, Color.WHITE).also { exorcise(it) }); return@forEachIndexed }
+                if (url.isNullOrBlank()) { box.addView(text(line, 16f, Color.WHITE)); return@forEachIndexed }
                 val row = LinearLayout(app).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -229,71 +237,17 @@ object Announce666 {
                 row.addView(img, LinearLayout.LayoutParams(dp(40), dp(60)).apply { rightMargin = dp(10) })
                 row.addView(text(line, 16f, Color.WHITE), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 box.addView(row)
-                exorcise(row)
                 loadPoster(app, url) { bmp -> img.post { img.setImageBitmap(bmp) } }
             }
             box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0x8F, 0x8A, 0x85)))
-            // 21/11 : Frank surgit à côté de l'annonce, aussi par-dessus les autres applis (comme dans le Calendrier)
-            val frank = android.widget.ImageView(app).apply {
-                // 8/12 : une réparation prête (carte qui reste) → Frank sur la table d'opération
-                setImageResource(com.nuvio.tv.R.drawable.frank_docteur_666)
-                adjustViewBounds = true
-                scaleType = android.widget.ImageView.ScaleType.FIT_END
-                alpha = 0f
-                translationY = dp(80).toFloat()
-            }
-            // 24/11 : Alien : film en VF le jour même de sa sortie → le chestburster déchire la carte
-            val boxHolder: android.view.View = if (!burst) box else android.widget.FrameLayout(app).apply {
-                addView(box, android.widget.FrameLayout.LayoutParams(dp(420), android.widget.FrameLayout.LayoutParams.WRAP_CONTENT))
-                val beast = android.widget.ImageView(app).apply {
-                    setImageResource(com.nuvio.tv.R.drawable.chestburster_666)
-                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                    alpha = 0f; scaleX = 0.2f; scaleY = 0.2f
-                }
-                // même hauteur que la carte (elle ne la fait pas grandir), il déborde en grossissant
-                // 24/11 (retouche de David) : au bout à droite du bandeau, il regarde vers le texte
-                // 6/12 (David : « il arrive 2 s après l'annonce, perce le bandeau, avec une giclée de sang ») :
-                // le trou déchiré derrière lui, la giclée devant ; il monte du trou en grossissant
-                val d = resources.displayMetrics.density
-                val start666 = longArrayOf(-1L)
-                fun since() = if (start666[0] < 0) -1L else android.os.SystemClock.uptimeMillis() - start666[0]
-                val splashView = object : android.view.View(app) {
-                    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(176, 16, 28) }
-                    override fun onDraw(c: android.graphics.Canvas) {
-                        val t = since(); if (t < 0) return
-                        val cx = width / 2f; val cy = height * 0.78f
-                        for (s in com.nuvio.tv.core.horreur.Horreur666.burstSplash(t)) {
-                            p.alpha = (255 * s[3]).toInt(); c.drawCircle(cx + s[0] * d, cy + s[1] * d, s[2] * d, p)
-                        }
-                        if (t < 1_000) postInvalidateOnAnimation()
-                    }
-                }
-                val lp = { android.widget.FrameLayout.LayoutParams(dp(159), dp(150), Gravity.TOP or Gravity.START).apply { leftMargin = dp(247); topMargin = dp(18) } }
-                addView(beast, lp())
-                addView(splashView, lp())
-                clipChildren = false
-                clipToPadding = false
-                beast.translationY = dp(40).toFloat()
-                postDelayed({
-                    start666[0] = android.os.SystemClock.uptimeMillis()
-                    splashView.invalidate()
-
-                    beast.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(600)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(2.2f))
-                        .start()   // 5/12 (David) : il reste tant que l'annonce est affichée
-                }, com.nuvio.tv.core.horreur.Horreur666.BURST_DELAY_MS)
-            }
+            // 12/12 (allègement) : plus de Frank qui surgit ni de chestburster qui perce la carte : un bandeau simple
+            val boxHolder: android.view.View = box
             val container = LinearLayout(app).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.BOTTOM
                 clipChildren = false   // 6/12 : la giclée du chestburster déborde du bandeau
-                // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (doublon)
-                // 8/12 (David : « rien à côté du bandeau, pas de doublon ») : seulement le docteur, pour une réparation
-                if (!burst && sticky) addView(frank, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(170)).apply { rightMargin = -dp(14) })
                 addView(boxHolder, LinearLayout.LayoutParams(dp(420), LinearLayout.LayoutParams.WRAP_CONTENT))
             }
-            frank.animate().alpha(1f).translationY(0f).setStartDelay(120).setDuration(520)
-                .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
             val params = WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,

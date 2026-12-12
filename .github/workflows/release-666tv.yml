@@ -102,6 +102,16 @@ jobs:
             :app:assembleFullRelease \
             --stacktrace
 
+      # 12/12 : la clé pour lire les traces des réparations (noms du code avant compactage), gardée 30 jours
+      - name: Garder la clé des traces (mapping)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ steps.version.outputs.name }}
+          path: app/build/outputs/mapping/fullRelease/mapping.txt
+          retention-days: 30
+          if-no-files-found: warn
+
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -19,17 +19,7 @@ object Door666 {
     /** Fin de l'ouverture de la dalle dans le GIF (tremblement + lever). */
     const val OPEN_MS = 4_600L
 
-    @Volatile var autoEnter: Boolean = true
-        private set
-
-    fun init(context: Context) {
-        autoEnter = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("auto", true)
-    }
-
-    fun setAutoEnter(context: Context, value: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("auto", value).apply()
-        autoEnter = value
-    }
+    @Suppress("UNUSED_PARAMETER") fun init(context: Context) {}
 
     /**
      * 5/12 (David : « la morgue s'est ouverte toute seule » au lancement) : une porte ne s'ouvre d'elle-même
@@ -51,27 +41,6 @@ object Door666 {
     /** Vrai si la tuile est une porte de l'horreur (son animation est celle de la dalle). */
     fun isDoor(focusGifUrl: String?): Boolean =
         focusGifUrl?.endsWith("/" + R.raw.anim_porte_666) == true
-}
-
-/** À placer dans une tuile : entre tout seul quand la porte est ouverte. */
-@Composable
-fun DoorAutoEnter666(isFocused: Boolean, focusGifUrl: String?, onEnter: () -> Unit) {
-    val enter = rememberUpdatedState(onEnter)
-    LaunchedEffect(isFocused, focusGifUrl) {
-        if (!isFocused || !Door666.isDoor(focusGifUrl)) return@LaunchedEffect
-        if (!Door666.userJustMoved()) return@LaunchedEffect
-        try {
-            delay(Door666.LIFT_MS)
-            Door666.opening = true                    // le fond passe au cimetière pendant que la dalle monte
-            if (!Door666.autoEnter) return@LaunchedEffect
-            delay(Door666.OPEN_MS - Door666.LIFT_MS)
-            enter.value()
-        } finally {
-            if (!isFocused) Door666.opening = false
-        }
-    }
-    // la porte n'est plus sélectionnée : retour au fond normal
-    LaunchedEffect(isFocused) { if (!isFocused && Door666.isDoor(focusGifUrl)) Door666.opening = false }
 }
 
 /** Durée du fondu vers le cimetière : de la levée de la dalle jusqu'à l'entrée (4 s, linéaire). */

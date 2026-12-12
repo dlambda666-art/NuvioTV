@@ -101,7 +101,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         // 15/11 : le petit processus des images d'aperçu (FFmpeg) ne lance rien d'autre
         val proc666 = if (android.os.Build.VERSION.SDK_INT >= 28) android.app.Application.getProcessName() else null
-        if (proc666?.endsWith(":thumbs666") == true) return
         // 04/12 : le gardien (rouvre Frank s'il meurt) ne charge rien de Frank
         if (proc666?.endsWith(com.nuvio.tv.core.wake.Garde666.PROCESS_SUFFIX) == true) return
         // processus principal seulement : la synchro et l'anime Simkl démarrent comme avant
@@ -117,6 +116,9 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         }
         // 01/12 : chronomètre du démarrage (Rapport pour Claude)
         com.nuvio.tv.core.tools.Start666.processStarted()
+        com.nuvio.tv.core.tools.Announce666.app666 = this
+        // 12/12 : le mouchard (Frank bloqué plus de 3 s → noté pour le Rapport)
+        runCatching { com.nuvio.tv.core.tools.Mouchard666.start(this) }
         SentryInitializer.start(this, sentrySettingsDataStore)
         PluginRuntimeHooks.onApplicationCreate(this)
         // 666TVF (09/11) : ce que Frank tenait, maintenant gardé sur la Shield
@@ -128,9 +130,9 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // l'écran de Frank. Android relance l'appli en fond (service « toujours revenir ») sans ouvrir l'écran :
         // la Shield du bas était allumée mais ne répondait plus à celle du haut (Enregistrements vides).
         runCatching { com.nuvio.tv.core.tools.Lien666.start(this) }
-        // 12/12 : DNS anti-pub (pubs de RTL play qui figent), 45 s après le démarrage pour ne rien ralentir
+        // 12/12 : l'essai anti-pub est retiré → la Shield reprend son DNS normal (45 s après le démarrage)
         val app666 = this
-        Thread { runCatching { Thread.sleep(45_000L); com.nuvio.tv.core.tools.AntiPub666.apply(app666) } }.apply { isDaemon = true }.start()
+        Thread { runCatching { Thread.sleep(45_000L); com.nuvio.tv.core.tools.AntiPub666.undo(app666) } }.apply { isDaemon = true }.start()
         androidTvChannelSyncService.start()
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).

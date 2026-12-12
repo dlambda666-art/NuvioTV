@@ -91,11 +91,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- FrankenStream (15/11) : images d'aperçu par FFmpeg, dans un processus à part (un plantage n'arrête jamais le film) -->
-        <service
-            android:name=".core.player.ThumbService666"
-            android:exported="false"
-            android:process=":thumbs666" />
         <service
             android:name=".core.sync.androidtv.TvChannelRefreshJobService"
             android:exported="false"
@@ -141,18 +136,6 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/return666_service" />
-        </service>
-
-        <!-- 666TV : écran de veille « cimetière » -->
-        <service
-            android:name=".core.dream.Dream666Service"
-            android:exported="true"
-            android:label="FrankenStream · Cimetière"
-            android:permission="android.permission.BIND_DREAM_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.dreams.DreamService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
         </service>
 
         <service

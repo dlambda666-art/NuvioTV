@@ -333,69 +333,10 @@ private fun timeSuffix(ep: CalendarEpisode, zone: ZoneId): String {
     return " · " + ep.airInstant.atZone(zone).format(TIME_FORMAT)
 }
 
-/** 666TV : bandeau « nouvel épisode en VF » (séries avec la cloche), quelques secondes. */
+/** 666TV : bandeau « nouvel épisode en VF ». 12/12 (allègement) : bandeau simple, sans bête ni Frank. */
 @Composable
 fun CalendarVfBanner(episodes: List<CalendarEpisode>, modifier: Modifier = Modifier) {
-    // 20/11 : Frankhorreur surgit à côté de l'annonce (le cri)
-    androidx.compose.foundation.layout.Row(modifier = modifier, verticalAlignment = androidx.compose.ui.Alignment.Top) {
-        // 24/11 (David) : Alien : un film en VF le jour même de sa sortie → le chestburster déchire la carte
-        val ctx666 = androidx.compose.ui.platform.LocalContext.current
-        val burst = androidx.compose.runtime.remember(episodes) {
-            com.nuvio.tv.core.horreur.Horreur666.chestbursterFor(ctx666, episodes.map { it.seriesId })
-        }
-        // 8/12 (David) : quand la bête perce le bandeau, pas de Frank à gauche (même pose, doublon)
-        // 8/12 (David) : une réparation de Claude → Frank branché sur la table d'opération
-        val repaired666 = episodes.any { it.seriesId.startsWith("alerte:reparation:") }
-        // 8/12 (David : « rien à côté du bandeau ») : seulement le docteur, pour une réparation
-        if (!burst && repaired666) androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.frank_docteur_666),
-            contentDescription = null,
-            modifier = Modifier.height(170.dp).offset(x = 18.dp)
-        )
-        androidx.compose.foundation.layout.Box {
-            CalendarVfBannerBox666(episodes)
-            if (burst) {
-                val bt = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(-1L) }
-                // 01/12 : à chaque cri (pas à l'affichage de la bannière, qui peut précéder le cri de 30 s)
-                val cryAt by com.nuvio.tv.core.horreur.Horreur666.cryAt.collectAsState()
-                androidx.compose.runtime.LaunchedEffect(cryAt) {
-                    bt.longValue = -1L
-                    if (cryAt == 0L || System.currentTimeMillis() - cryAt > 60_000L) return@LaunchedEffect
-                    // 6/12 (David) : 2 s après l'annonce, il perce le bandeau
-                    kotlinx.coroutines.delay(com.nuvio.tv.core.horreur.Horreur666.BURST_DELAY_MS)
-                    val start = System.currentTimeMillis()
-                    while (bt.longValue < 5_200) { bt.longValue = System.currentTimeMillis() - start; kotlinx.coroutines.delay(16) }
-                }
-                val tms = bt.longValue
-                // 9/12 (David) : sa déchirure sanglante est dans l'image de Frank (Gemini)
-                if (tms >= 0) androidx.compose.foundation.Image(
-                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.chestburster_666),
-                    contentDescription = null,
-                    // 24/11 (retouche de David) : il sort du bandeau lui-même, au bout à droite, et regarde vers le texte
-                    modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.TopStart)
-                        .offset(x = 247.dp, y = 18.dp)
-                        .width(159.dp)   // 9/12 : Frank + sa déchirure (image carrée)
-                        .graphicsLayer {
-                            val sc = com.nuvio.tv.core.horreur.Horreur666.burstScale(tms)
-                            scaleX = sc; scaleY = sc
-                            alpha = com.nuvio.tv.core.horreur.Horreur666.burstAlpha(tms)
-                            translationX = if (tms < 700) (kotlin.math.sin(tms / 18.0) * 6).toFloat() else 0f
-                            // 6/12 : il sort du trou (monte depuis le bandeau)
-                            translationY = (1f - (tms / 450f).coerceIn(0f, 1f)) * 40.dp.toPx()
-                        }
-                )
-                if (tms >= 0) androidx.compose.foundation.Canvas(
-                    Modifier.align(androidx.compose.ui.Alignment.TopStart).offset(x = 247.dp, y = 18.dp).width(159.dp).height(150.dp)
-                ) {
-                    val cx = size.width / 2; val cy = size.height * 0.78f
-                    for (d in com.nuvio.tv.core.horreur.Horreur666.burstSplash(tms)) {
-                        drawCircle(Color(0xFFB0101C).copy(alpha = d[3]), radius = d[2].dp.toPx(), center = androidx.compose.ui.geometry.Offset(cx + d[0].dp.toPx(), cy + d[1].dp.toPx()))
-                    }
-                }
-            }
-        }
-    }
+    androidx.compose.foundation.layout.Box(modifier) { CalendarVfBannerBox666(episodes) }
 }
 
 @Composable
@@ -417,20 +358,9 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
             // 666TVF : « Nouveau en VF » en vert (28/10)
             color = if (vf) androidx.compose.ui.graphics.Color(0xFF4CC36B) else NuvioTheme.colors.TextPrimary
         )
-        // 23/11 : clin d'œil à L'Exorciste : le 1er titre arrive à l'envers, puis se remet droit
-        val exorcistT = androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-        androidx.compose.runtime.LaunchedEffect(Unit) {
-            val start = System.currentTimeMillis()
-            while (true) {
-                exorcistT.longValue = System.currentTimeMillis() - start
-                if (exorcistT.longValue > com.nuvio.tv.core.horreur.Horreur666.UPSIDE_MS + com.nuvio.tv.core.horreur.Horreur666.UPSIDE_TURN_MS) break
-                kotlinx.coroutines.delay(16)
-            }
-        }
         // 666TVF (04/11) : l'affiche à côté du nom, pour voir tout de suite de quel film / série il s'agit
         episodes.take(4).forEachIndexed { i, ep ->
             androidx.compose.foundation.layout.Row(
-                modifier = if (i == 0) Modifier.graphicsLayer { rotationZ = com.nuvio.tv.core.horreur.Horreur666.titleRotation(exorcistT.longValue) } else Modifier,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {

@@ -84,6 +84,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -1305,49 +1306,10 @@ fun PlayerScreen(
                 !postPlayRecommendationState.isVisible &&
                 uiState.postPlayMode !is PostPlayMode.StillWatching,
             enter = fadeIn(animationSpec = tween(200)),
-            exit = fadeOut(animationSpec = tween(1400, easing = { if (it < 0.999f) 0f else 1f }))   // 11/12 (2) : c'est le verre qui efface
+            exit = fadeOut(animationSpec = tween(300))   // 12/12 (allègement) : simple fondu, plus d'effet verre
         ) {
             val context = LocalContext.current
-            // 11/12 (David, idée Predator) : en disparaissant, les commandes s'effacent comme le camouflage.
-            val cloak666 by transition.animateFloat(
-                transitionSpec = { tween(1400) }, label = "cloak666"
-            ) { st -> if (st == androidx.compose.animation.EnterExitState.PostExit) 1f else 0f }
-            // 11/12 (2) (David, exemple de Gem : « enlever le tremblement, juste que ça devienne translucide en voyant
-            // les traits transparents comme dans le film ») : plus aucun mouvement. Les commandes deviennent du verre :
-            // les fonds sombres s'effacent, seuls les traits clairs restent, argentés et translucides, doublés d'un
-            // léger décalage (la lumière qui se tord), puis tout s'efface.
-            Box(Modifier.fillMaxSize().drawWithContent {
-                val k = cloak666
-                if (k <= 0f) { drawContent(); return@drawWithContent }
-                fun sm(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-                val g = sm(k / 0.3f)                      // passage au verre
-                val fade = 1f - sm((k - 0.4f) / 0.6f)      // puis il s'efface
-                if (fade <= 0.01f) return@drawWithContent
-                val lr = 0.3f; val lg = 0.59f; val lb = 0.11f
-                fun m(i: Float, gl: Float) = i * (1f - g) + gl * g
-                val cm = androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-                    m(1f, 0.25f * lr), m(0f, 0.25f * lg), m(0f, 0.25f * lb), 0f, 190f * g,
-                    m(0f, 0.25f * lr), m(1f, 0.25f * lg), m(0f, 0.25f * lb), 0f, 190f * g,
-                    m(0f, 0.25f * lr), m(0f, 0.25f * lg), m(1f, 0.25f * lb), 0f, 195f * g,
-                    1.1f * lr * g * fade, 1.1f * lg * g * fade, 1.1f * lb * g * fade, (1f - g) * fade, 0f
-                ))
-                val off = 2.dp.toPx() * g
-                val paint = androidx.compose.ui.graphics.Paint().apply {
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(cm)
-                    alpha = 1f - 0.4f * g
-                }
-                val bounds = androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size)
-                drawIntoCanvas { c ->
-                    c.saveLayer(bounds, paint)
-                    translate(-off, -off * 0.4f) { this@drawWithContent.drawContent() }
-                    c.restore()
-                    if (off > 0.5f) {
-                        c.saveLayer(bounds, paint)
-                        translate(off, off * 0.4f) { this@drawWithContent.drawContent() }
-                        c.restore()
-                    }
-                }
-            }) {
+            Box(Modifier.fillMaxSize()) {
                 PlayerControlsOverlay(
                     uiState = uiState,
                     viewModel = viewModel,
@@ -1517,28 +1479,9 @@ fun PlayerScreen(
         // 15/11 : prévenir qu'une scène attend pendant / après le générique (Marvel…)
         Stinger666Banner(viewModel = viewModel, modifier = Modifier.align(Alignment.TopCenter))
 
-        // 666TV : image d'aperçu pendant qu'on avance / recule.
+        // 12/12 (allègement) : plus de vignettes d'aperçu ; juste l'heure visée au-dessus de la barre
         if (uiState.error == null && !uiState.showSourcesPanel && !uiState.showEpisodesPanel) {
-            // 11/12 : préparer les vignettes d'aperçu 20 s après le début du film
-            var thumbsWarmed666 by remember { mutableStateOf(false) }
-            LaunchedEffect(uiState.isPlaying && !uiState.isBuffering) {
-                if (!thumbsWarmed666 && uiState.isPlaying && !uiState.isBuffering) {
-                    kotlinx.coroutines.delay(20_000L)
-                    thumbsWarmed666 = true
-                    viewModel.warmThumbnails666(viewModel.playbackTimeline.value.currentPosition + 60_000L)
-                }
-            }
-            // 12/12 : préparation en douce des vignettes — seulement quand le film tourne sans recharger et
-            // qu'on n'est pas en train d'avancer ; tout s'arrête dès que le lecteur recharge
-            val calm666 = thumbsWarmed666 && uiState.isPlaying && !uiState.isBuffering && uiState.pendingPreviewSeekPosition == null
-            LaunchedEffect(calm666) {
-                if (!calm666 || !viewModel.thumbs666) return@LaunchedEffect
-                while (true) {
-                    kotlinx.coroutines.delay(6_000L)
-                    runCatching { viewModel.prefetchThumbnail666() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                }
-            }
-            SeekThumbnailOverlay(
+            SeekTimeOverlay666(
                 viewModel = viewModel,
                 previewPositionMs = uiState.pendingPreviewSeekPosition,
                 controlsVisible = uiState.showControls
@@ -2887,17 +2830,14 @@ private fun ProgressBar(
             // 11/12 (David, aperçu « commandes en verre » : « la barre transparente est top ») : plus de fond noir.
             // La partie à venir est du verre (traits argentés translucides, légèrement dédoublés) ; la partie vue
             // ne garde que ses traits verts lumineux, le film se voit derrière.
-            drawImage(ondeOff, dstOffset = androidx.compose.ui.unit.IntOffset(-1, 0), dstSize = dst,
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = glassFilter666)
-            drawImage(ondeOff, dstOffset = androidx.compose.ui.unit.IntOffset(1, 0), dstSize = dst,
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = glassFilter666)
+            drawImage(ondeOff, dstSize = dst, colorFilter = glassFilter666)   // 12/12 (allègement) : une seule copie
             if (animatedBufferedProgress > animatedProgress) {
                 drawRect(Color(0xFF66FF66).copy(alpha = 0.06f), Offset(w * animatedProgress, 0f),
                     androidx.compose.ui.geometry.Size(w * (animatedBufferedProgress - animatedProgress), h))
             }
             val x = w * animatedProgress.coerceIn(0f, 1f)
             if (x > 0f) clipRect(right = x) {
-                drawImage(ondeOn, dstSize = dst, filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium, colorFilter = greenGlass666)
+                drawImage(ondeOn, dstSize = dst, colorFilter = greenGlass666)
             }
             if (duration > 0) chapters.forEach { c ->
                 val cx = w * (c.startMs.toFloat() / duration.toFloat())
@@ -2910,25 +2850,8 @@ private fun ProgressBar(
     }
 }
 
-private val glassOutline666 = androidx.compose.ui.graphics.Paint().apply {
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFEFF5EC).copy(alpha = 0.6f), androidx.compose.ui.graphics.BlendMode.SrcIn)
-}
-private val glassHollow666 = androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.DstOut }
-private val glassPlain666 = androidx.compose.ui.graphics.Paint()
-
-/** 11/12 (3) (David : « encore plus fort… juste un fin contour, le reste vide ») : seul le contour de l'icône reste. */
-private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.drawWithContent {
-    val o = 1.1.dp.toPx()
-    val r = androidx.compose.ui.geometry.Rect(-o * 2, -o * 2, size.width + o * 2, size.height + o * 2)
-    drawIntoCanvas { c ->
-        c.saveLayer(r, glassPlain666)
-        for ((dx, dy) in listOf(o to 0f, -o to 0f, 0f to o, 0f to -o)) {
-            c.saveLayer(r, glassOutline666); translate(dx, dy) { this@drawWithContent.drawContent() }; c.restore()
-        }
-        c.saveLayer(r, glassHollow666); this@drawWithContent.drawContent(); c.restore()   // on vide l'intérieur
-        c.restore()
-    }
-}
+/** 12/12 (allègement) : bouton sans focus = icône translucide (avant : contour en 6 calques à chaque image). */
+private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.alpha(0.55f)
 
 // 11/12 : verre — sombre = transparent, clair = trait argenté (ou vert pour la partie vue)
 private val glassFilter666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
