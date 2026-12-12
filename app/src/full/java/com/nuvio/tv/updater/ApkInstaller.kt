@@ -43,13 +43,8 @@ object ApkInstaller {
         // de mémoire avant qu'Android installe et prépare la nouvelle version
         com.nuvio.tv.core.wake.Garde666.markUpdating(context)
         runCatching { coil3.SingletonImageLoader.get(context).memoryCache?.clear() }
-        // 11/12 (David : « chaque mise à jour bloque tout, no signal ») : avant la fenêtre de confirmation, Frank
-        // se met de côté (accueil Android) : plus d'animation, de neige, de son ni de lecteur qui tournent pendant
-        // qu'Android remplace l'appli. Il revient tout seul 20 s après l'installation.
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            Thread.sleep(1_500L)
-        }
+        // 12/12 (David : « je n'étais pas sur l'accueil Android mais sur celui de Frank ») : Frank EST l'accueil de
+        // ses Shields, donc « aller à l'accueil » rouvrait Frank. Plus de saut : un message dit ce qui se passe.
         runCatching { System.gc() }
         // 11/12 (Rapports des deux Shields : installée par elle-même → gel, même par le débogage réseau ; installée
         // par l'autre Shield → jamais de gel) : on demande d'abord à l'autre Shield de nous installer.
@@ -58,6 +53,9 @@ object ApkInstaller {
         }.getOrNull()
         if (version666 != null && com.nuvio.tv.core.tools.Maj666.askPeerToInstallMe(version666)) {
             com.nuvio.tv.core.wake.Maj666.note(context, "l'autre Shield m'installe la $version666")
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(context, "L'autre Shield installe la $version666… (1 à 3 min, ne touche à rien)", android.widget.Toast.LENGTH_LONG).show()
+            }
             return
         }
         // sinon : par le débogage réseau de cette Shield
