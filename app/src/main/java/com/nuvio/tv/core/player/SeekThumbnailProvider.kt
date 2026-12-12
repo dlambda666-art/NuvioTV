@@ -50,8 +50,17 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
                 if (url == failedUrl || url == useFfmpegFor666) return@withLock ffmpegFrame666(url, headers, bucket)
                 val mmr = retriever ?: open(url, headers) ?: return@withLock ffmpegFrame666(url, headers, bucket)
                 val timeUs = (bucket * BUCKET_MS + BUCKET_MS / 2) * 1000L
-                var frame = grab(mmr, timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    ?: grab(mmr, timeUs, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)   // 11/12 : 2e essai
+                // 12/12 (Rapports : « fichier ouvert » puis plus rien — Android restait bloqué à chercher l'image
+                // pendant que le film chargeait) : 8 s maximum, sinon FFmpeg prend la main pour ce film
+                val timed = grabTimed666(mmr, timeUs)
+                if (timed === TIMEOUT666) {
+                    note666("Android bloqué (8 s) → FFmpeg")
+                    useFfmpegFor666 = url
+                    retriever = null
+                    Thread { runCatching { mmr.release() } }.start()
+                    return@withLock ffmpegFrame666(url, headers, bucket)
+                }
+                var frame = timed as Bitmap?
                 if (frame == null && !androidNullNoted666) { androidNullNoted666 = true; note666("Android ne sort pas d'image → FFmpeg") }
                 // 666TV : image toute noire (souvent en 4K HDR / Dolby Vision, que la Shield ne sait
                 // pas « photographier ») : on réessaie un peu plus loin, puis on n'affiche plus rien.
@@ -114,6 +123,15 @@ class SeekThumbnailProvider(context: android.content.Context? = null) {
         firstNoted666 = true
         note666("1re image prête ($how, " + (android.os.SystemClock.elapsedRealtime() - askedAt666) / 100 / 10.0 + " s)")
     }
+
+    private val TIMEOUT666 = Any()
+    private val grabber666 = java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "vignette-android").apply { isDaemon = true } }
+    private fun grabTimed666(mmr: MediaMetadataRetriever, timeUs: Long): Any? = try {
+        grabber666.submit<Bitmap?> {
+            grab(mmr, timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                ?: grab(mmr, timeUs, MediaMetadataRetriever.OPTION_PREVIOUS_SYNC)   // 11/12 : 2e essai
+        }.get(8, java.util.concurrent.TimeUnit.SECONDS)
+    } catch (_: java.util.concurrent.TimeoutException) { TIMEOUT666 } catch (_: Exception) { null }
 
     private fun grab(mmr: MediaMetadataRetriever, timeUs: Long, option: Int): Bitmap? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
