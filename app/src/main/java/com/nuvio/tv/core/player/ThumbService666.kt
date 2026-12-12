@@ -29,7 +29,6 @@ import java.util.concurrent.atomic.AtomicInteger
 class ThumbService666 : Service() {
     private lateinit var thread: HandlerThread
     private lateinit var messenger: Messenger
-    private var retriever: wseemann.media.FFmpegMediaMetadataRetriever? = null
     private var openedUrl: String? = null
     @Volatile private var lastErr666: String? = null
 
@@ -54,32 +53,77 @@ class ThumbService666 : Service() {
         })
     }
 
+    /**
+     * 12/12 (Rapport : « UnsatisfiedLinkError : cannot locate symbol av_init_packet ») : l'ancien lecteur d'images
+     * FFmpeg ne pouvait PAS marcher dans Frank (sa bibliothèque se battait avec celle, plus récente, de MPV).
+     * Maintenant c'est MPV lui-même — le même moteur que le lecteur — qui sort l'image : chargé en pause, il
+     * « photographie » chaque image affichée (vo=image) en petit JPEG ; on saute, on attend le nouveau fichier.
+     */
+    private var mpv: `is`.xyz.mpv.MPV? = null
+    private lateinit var outDir: java.io.File
+
+    private fun ensureMpv(): `is`.xyz.mpv.MPV {
+        mpv?.let { return it }
+        outDir = java.io.File(cacheDir, "vignettes666").apply { deleteRecursively(); mkdirs() }
+        val m = `is`.xyz.mpv.MPV()
+        m.create(applicationContext)
+        m.setOptionString("vo", "image")
+        m.setOptionString("vo-image-format", "jpg")
+        m.setOptionString("vo-image-jpeg-quality", "80")
+        m.setOptionString("vo-image-outdir", outDir.absolutePath)
+        m.setOptionString("vf", "scale=$WIDTH:$HEIGHT")
+        m.setOptionString("ao", "null")
+        m.setOptionString("aid", "no")
+        m.setOptionString("sid", "no")
+        m.setOptionString("hwdec", "mediacodec-copy,no")
+        m.setOptionString("pause", "yes")
+        m.setOptionString("keep-open", "yes")
+        m.setOptionString("idle", "yes")
+        m.setOptionString("cache", "no")
+        m.setOptionString("demuxer-max-bytes", "8MiB")
+        m.setOptionString("demuxer-readahead-secs", "0")
+        m.setOptionString("hr-seek", "no")
+        m.setOptionString("msg-level", "all=error")
+        m.init()
+        mpv = m
+        return m
+    }
+
+    private fun newestJpeg(after: Long): java.io.File? =
+        outDir.listFiles { f -> f.name.endsWith(".jpg") && f.lastModified() >= after && f.length() > 0 }?.maxByOrNull { it.lastModified() }
+
     private fun frame(url: String, headers: Bundle?, timeUs: Long): ByteArray? {
         if (!url.startsWith("http", ignoreCase = true)) return null
         lastErr666 = null
-        // 12/12 : si l'ouverture avait raté, on réessaie (avant : bloqué sur « rien » pour tout le film)
-        if (url != openedUrl || retriever == null) {
-            runCatching { retriever?.release() }
-            retriever = null
+        val m = ensureMpv()
+        val secs = (timeUs / 1_000_000.0).toString()
+        val t0 = System.currentTimeMillis() - 1
+        outDir.listFiles()?.forEach { it.delete() }
+        if (url != openedUrl) {
             openedUrl = url
-            val h = HashMap<String, String>()
-            headers?.keySet()?.forEach { k -> headers.getString(k)?.let { h[k] = it } }
-            retriever = wseemann.media.FFmpegMediaMetadataRetriever().also { it.setDataSource(url, h) }
+            val h = headers?.keySet()?.mapNotNull { k -> headers.getString(k)?.let { "$k: $it" } }.orEmpty()
+            if (h.isNotEmpty()) m.setOptionString("http-header-fields", h.joinToString(",") { it.replace(",", "\\,") })
+            m.setOptionString("start", secs)
+            m.command(arrayOf("loadfile", url, "replace"))
+        } else {
+            m.command(arrayOf("seek", secs, "absolute+keyframes"))
         }
-        val mmr = retriever ?: return null
-        val bmp = mmr.getFrameAtTime(timeUs, wseemann.media.FFmpegMediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-            ?: run { lastErr666 = "FFmpeg ouvre le fichier mais ne rend pas d'image à cet endroit"; return null }
-        val scaled = Bitmap.createScaledBitmap(bmp, WIDTH, HEIGHT, true)
-        if (scaled !== bmp) bmp.recycle()
-        return ByteArrayOutputStream().use { out ->
-            scaled.compress(Bitmap.CompressFormat.JPEG, 80, out); scaled.recycle(); out.toByteArray()
+        // l'image arrive quand MPV a sauté et décodé (réseau + décodage) : 12 s maximum
+        val deadline = System.currentTimeMillis() + 12_000L
+        var f: java.io.File? = null
+        while (System.currentTimeMillis() < deadline) {
+            f = newestJpeg(t0)
+            if (f != null) { Thread.sleep(80); break }
+            Thread.sleep(100)
         }
+        if (f == null) { lastErr666 = "MPV n'a pas sorti d'image à temps (12 s)"; return null }
+        return runCatching { f.readBytes() }.getOrNull().also { runCatching { f.delete() } }
     }
 
     override fun onBind(intent: Intent?): IBinder = messenger.binder
 
     override fun onDestroy() {
-        runCatching { retriever?.release() }
+        runCatching { mpv?.destroy() }
         thread.quitSafely()
         super.onDestroy()
     }
