@@ -104,9 +104,9 @@ class ThumbService666 : Service() {
             val h = headers?.keySet()?.mapNotNull { k -> headers.getString(k)?.let { "$k: $it" } }.orEmpty()
             if (h.isNotEmpty()) m.setOptionString("http-header-fields", h.joinToString(",") { it.replace(",", "\\,") })
             m.setOptionString("start", secs)
-            m.command(arrayOf("loadfile", url, "replace"))
+            m.command("loadfile", url, "replace")
         } else {
-            m.command(arrayOf("seek", secs, "absolute+keyframes"))
+            m.command("seek", secs, "absolute+keyframes")
         }
         // l'image arrive quand MPV a sauté et décodé (réseau + décodage) : 12 s maximum
         val deadline = System.currentTimeMillis() + 12_000L
