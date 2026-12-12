@@ -156,7 +156,7 @@ object Announce666 {
         }.start()
     }
 
-    const val OVERLAY_MS = 20_000L
+    const val OVERLAY_MS = 120_000L   // 12/12 (David : « elles disparaissent toutes seules, je les rate ») : 2 min, et Frank la garde jusqu'à OK
 
     /**
      * Règle pure (testée) : Frank joue-t-il le rire lui-même ? Seulement s'il est devant quand l'annonce arrive
@@ -320,6 +320,37 @@ object Announce666 {
             true
         }.getOrDefault(false)
     }
+
+    /**
+     * 12/12 (David : « SmackDown dispo depuis 5 h, je ne l'ai pas vue… dès que j'allume la TV, que l'info apparaisse ») :
+     * les annonces pas encore validées par OK sont gardées sur la Shield (même après une mise à jour ou un
+     * redémarrage) et réaffichées dans Frank jusqu'à OK.
+     */
+    fun saveUnseen(context: Context, list: List<com.nuvio.tv.core.calendar.CalendarEpisode>) = runCatching {
+        val arr = org.json.JSONArray()
+        list.forEach { e ->
+            arr.put(org.json.JSONObject().put("id", e.seriesId).put("name", e.seriesName).put("poster", e.poster ?: "")
+                .put("s", e.season).put("e", e.episode).put("title", e.title ?: "").put("air", e.airInstant.toEpochMilli())
+                .put("addon", e.addonBaseUrl ?: "").put("video", e.videoId ?: ""))
+        }
+        context.getSharedPreferences("666tv_annonces_vues", Context.MODE_PRIVATE).edit().putString("unseen", arr.toString()).apply()
+    }
+
+    fun loadUnseen(context: Context, now: Long = System.currentTimeMillis()): List<com.nuvio.tv.core.calendar.CalendarEpisode> = runCatching {
+        val raw = context.getSharedPreferences("666tv_annonces_vues", Context.MODE_PRIVATE).getString("unseen", null) ?: return emptyList()
+        val arr = org.json.JSONArray(raw)
+        (0 until arr.length()).map { arr.getJSONObject(it) }.mapNotNull { o ->
+            val air = o.optLong("air")
+            // une annonce de plus de 7 jours n'a plus d'intérêt
+            if (now - air > KEEP_DAYS * 86_400_000L && air > 0) return@mapNotNull null
+            com.nuvio.tv.core.calendar.CalendarEpisode(
+                seriesId = o.optString("id"), seriesName = o.optString("name"), poster = o.optString("poster").ifBlank { null },
+                season = o.optInt("s"), episode = o.optInt("e"), title = o.optString("title").ifBlank { null },
+                airInstant = java.time.Instant.ofEpochMilli(air), addonBaseUrl = o.optString("addon").ifBlank { null },
+                videoId = o.optString("video").ifBlank { null }
+            )
+        }.filter { !it.seriesId.startsWith("test:") }
+    }.getOrDefault(emptyList())
 
     fun hideOverlay(context: Context) {
         val v = overlayView ?: return

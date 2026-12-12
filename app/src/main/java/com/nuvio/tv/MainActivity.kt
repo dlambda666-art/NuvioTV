@@ -382,6 +382,15 @@ open class MainActivity : ComponentActivity() {
         createdAt666 = android.os.SystemClock.elapsedRealtime()
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // 12/12 : les annonces pas encore validées (OK) reviennent, même après une mise à jour / un redémarrage
+        runCatching {
+            if (announcements666.value.isEmpty()) announcements666.value = com.nuvio.tv.core.tools.Announce666.loadUnseen(this)
+            lifecycleScope.launch {
+                androidx.compose.runtime.snapshotFlow { announcements666.value }.collect {
+                    com.nuvio.tv.core.tools.Announce666.saveUnseen(this@MainActivity, it)
+                }
+            }
+        }
         com.nuvio.tv.core.tools.Start666.mark("écran")
         com.nuvio.tv.ui.components.Tomb666.init(this)
         // 20/11 : pourquoi Frank s'est fermé la dernière fois (mémoire, plantage…) → journal des annonces
