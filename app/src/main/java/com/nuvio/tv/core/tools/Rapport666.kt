@@ -164,7 +164,12 @@ object Rapport666 {
         val android666 = runCatching {
             Maj666.selfShell(context, "echo boot=$(getprop sys.boot.reason) / $(getprop persist.sys.boot.reason); " +
                 "dumpsys dropbox 2>/dev/null | grep -E 'watchdog|SYSTEM_RESTART|SYSTEM_TOMBSTONE|_anr|kernel|panic|KMSG|system_server_crash|system_server_native' | tail -n 15; " +
-                "echo ---; dumpsys dropbox --print system_server_watchdog 2>/dev/null | head -n 40")
+                // 12/12 (Rapport du bas : 6 « SYSTEM_TOMBSTONE » en 30 s juste après le redémarrage + un ANR) :
+                // QUI plante — le programme, le signal et le haut de la pile, sans le reste
+                "echo '--- plantages natifs (qui) :'; dumpsys dropbox --print SYSTEM_TOMBSTONE 2>/dev/null | " +
+                "grep -E '^(Cmdline|pid: |signal |Abort message)|^ +#0[0-3] ' | tail -n 36; " +
+                "echo '--- appli bloquée (ANR) :'; dumpsys dropbox --print system_app_anr 2>/dev/null | grep -E '^(Process|Package|Subject):' | tail -n 6; " +
+                "dumpsys dropbox --print data_app_anr 2>/dev/null | grep -E '^(Process|Package|Subject):' | tail -n 6", 15_000L)
         }.getOrNull()
         if (android666 == null) line("(pas accessible : accepte « Autoriser le débogage » sur la TV, coche « Toujours autoriser »)")
         else android666.lines().filter { it.isNotBlank() }.take(70).forEach { line(it.take(160)) }
