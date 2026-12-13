@@ -229,6 +229,12 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
         animationSpec = tween(durationMillis = if (zoom) 1100 else 0, easing = FastOutSlowInEasing),
         label = "morgueZoom666"
     )
+    // en avançant, la pièce s'assombrit : fondu propre vers les tiroirs (sans deux images l'une sur l'autre)
+    val dark by animateFloatAsState(
+        targetValue = if (zoom) 1f else 0f,
+        animationSpec = tween(durationMillis = if (zoom) 1100 else 0, easing = LinearEasing),
+        label = "morgueDark666"
+    )
     if (alpha <= 0.001f) return
     val door: ImageBitmap = ImageBitmap.imageResource(R.drawable.tile_morgue_666)
     val inside: ImageBitmap = ImageBitmap.imageResource(R.drawable.bg_morgue_666)
@@ -285,6 +291,7 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                 )
             }
         }
+        if (dark > 0.001f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f * dark)))
     }
 }
 
