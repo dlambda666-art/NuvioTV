@@ -169,8 +169,8 @@ private class Dream666View(context: Context) : View(context) {
             canvas.drawBitmap(b, centerCrop(b, dst), dst, paint)
         }
         canvas.drawRect(0f, 0f, w, h, veil)   // la veille : le cimetière plus sombre que l'accueil
-        // 13/12 (David : « accentue à fond, dans la veille ça se voit moins ») : trois couches de lumière verte
-        cables?.let { val r = RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy); repeat(3) { _ -> canvas.drawBitmap(it, null, r, cablePaint) } }
+        // 13/12 (David : « accentue à fond, dans la veille ça se voit moins ») : deux couches de lumière verte (« pas trop lumineux quand même »)
+        cables?.let { val r = RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy); repeat(2) { _ -> canvas.drawBitmap(it, null, r, cablePaint) } }
         for ((i, spot) in TUEURS.withIndex()) {
             val b = tueurs.getOrNull(i) ?: continue
             val th = spot[2] * h; val tw = th * b.width / b.height

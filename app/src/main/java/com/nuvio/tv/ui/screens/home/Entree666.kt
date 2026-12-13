@@ -57,7 +57,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
         // 13/12 (David : « accentue à fond les tuyaux verts ») : deux couches de lumière verte
         drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha, blendMode = BlendMode.Plus)
-        drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha * 0.7f, blendMode = BlendMode.Plus)
+        drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha * 0.35f, blendMode = BlendMode.Plus)
         for ((i, s) in TUEURS_666.withIndex()) {
             val b = tueurs666[i]
             val th = s[2] * h; val tw = th * b.width / b.height
