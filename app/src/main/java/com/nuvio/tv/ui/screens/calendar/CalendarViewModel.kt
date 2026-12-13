@@ -23,7 +23,9 @@ data class CalendarUiState(
     val recent: List<CalendarEpisode> = emptyList(),
     val upcoming: List<CalendarEpisode> = emptyList(),
     val vf: Map<String, VfState> = emptyMap(),
-    val ufc: List<com.nuvio.tv.core.calendar.UfcEvent> = emptyList()
+    val ufc: List<com.nuvio.tv.core.calendar.UfcEvent> = emptyList(),
+    /** 13/12 : les galas déjà annoncés (le cri est passé) et encore frais : à lancer depuis le calendrier. */
+    val ufcReady: List<com.nuvio.tv.core.calendar.UfcEvent> = emptyList()
 )
 
 @HiltViewModel
@@ -74,7 +76,10 @@ class CalendarViewModel @Inject constructor(
         loadJob?.cancel()
         viewModelScope.launch {
             val ufc = runCatching { ufcRepository.upcomingNumbered() }.getOrDefault(emptyList())
-            _state.update { it.copy(ufc = ufc) }
+            val now = java.time.Instant.now()
+            val ready = runCatching { ufcRepository.upcomingNumbered(limit = 3) }.getOrDefault(emptyList())
+                .filter { com.nuvio.tv.ufcReplayWindow666(it.start, now) }
+            _state.update { it.copy(ufc = ufc.filterNot { u -> ready.any { r -> r.name == u.name } }, ufcReady = ready) }
         }
         loadJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }

@@ -1257,6 +1257,7 @@ private fun PlaybackNavHost(
 
         composable(Screen.Calendar.route) {
             com.nuvio.tv.ui.screens.calendar.CalendarScreen(
+                onSearchGala666 = { navController.navigate(Screen.Search.route) },
                 onOpenEpisode = { seriesId, addonBaseUrl, season, episode ->
                     navController.navigate(
                         Screen.Detail.createRoute(

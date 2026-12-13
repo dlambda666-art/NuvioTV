@@ -59,7 +59,8 @@ fun CalendarScreen(
     viewModel: CalendarViewModel = hiltViewModel(),
     onOpenEpisode: (seriesId: String, addonBaseUrl: String?, season: Int, episode: Int) -> Unit,
     // 26/11 (David : « on peut pas lancer depuis le calendrier ») : un épisode sorti se lance directement
-    onPlayEpisode: (com.nuvio.tv.core.calendar.CalendarEpisode) -> Unit = { onOpenEpisode(it.seriesId, it.addonBaseUrl, it.season, it.episode) }
+    onPlayEpisode: (com.nuvio.tv.core.calendar.CalendarEpisode) -> Unit = { onOpenEpisode(it.seriesId, it.addonBaseUrl, it.season, it.episode) },
+    onSearchGala666: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val playScope666 = androidx.compose.runtime.rememberCoroutineScope()
@@ -98,13 +99,24 @@ fun CalendarScreen(
                 SmallButton(
                     text = if (state.isLoading) "Chargement…" else "↻ Actualiser",
                     onClick = viewModel::refresh,
-                    modifier = if (state.recent.isEmpty() && state.upcoming.isEmpty()) {
+                    modifier = if (state.ufcReady.isEmpty() && state.recent.isEmpty() && state.upcoming.isEmpty()) {
                         Modifier.focusRequester(firstFocus)
                     } else Modifier
                 )
             }
         }
 
+        // 13/12 (David) : le gala qui vient de crier, à lancer d'un OK (ouvre la recherche sur son nom)
+        if (state.ufcReady.isNotEmpty()) {
+            item(key = "ufc_ready_title") { SectionTitle("🥊 Gala dispo en VF") }
+            items(state.ufcReady, key = { "ufcr_" + it.name }) { ev ->
+                SmallButton(
+                    text = "▶  ${ev.name} — le gala de cette nuit",
+                    onClick = { com.nuvio.tv.ui.screens.search.SearchPrefill666.set(ev.name); onSearchGala666() },
+                    modifier = if (ev == state.ufcReady.first()) Modifier.focusRequester(firstFocus) else Modifier
+                )
+            }
+        }
         // 666TV : prochains UFC numérotés.
         if (state.ufc.isNotEmpty()) {
             item(key = "ufc_title") { SectionTitle("🥊 Prochains UFC numérotés") }
@@ -140,7 +152,7 @@ fun CalendarScreen(
         if (state.recent.isNotEmpty()) {
             item(key = "recent_title") { SectionTitle("Sortis récemment") }
             items(state.recent, key = { "r_" + it.key }) { ep ->
-                val isFirst = ep == state.recent.first()
+                val isFirst = state.ufcReady.isEmpty() && ep == state.recent.first()
                 EpisodeRow(
                     episode = ep,
                     dateText = dayLabel(ep, today, zone) + timeSuffix(ep, zone),
@@ -166,7 +178,7 @@ fun CalendarScreen(
                     )
                 }
                 items(episodes, key = { "u_" + it.key }) { ep ->
-                    val isFirst = state.recent.isEmpty() && ep == state.upcoming.first()
+                    val isFirst = state.ufcReady.isEmpty() && state.recent.isEmpty() && ep == state.upcoming.first()
                     EpisodeRow(
                         episode = ep,
                         dateText = dayLabel(day, today) + timeSuffix(ep, zone),

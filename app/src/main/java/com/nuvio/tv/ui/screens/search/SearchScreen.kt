@@ -139,6 +139,13 @@ fun SearchScreen(
     onOpenDiscover: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    // 13/12 : recherche toute prête (gala UFC lancé depuis le calendrier)
+    LaunchedEffect(Unit) {
+        SearchPrefill666.take()?.let { q ->
+            viewModel.onEvent(SearchEvent.QueryChanged(q))
+            viewModel.onEvent(SearchEvent.SubmitSearch)
+        }
+    }
     val watchedMovieIds by viewModel.watchedMovieIds.collectAsState()
     val watchedSeriesIds by viewModel.watchedSeriesIds.collectAsState()
     val context = LocalContext.current
