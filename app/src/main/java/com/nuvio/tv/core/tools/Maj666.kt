@@ -124,6 +124,51 @@ object Maj666 {
         }.start()
     }
 
+    /**
+     * 13/12 (Rapport du haut, 2.0.122 : « installation lancée (session Android) » → confirmation → plus rien jusqu'au
+     * débranchement ; la version était pourtant bien installée). La Shield qui s'installe elle-même se fige juste après ;
+     * celle que l'autre redémarre en douceur ne se fige jamais. Donc : avant de s'installer, la Shield prévient l'autre,
+     * qui guette (par le débogage réseau) que la nouvelle version soit en place, puis la redémarre en douceur.
+     */
+    fun askPeerToWatchMe(context: Context): Boolean = runCatching {
+        val p = Lien666.peer ?: return false
+        val c = (java.net.URL(p.base + "/surveille-moi?c=" + myCode(context)).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 4_000; readTimeout = 6_000
+        }
+        try { c.responseCode == 200 && c.inputStream.bufferedReader().readText().trim() == "ok" } finally { c.disconnect() }
+    }.getOrDefault(false)
+
+    /** Règle pure (testée) : le numéro de version lu dans « dumpsys package » (0 si absent). */
+    fun parseVersionCode(dumpsys: String): Long =
+        Regex("""versionCode=(\d+)""").find(dumpsys)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+
+    private val watching666 = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** L'autre Shield s'installe elle-même (version actuelle [oldCode]) : on attend la nouvelle, puis on la redémarre. */
+    fun watchPeerSelfInstall(context: Context, peer: Lien666.Peer, oldCode: Long) {
+        if (!watching666.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        Thread {
+            try {
+                val note = { s: String -> com.nuvio.tv.core.wake.Maj666.note(app, s) }
+                note("l'autre Shield (${peer.name}) s'installe elle-même → je guette la fin pour la redémarrer en douceur")
+                val until = System.currentTimeMillis() + 10 * 60_000L
+                var done = false
+                while (!done && System.currentTimeMillis() < until) {
+                    Thread.sleep(10_000L)
+                    val code = runCatching {
+                        Dadb.create(peer.host, ADB_PORT, keyPair(app)).use { d ->
+                            parseVersionCode(d.shell("dumpsys package ${app.packageName} | grep versionCode").output)
+                        }
+                    }.getOrDefault(0L)
+                    if (code > oldCode) done = true
+                }
+                if (done) watchPeerAfterInstall666(app, peer, "nouvelle version")
+                else note("l'autre Shield (${peer.name}) : pas de nouvelle version en 10 min (installation refusée ?) → je ne touche à rien")
+            } finally { watching666.set(false) }
+        }.apply { isDaemon = true }.start()
+    }
+
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
         Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d ->

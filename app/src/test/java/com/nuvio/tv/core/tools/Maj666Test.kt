@@ -29,4 +29,10 @@ class Maj666Test {
         org.junit.Assert.assertEquals("arm64-v8a", Maj666.pickAbi(listOf("arm64-v8a", "armeabi-v7a", "armeabi")))
         org.junit.Assert.assertNull(Maj666.pickAbi(emptyList()))
     }
+
+    @Test
+    fun `13-12 numero de version lu dans dumpsys`() {
+        org.junit.Assert.assertEquals(1291L, Maj666.parseVersionCode("    versionCode=1291 minSdk=24 targetSdk=35"))
+        org.junit.Assert.assertEquals(0L, Maj666.parseVersionCode(""))
+    }
 }

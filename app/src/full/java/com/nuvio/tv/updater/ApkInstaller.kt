@@ -48,6 +48,10 @@ object ApkInstaller {
         runCatching { System.gc() }
         // 13/12 (David : « la Shield installe sa propre maj et l'autre suit auto, comme avant ») : plus de
         // « demande à l'autre Shield de m'installer » ; la Shield s'installe elle-même, l'autre suit toute seule
+        // 13/12 (Rapport du haut : figée juste après s'être installée elle-même) : l'autre Shield guette la fin de
+        // l'installation et nous redémarre en douceur (comme quand c'est elle qui installe : jamais d'écran noir)
+        val watched666 = com.nuvio.tv.core.tools.Maj666.askPeerToWatchMe(context)
+        com.nuvio.tv.core.wake.Maj666.note(context, if (watched666) "l'autre Shield me redémarrera après l'installation" else "l'autre Shield ne répond pas : pas de redémarrage de secours")
         val ok = runCatching {
             val installer = context.packageManager.packageInstaller
             val params = android.content.pm.PackageInstaller.SessionParams(

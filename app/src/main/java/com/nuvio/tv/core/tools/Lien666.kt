@@ -347,6 +347,18 @@ object Lien666 {
             val uri = session.uri
             when {
                 // 12/11 : quelle version tourne ici (et un film est-il en cours ?) — pour Maj666
+                // 13/12 : l'autre Shield va s'installer elle-même → on la redémarre en douceur une fois installée
+                uri == "/surveille-moi" -> {
+                    val c = session.parameters["c"]?.firstOrNull()?.toLongOrNull()
+                    val from = session.remoteIpAddress.orEmpty()
+                    val p = peer
+                    if (p == null || c == null || from.removePrefix("::ffff:") != p.host.removePrefix("::ffff:"))
+                        newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "non")
+                    else {
+                        Maj666.watchPeerSelfInstall(app, p, c)
+                        newFixedLengthResponse(Response.Status.OK, "text/plain", "ok")
+                    }
+                }
                 uri == "/version" -> newFixedLengthResponse(Response.Status.OK, "application/json",
                     JSONObject().put("code", Maj666.myCode(app)).put("name", Maj666.myName(app)).put("playing", busyWatching666(app)).put("device", Build.DEVICE).toString())
                 // 16/11 : journal des coupures réseau (heures et durées seulement)
