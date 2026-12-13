@@ -303,21 +303,16 @@ class AutoRecord666 @Inject constructor(
 
     // ---------- Vu / ménage ----------
 
-    /** Marque « Vu » ce que tu as regardé, efface ce qui est vu depuis plus de 3 jours. */
+    /** Efface ce qui a été regardé (l'enregistrement lui-même) depuis plus d'un jour. Le reste, c'est toi qui l'effaces. */
     suspend fun sweep(repo: WatchProgressRepository) {
         if (!Record666.enabledHere()) return
         Record666.init(context)
         val now = System.currentTimeMillis()
-        Record666.items.value.filter { it.status == Record666.Status.DONE && it.watchedAt == 0L }.forEach { r ->
-            val cid = r.contentId ?: return@forEach
-            val watched = withTimeoutOrNull(5_000) {
-                runCatching { repo.isWatched(cid, r.videoId, r.season, r.episode).first() }.getOrDefault(false)
-            } == true
-            if (watched) Record666.markWatched(context, r.id, now)
-        }
+        // 13/12 : plus de « Vu » déduit du compte (un titre vu ailleurs effaçait l'enregistrement pas regardé) ;
+        // c'est le lecteur qui marque « Vu » quand l'enregistrement lui-même est regardé jusqu'au bout
         Record666.items.value.filter { Record666.shouldAutoDelete(it, now) }.forEach { r ->
             Record666.delete(context, r.id)
-            Announce666.log(context, "🗑 Effacé (vu il y a 3 jours) : ${r.label}", "enregistrement")
+            Announce666.log(context, "🗑 Effacé (vu hier) : ${r.label}", "enregistrement")
         }
     }
 

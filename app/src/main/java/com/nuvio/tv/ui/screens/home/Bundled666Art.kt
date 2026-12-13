@@ -21,21 +21,9 @@ private data class BundledArt(
     val exact: Boolean = false
 )
 
-/** 666TVF : les portes de l'horreur — même image (la porte qui s'ouvre), un titre par sous-genre. */
-private val PORTES_666 = listOf(
-    // 8/12 (nettoyage) : les portes de l'horreur ne s'affichent plus ; reste la pierre du cimetière
-    "cimetiere" to R.drawable.title_cimetiere_666
-).map { (key, title) -> BundledArt("\u0000", coverRes = R.drawable.tile_porte_666, focusGifRes = R.raw.anim_porte_666, titleLogoRes = title, titleKey = key, exact = true) }
-
+// 13/12 : il ne reste qu'une tuile sur le compte : Prochainement (ouverte par le menu)
 private val BUNDLED_ART = listOf(
-    BundledArt("PrRXbjxT", coverRes = R.drawable.tile_horreur_666),
-    BundledArt("FKYdvQR5", coverRes = R.drawable.tile_frankenstream_666),
-    BundledArt("g0hvcfM4", coverRes = R.drawable.tile_popcorn_666, titleLogoRes = R.drawable.title_nouveaute_vf_666),
-    BundledArt(com.nuvio.tv.core.tools.Top10Folder666.COVER, coverRes = R.drawable.tile_top10_666, titleLogoRes = R.drawable.title_top10_666),
     BundledArt("cLGKrgcd", coverRes = R.drawable.tile_coming_soon_666, titleLogoRes = R.drawable.title_prochainement_666),
-    BundledArt("\u0000", coverRes = R.drawable.tile_pour_toi_666, titleLogoRes = R.drawable.title_pour_toi_666, titleKey = "pour toi"),
-    // Services de streaming : image néon + animation au survol.
-    BundledArt("streaming-shudder", coverRes = R.drawable.tile_shudder_666, focusGifRes = R.raw.anim_shudder_666),
 )
 
 private fun resUri(res: Int) = "android.resource://${BuildConfig.APPLICATION_ID}/$res"
@@ -47,10 +35,7 @@ internal fun applyBundled666Art(collections: List<Collection>): List<Collection>
                 val cover = folder.coverImageUrl.orEmpty()
                 val name = java.text.Normalizer.normalize(folder.title, java.text.Normalizer.Form.NFD)
                     .replace(Regex("\\p{M}+"), "").lowercase()
-                // 666TVF : portes de l'horreur d'abord (nom exact), puis les images connues
-                val art = (if (cover == com.nuvio.tv.core.tools.HomeReorg666.PORTE_COVER || cover.contains("PrRXbjxT"))
-                    PORTES_666.firstOrNull { it.titleKey == name.trim() } else null)
-                    ?: BUNDLED_ART.firstOrNull { cover.contains(it.coverUrlKey) }
+                val art = BUNDLED_ART.firstOrNull { cover.contains(it.coverUrlKey) }
                     ?: BUNDLED_ART.firstOrNull { it.titleKey != null && !it.exact && name.contains(it.titleKey) }
                 if (art == null) folder else folder.copy(
                     coverImageUrl = art.coverRes?.let(::resUri) ?: folder.coverImageUrl,

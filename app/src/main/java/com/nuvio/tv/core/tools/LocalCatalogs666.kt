@@ -49,9 +49,6 @@ object LocalCatalogs666 {
         POURTOI -> "Pour toi, Lambda"
         UPCOMING -> if (type == "series") "Séries à venir" else "Prochainement"
         AVOIR -> if (type == "series") "Séries à voir en VF" else "À voir en VF"
-        // 26/11 : noms des onglets Top 10 dans le Cimetière, même avant que l'accueil les ait calculés
-        Top10Folder666.FILMS_ADDON -> "Top 10 VF de la semaine"
-        Top10Folder666.SERIES_ADDON -> "Top 10 séries VF de la semaine"
         else -> null
     }
 

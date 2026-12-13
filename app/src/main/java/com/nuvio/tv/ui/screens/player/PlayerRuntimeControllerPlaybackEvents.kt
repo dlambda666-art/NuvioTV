@@ -769,6 +769,9 @@ internal fun PlayerRuntimeController.saveWatchProgressInternal(position: Long, d
         )
         val normalizedProgress = progress.copy(contentId = effectiveContentId)
         if (normalizedProgress.isCompleted()) {
+            // 13/12 (David : « un enregistrement s'est effacé avant que je le regarde ») : un enregistrement n'est
+            // « Vu » que si C'EST LUI qu'on a regardé jusqu'au bout (avant : dès que le titre était vu ailleurs)
+            runCatching { com.nuvio.tv.core.tools.Record666.markWatchedByUrl(context, currentStreamUrl) }
             if (!hasMarkedCurrentEpisodeCompleted) {
                 hasMarkedCurrentEpisodeCompleted = true
                 watchProgressRepository.markAsCompleted(

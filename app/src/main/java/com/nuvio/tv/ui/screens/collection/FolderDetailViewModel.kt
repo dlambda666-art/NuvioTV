@@ -135,14 +135,6 @@ class FolderDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(FolderDetailUiState())
     val uiState: StateFlow<FolderDetailUiState> = _uiState.asStateFlow()
 
-    /** 27/11 : les 4 tombes du cimetière (rangée cachée), avec leurs illustrations, pour la pierre. */
-    val tombs666: StateFlow<com.nuvio.tv.domain.model.Collection?> = collectionsDataStore.collections
-        .map { cols ->
-            cols.firstOrNull { it.id == com.nuvio.tv.core.tools.FrankFree666.TOMBES_ID }
-                ?.let { com.nuvio.tv.ui.screens.home.applyBundled666Art(listOf(it)).first() }
-        }
-        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
-
     private var movieWatchedJob: Job? = null
     private var enrichFocusJob: Job? = null
     private val enrichedItemIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
@@ -278,8 +270,7 @@ class FolderDetailViewModel @Inject constructor(
                             ?: addons.firstNotNullOfOrNull { a -> a.catalogs.find { it.id == source.catalogId && it.apiType == source.type } }
                         val labels = buildAddonTabLabels(
                             source,
-                            catalog?.name ?: com.nuvio.tv.core.tools.Top10Folder666.rowFor(source.addonId)?.catalogName
-                                ?: com.nuvio.tv.core.tools.LocalCatalogs666.nameFor(source.addonId, source.type)
+                            catalog?.name ?: com.nuvio.tv.core.tools.LocalCatalogs666.nameFor(source.addonId, source.type)
                         )
                         Triple(labels.first, labels.second, source.type)
                     }
@@ -683,25 +674,6 @@ class FolderDetailViewModel @Inject constructor(
             rebuildFollowLayoutState()
           }
           return
-        }
-        // 666TVF : tuile « TOP 10 » — les listes sont calculées par l'accueil
-        if (com.nuvio.tv.core.tools.Top10Folder666.isTop10Source(source.addonId)) {
-            viewModelScope.launch {
-                var row = com.nuvio.tv.core.tools.Top10Folder666.rowFor(source.addonId)
-                var waited = 0
-                while (row == null && waited < 40) { kotlinx.coroutines.delay(500); waited++; row = com.nuvio.tv.core.tools.Top10Folder666.rowFor(source.addonId) }
-                _uiState.update { state ->
-                    val tabs = state.tabs.toMutableList()
-                    if (tabIndex < tabs.size) {
-                        tabs[tabIndex] = if (row != null) tabs[tabIndex].copy(catalogRow = row, isLoading = false)
-                        else tabs[tabIndex].copy(isLoading = false, error = "Top 10 pas encore prêt, réessaie dans un instant")
-                    }
-                    state.copy(tabs = tabs)
-                }
-                rebuildAllTab()
-                rebuildFollowLayoutState()
-            }
-            return
         }
         if (com.nuvio.tv.core.tools.FrankFree666.isDead(source) && fallback666(tabIndex, source)) return
         viewModelScope.launch {

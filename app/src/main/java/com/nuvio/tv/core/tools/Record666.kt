@@ -260,11 +260,21 @@ object Record666 {
         Record666Service.start(context)
     }
 
-    const val AUTO_DELETE_AFTER_MS = 3L * 24 * 3600 * 1000
+    // 13/12 (David : « on peut réduire le temps pour ceux visionnés, le lendemain par exemple ») : 1 jour
+    const val AUTO_DELETE_AFTER_MS = 1L * 24 * 3600 * 1000
 
     /** Règle pure (testée) : vu depuis plus de 3 jours, pas gardé → effacé tout seul. */
     fun shouldAutoDelete(r: Rec, now: Long): Boolean =
         r.status == Status.DONE && !r.keep && r.watchedAt > 0 && now - r.watchedAt >= AUTO_DELETE_AFTER_MS
+
+    /** 13/12 : l'enregistrement lu (fichier sur cette Shield) a été regardé jusqu'au bout → « Vu ». */
+    fun markWatchedByUrl(context: Context, url: String) {
+        if (!url.startsWith("file:")) return
+        val path = runCatching { android.net.Uri.parse(url).path }.getOrNull() ?: return
+        init(context)
+        val r = items.value.firstOrNull { it.path == path } ?: return
+        markWatched(context, r.id, System.currentTimeMillis())
+    }
 
     fun markWatched(context: Context, id: String, at: Long) =
         update(context) { list -> list.map { if (it.id == id && it.watchedAt == 0L) it.copy(watchedAt = at) else it } }

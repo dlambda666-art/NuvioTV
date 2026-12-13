@@ -130,13 +130,6 @@ fun FolderDetailScreen(
         return
     }
 
-    // 27/11 (David) : la pierre ouvre le cimetière avec les 4 tombes ; chaque tombe s'ouvre sur ses catégories
-    if (folder.id == com.nuvio.tv.core.tools.FrankFree666.CIMETIERE_ID) {
-        val tombs by viewModel.tombs666.collectAsStateWithLifecycle()
-        Cimetiere666(tombs = tombs, onOpenFolder = onOpenFolder666)
-        return
-    }
-
     // 23/11 (réparation) : une tuile / un dossier « Slasher » chuchote dès l'entrée, quelle que soit la mise en page
     val horreurFolderContext = androidx.compose.ui.platform.LocalContext.current
     val horreurLabel = folder.title + " " + (uiState.tabs.getOrNull(uiState.selectedTabIndex)?.label ?: "")
@@ -1031,106 +1024,5 @@ private fun FollowLayoutContent(
                 }
             }
         )
-    }
-}
-
-/** 27/11 (David) : le cimetière derrière la pierre : le fond du cimetière et les 4 tombes illustrées. */
-@Composable
-private fun Cimetiere666(
-    tombs: com.nuvio.tv.domain.model.Collection?,
-    onOpenFolder: (String, String) -> Unit
-) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(R.drawable.bg_cimetiere_666),
-            contentDescription = null,
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        // 02/12 (David) : le nouveau fond (Gemini) a déjà le ciel de visages ; on n'ajoute que l'éclat de la lune
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            // 01/12 (3) (David : la lune hyper brillante, sans pulse, dans les deux cimetières)
-            val moonPhase666 = androidx.compose.runtime.remember { com.nuvio.tv.core.horreur.Moon666.phase() }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val mx = size.width * (1144f / 1920f); val my = size.height * (161f / 1072f)
-                val r = size.width * (50f / 1920f)
-                drawCircle(
-                    androidx.compose.ui.graphics.Brush.radialGradient(
-                        0f to androidx.compose.ui.graphics.Color(0x78FF6E50), 0.82f to androidx.compose.ui.graphics.Color(0x64F02819),
-                        1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 1.1f
-                    ),
-                    radius = r * 1.1f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus
-                )
-                drawCircle(
-                    androidx.compose.ui.graphics.Brush.radialGradient(
-                        0.3f to androidx.compose.ui.graphics.Color(0xA0FF3C28), 0.6f to androidx.compose.ui.graphics.Color(0x3CD21414),
-                        1f to androidx.compose.ui.graphics.Color.Transparent, center = androidx.compose.ui.geometry.Offset(mx, my), radius = r * 3.6f
-                    ),
-                    radius = r * 3.6f, center = androidx.compose.ui.geometry.Offset(mx, my), blendMode = androidx.compose.ui.graphics.BlendMode.Plus,
-                    alpha = 0.1f + 0.9f * com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase666)
-                )
-                // 5/12 : la vraie phase de la lune
-                with(com.nuvio.tv.ui.screens.home.MoonPhaseDraw666) {
-                    draw(androidx.compose.ui.geometry.Offset(size.width * (1146f / 1920f), size.height * (163f / 1072f)), size.width * (53f / 1920f), moonPhase666)
-                }
-            }
-        }
-        if (tombs == null || tombs.folders.isEmpty()) {
-            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
-        } else {
-            // 27/11 (David) : de vraies pierres tombales (la même dalle que les affiches du cimetière), pas des tuiles
-            val first = remember { FocusRequester() }
-            LaunchedEffect(tombs.folders.size) { runCatching { first.requestFocus() } }
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 56.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)
-            ) {
-                tombs.folders.forEachIndexed { index, folder ->
-                    TombStone666(
-                        folder = folder,
-                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
-                        onClick = { onOpenFolder(tombs.id, folder.id) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 27/11 : une tombe du cimetière = l'illustration de la tuile posée dans la dalle de pierre (Tomb666). */
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
-private fun TombStone666(
-    folder: com.nuvio.tv.domain.model.CollectionFolder,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    var focused by remember { mutableStateOf(false) }
-    androidx.tv.material3.Surface(
-        onClick = onClick,
-        modifier = modifier.onFocusChanged { focused = it.isFocused || it.hasFocus },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(androidx.compose.foundation.shape.RoundedCornerShape(0.dp)),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-            pressedContainerColor = androidx.compose.ui.graphics.Color.Transparent
-        ),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(212.dp)
-                .height(153.dp)
-                .tomb666(landscape = true, focused = focused, forceOn = true)
-        ) {
-            AsyncImage(
-                model = folder.coverImageUrl,
-                contentDescription = folder.title,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
     }
 }

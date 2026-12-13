@@ -53,7 +53,7 @@ internal fun HomeViewModel.observeCollectionsPipeline() {
                 // duplicate LazyColumn keys when users import overlapping collections.
                 // 27/11 : la rangée des tombes du cimetière n'apparaît jamais sur l'accueil (elle s'ouvre par la pierre)
                 collectionsCache = applyBundled666Art(collections.associateBy { it.id }.values.toList()
-                    .filterNot { it.id == com.nuvio.tv.core.tools.FrankFree666.TOMBES_ID }
+                    .filterNot { it.id == com.nuvio.tv.core.tools.FrankFree666.TOMBES_ID || it.id == com.nuvio.tv.core.tools.FrankFree666.PROCHAINEMENT_ID }
                     // 13/12 (David : « vire la tuile de la pierre ») : la rangée de la pierre quitte l'accueil
                     // (les tuiles restent dans le compte ; Prochainement s'ouvre par le menu)
                     .filterNot { c -> c.folders.isNotEmpty() && c.folders.all { com.nuvio.tv.core.tools.FrankFree666.isCimetiere(it) } })
@@ -723,8 +723,6 @@ internal suspend fun HomeViewModel.updateCatalogRowsPipeline() {
             // 666TV : la rangée « À venir » n'est plus sur l'accueil — le programme est dans « Calendrier » (menu de gauche).
             // 666TV : « Top 10 VF de la semaine » (sorties vidéo uniquement, jamais de CAM).
             // 666TVF : les Top 10 sont rangés dans la tuile « TOP 10 » de la 1re rangée (31/10)
-            com.nuvio.tv.core.tools.Top10Folder666.films = topTenVfRow
-            com.nuvio.tv.core.tools.Top10Folder666.series = topTenSeriesVfRow
             val displayRowsByKey = displayRows.associateBy { it.legacyKey() }
             // Build a lookup of placeholder descriptors by key for lazy catalogs
             val placeholdersByKey = synchronized(catalogStateLock) {
