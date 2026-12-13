@@ -190,6 +190,7 @@ fun MorgueTile666(
 fun MorgueEntree666(modifier: Modifier = Modifier) {
     var shown by remember { mutableStateOf(false) }
     var leaves by remember { mutableStateOf(false) }
+    var zoom by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { Morgue666.request }.collect { asked ->
             if (!asked) return@collect
@@ -200,27 +201,44 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                 Morgue666.opening = true
                 delay(700L)
                 leaves = true
-                delay(Morgue666.LEAVES_MS.toLong() + 200L)
+                delay(Morgue666.LEAVES_MS.toLong() + 100L)
+                // 13/12 (David : « au lieu d'entrer dans la pièce, les portes refermées une seconde puis ça saute aux
+                // tiroirs ») : on avance dans l'embrasure jusqu'à la pièce, puis fondu vers les tiroirs ; les battants
+                // ne se referment qu'une fois tout l'écran effacé
+                zoom = true
+                delay(600L)
                 Morgue666.calmUntilBlur = true
                 Morgue666.open = true
-                delay(700L)
+                delay(500L)
+                shown = false
+                delay(800L)
             } finally {
-                shown = false; leaves = false
+                shown = false; leaves = false; zoom = false
                 if (!Morgue666.open) Morgue666.opening = false
             }
         }
     }
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 400 else 500), label = "morgueEntree666")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 400 else 700), label = "morgueEntree666")
     val p by animateFloatAsState(
         targetValue = if (leaves) 1f else 0f,
         animationSpec = tween(durationMillis = if (leaves) Morgue666.LEAVES_MS else 0, easing = FastOutSlowInEasing),
         label = "morgueLeaves666"
     )
+    val scale by animateFloatAsState(
+        targetValue = if (zoom) 2.4f else 1f,
+        animationSpec = tween(durationMillis = if (zoom) 1100 else 0, easing = FastOutSlowInEasing),
+        label = "morgueZoom666"
+    )
     if (alpha <= 0.001f) return
     val door: ImageBitmap = ImageBitmap.imageResource(R.drawable.tile_morgue_666)
     val inside: ImageBitmap = ImageBitmap.imageResource(R.drawable.bg_morgue_666)
     val density = LocalDensity.current
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().graphicsLayer {
+        this.alpha = alpha
+        // on entre dans la pièce : agrandi vers le centre de l'embrasure
+        transformOrigin = TransformOrigin(0.5f, (Morgue666.DOOR_TOP + Morgue666.DOOR_BOTTOM) / 2f)
+        scaleX = scale; scaleY = scale
+    }) {
         val width = maxWidth; val height = maxHeight
         Image(painterResource(R.drawable.tile_morgue_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         if (p > 0.001f) {
