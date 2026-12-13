@@ -92,41 +92,6 @@ object Maj666 {
     }
 
     /**
-     * 11/12 (Rapports de David : 3 gels sur 3 quand la Shield s'installe elle-même avec la fenêtre de
-     * confirmation ; 0 gel quand l'autre Shield l'installe par le débogage réseau) : la Shield s'installe
-     * maintenant elle-même par le même chemin que celui qui marche, sans fenêtre. False = pas possible.
-     */
-    fun selfInstall(context: Context, apk: File, timeoutMs: Long = 180_000L): Boolean {
-        // la TV peut d'abord demander « Autoriser le débogage » : 25 s pour accepter, sinon la fenêtre habituelle
-        if (selfShell(context, "echo ok", 25_000L)?.contains("ok") != true) return false
-        var ok = false
-        val t = Thread {
-            ok = runCatching { Dadb.create("127.0.0.1", ADB_PORT, keyPair(context)).use { d -> d.install(apk) }; true }.getOrDefault(false)
-        }.apply { isDaemon = true; start() }
-        t.join(timeoutMs)
-        return ok
-    }
-
-    /** 11/12 : installe la version [version] publiée (APK de son ABI) sur l'autre Shield, par le débogage réseau. */
-    fun installOnPeer(context: Context, peer: Lien666.Peer, version: String): Boolean = runCatching {
-        Dadb.create(peer.host, ADB_PORT, keyPair(context)).use { d ->
-            val abis = runCatching { d.shell("getprop ro.product.cpu.abilist").output.trim() }.getOrDefault("")
-                .split(',').map { it.trim() }.filter { it.isNotEmpty() }
-            val want = pickAbi(abis) ?: "armeabi-v7a"
-            val apk = if (version == myName(context) && want == myAbi(context)) File(context.applicationInfo.sourceDir)
-                else download(context, version, want)
-            com.nuvio.tv.core.wake.Maj666.note(context, "j'installe la $version sur l'autre Shield (${peer.name}), à sa demande")
-            d.install(apk)
-        }
-        watchPeerAfterInstall666(context, peer, version)
-        true
-    }.getOrElse {
-        if (it.message?.contains("Broken pipe", true) == true) watchPeerAfterInstall666(context, peer, version)
-        com.nuvio.tv.core.wake.Maj666.note(context, "installation de la $version sur l'autre Shield ratée : " + (it.message ?: "?").take(80))
-        false
-    }
-
-    /**
      * 12/12 (Rapport du bas, 22:01 → 22:10 : après l'installation, plus rien — même pas le signal d'Android
      * « appli remplacée ». C'est la Shield entière qui reste coincée, et la débrancher la remet toujours d'aplomb.)
      * Donc : juste après l'installation, la Shield qui installe redémarre proprement l'autre (comme un
@@ -158,15 +123,6 @@ object Maj666 {
             }
         }.start()
     }
-
-    /** 11/12 : demande à l'autre Shield de nous installer [version]. Vrai si elle a dit oui. */
-    fun askPeerToInstallMe(version: String): Boolean = runCatching {
-        val p = Lien666.peer ?: return false
-        val c = (java.net.URL(p.base + "/maj-moi?v=" + version).openConnection() as java.net.HttpURLConnection).apply {
-            connectTimeout = 4_000; readTimeout = 6_000
-        }
-        try { c.responseCode == 200 && c.inputStream.bufferedReader().readText().trim() == "ok" } finally { c.disconnect() }
-    }.getOrDefault(false)
 
     fun cleanAppCache(context: Context, pkg: String, stopApp: Boolean = true): Boolean = runCatching {
         require(pkg.matches(Regex("[A-Za-z0-9._]+")))
