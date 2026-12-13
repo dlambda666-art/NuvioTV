@@ -258,13 +258,8 @@ private fun SidebarNavigationItem(
     val accentColor = Color(0xFFF2EFE9)
     // 8/12 (David) : chaque entrée est une plaque de métal ; la sélection a sa veine verte qui pulse
     val backgroundColorTarget = Color.Transparent
-    var veinClock by remember { mutableStateOf(0L) }
-    androidx.compose.runtime.LaunchedEffect(isFocused) {
-        if (isFocused) {
-            val start = androidx.compose.runtime.withFrameMillis { it }
-            while (true) androidx.compose.runtime.withFrameMillis { if (it - start - veinClock >= 40L) veinClock = it - start }
-        }
-    }
+    // 13/12 (David : « l'animation du menu avec les arcs électriques est toujours là ») : veine fixe, sans éclairs
+    val veinClock = 0L
     val animatedBackgroundColor by animateColorAsState(
         targetValue = backgroundColorTarget,
         animationSpec = tween(durationMillis = NuvioMotion.tokens.durations.fast),

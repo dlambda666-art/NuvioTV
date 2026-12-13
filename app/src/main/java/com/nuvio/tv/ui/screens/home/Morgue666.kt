@@ -73,6 +73,7 @@ import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.ContinueWatchingCardStyle
 import com.nuvio.tv.ui.theme.Creepster666Family
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 666TVF (07/11) : la morgue. Sous « Reprendre en VF », la rangée de petites affiches est remplacée
@@ -164,11 +165,24 @@ fun MorgueTile666(
     var focused by remember { mutableStateOf(false) }
     var leaves by remember { mutableStateOf(false) }
     val latestOnFocused by rememberUpdatedState(onFocused)
-    val enter = {
+    val enterNow = {
         // la morgue reste au fond pendant qu'on est dedans (plus de retour éclair à la boucherie)
         Morgue666.opening = true
         Morgue666.calmUntilBlur = true
         Morgue666.open = true
+    }
+    // 13/12 (David : « les portes ne s'ouvrent qu'en faisant OK ») : OK → les battants s'ouvrent, puis on entre
+    val morgueScope666 = androidx.compose.runtime.rememberCoroutineScope()
+    var entering666 by remember { mutableStateOf(false) }
+    val enter: () -> Unit = {
+        if (!entering666 && !Morgue666.open) {
+            entering666 = true
+            leaves = true
+            Morgue666.opening = true
+            morgueScope666.launch {
+                try { delay(Morgue666.LEAVES_MS.toLong() + 200L); enterNow() } finally { entering666 = false }
+            }
+        }
     }
     LaunchedEffect(focused) {
         if (!focused) {

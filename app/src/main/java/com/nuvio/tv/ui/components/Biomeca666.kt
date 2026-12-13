@@ -66,26 +66,7 @@ object Biomeca666 {
             val o = outline(size, i, n, wobble)
             drawCircle(VeinCore.copy(alpha = 0.85f * p), radius = 2.4f * px, center = o)
         }
-        // petits éclairs vers l'extérieur, qui changent toutes les 140 ms
-        val seed = tMs / 140L
-        val rnd = java.util.Random(seed)
-        repeat(6) {
-            val i = rnd.nextInt(n)
-            val start = outline(size, i, n, wobble)
-            val c = Offset(size.width / 2, size.height / 2)
-            var dir = (start - c).let { d -> val l = d.getDistance().coerceAtLeast(1f); Offset(d.x / l, d.y / l) }
-            var pt = start
-            val bolt = Path().apply { moveTo(pt.x, pt.y) }
-            repeat(4) {
-                val ang = (rnd.nextFloat() - 0.5f) * 1.4f
-                val cs = cos(ang); val sn = sin(ang)
-                dir = Offset(dir.x * cs - dir.y * sn, dir.x * sn + dir.y * cs)
-                val len = (5f + rnd.nextFloat() * 9f) * px
-                pt = Offset(pt.x + dir.x * len, pt.y + dir.y * len)
-                bolt.lineTo(pt.x, pt.y)
-            }
-            drawPath(bolt, Vein.copy(alpha = 0.75f * p), style = Stroke(width = 1.4f * px, cap = StrokeCap.Round))
-        }
+        // 13/12 (allègement) : plus de petits éclairs, la veine est fixe
     }
 
     @Suppress("unused") private const val TWO_PI = 2 * PI

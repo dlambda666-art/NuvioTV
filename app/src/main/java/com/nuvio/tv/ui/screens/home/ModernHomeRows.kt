@@ -125,6 +125,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.nuvio.tv.ui.util.recompositionHighlighter
 import com.nuvio.tv.ui.util.StableMap
 import com.nuvio.tv.ui.util.StableRef
@@ -1186,13 +1187,13 @@ private fun ModernCarouselCard(
         !payload.focusGifEnabled -> baseImageUrl
         else -> baseImageUrl
     }
-    // GIF overlay: shown on top of the base image only when focused and loaded
-    val focusGifUrl = when {
-        payload == null -> null
-        !payload.focusGifEnabled -> null
-        // 12/12 (David : « la porte ne s'ouvre qu'en cliquant ») : plus d'animation au survol, plus d'entrée seule
-        else -> null
-    }
+    // 13/12 (David : « les portes ne s'ouvrent qu'en faisant OK ») : rien au survol ; OK → l'animation de la
+    // porte joue (la dalle se lève, le fond passe au cimetière), puis on entre. Sans animation : on entre direct.
+    val doorGif666 = payload?.takeIf { it.focusGifEnabled }?.focusGifUrl?.takeIf { it.isNotBlank() }
+    var opening666 by remember(doorGif666) { mutableStateOf(false) }
+    val doorScope666 = androidx.compose.runtime.rememberCoroutineScope()
+    val focusGifUrl = if (opening666) doorGif666 else null
+    LaunchedEffect(isFocused) { if (!isFocused && opening666) { opening666 = false; Door666.opening = false } }
     val imageContentScale = when (item.payload) {
         is ModernPayload.CollectionFolder -> ContentScale.FillBounds
         else -> ContentScale.Crop
@@ -1312,7 +1313,20 @@ private fun ModernCarouselCard(
             onClick = {
                 if (longPressTriggered) {
                     longPressTriggered = false
-                } else {
+                } else if (doorGif666 != null && !opening666) {
+                    opening666 = true
+                    val door = Door666.isDoor(doorGif666)
+                    doorScope666.launch {
+                        try {
+                            if (door) { delay(Door666.LIFT_MS); Door666.opening = true; delay(Door666.OPEN_MS - Door666.LIFT_MS) }
+                            else delay(1_600L)
+                            onClick()
+                        } finally {
+                            opening666 = false
+                            if (door) { delay(600L); Door666.opening = false }
+                        }
+                    }
+                } else if (!opening666) {
                     onClick()
                 }
             },
