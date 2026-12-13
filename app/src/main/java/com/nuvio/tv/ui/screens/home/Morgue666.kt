@@ -198,7 +198,7 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
             try {
                 shown = true
                 Morgue666.opening = true
-                delay(450L)
+                delay(700L)
                 leaves = true
                 delay(Morgue666.LEAVES_MS.toLong() + 200L)
                 Morgue666.calmUntilBlur = true
@@ -250,8 +250,10 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                         .size(dw / 2, dh)
                         .graphicsLayer {
                             transformOrigin = TransformOrigin(if (left) 0f else 1f, 0.5f)
-                            rotationY = (if (left) -1f else 1f) * 100f * p
-                            cameraDistance = 6f * density.density
+                            // 13/12 (David : « pas de porte qui s'ouvre, un fondu ») : en plein écran, les battants sont
+                            // grands ; avec la caméra de la petite tuile, ils sortaient de l'image d'un coup
+                            rotationY = (if (left) -1f else 1f) * 80f * p
+                            cameraDistance = 40f * density.density
                         }
                         .drawBehind {
                             val bw = door.width; val bh = door.height

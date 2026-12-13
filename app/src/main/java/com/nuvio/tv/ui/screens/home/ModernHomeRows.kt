@@ -539,10 +539,11 @@ internal fun ModernRowSection(
         val textModifier = remember(rowTitleBottom) {
             Modifier.padding(start = 52.dp, bottom = rowTitleBottom)
         }
+        // 13/12 (David) : la morgue est dans le menu → pas d'inscription « Continuer à regarder » sur le cimetière
         Text(
             text = rowTitle,
             style = rowTitleStyle.copy(textDirection = rowTitle.contentTextDirection()),
-            color = textColor,
+            color = if (row.key == MODERN_CONTINUE_WATCHING_ROW_KEY && morgueEnabled666) Color.Transparent else textColor,
             modifier = textModifier
         )
 

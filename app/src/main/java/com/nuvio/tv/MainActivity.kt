@@ -1409,6 +1409,9 @@ open class MainActivity : ComponentActivity() {
 
                             // 8/12 (David) : le sas du vaisseau (Paramètres, Nécronomicon)
                             com.nuvio.tv.ui.components.Sas666Overlay()
+                            // 13/12 (David : « pas de porte qui s'ouvre, un fondu ») : les portes de la morgue par-dessus
+                            // tout l'écran, pendant que l'accueil se remet en place derrière
+                            com.nuvio.tv.ui.screens.home.MorgueEntree666(Modifier.fillMaxSize())
 
                             // 666TV : « nouvel épisode en VF » pour les séries avec la cloche.
                             // 666TVF : tenue par l'activité, pour que OK puisse fermer la bannière.

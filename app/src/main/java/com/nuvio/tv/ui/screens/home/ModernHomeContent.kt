@@ -1359,8 +1359,6 @@ fun ModernHomeContent(
                 morgueW * com.nuvio.tv.ui.components.Tomb666.CW_POSTER_ASPECT + com.nuvio.tv.ui.components.Tomb666.CW_LABEL_HEIGHT
             else if (uiState.continueWatchingCardStyle == ContinueWatchingCardStyle.POSTER) continueWatchingCardHeight * 1.5f
             else continueWatchingCardHeight
-            // 13/12 : les portes de la morgue en plein écran (menu « Continuer à regarder »)
-            MorgueEntree666(Modifier.fillMaxSize())
             Morgue666Overlay(
                 items = uiState.continueWatchingItems,
                 cardWidth = morgueW,
