@@ -21,22 +21,30 @@ import androidx.compose.ui.res.imageResource
  * plus de neige, d'orage, de nuages, de brouillard, de spectres ni de laser. Une image fixe : l'éclat de la
  * lune selon la vraie phase du jour et l'épitaphe du dernier film vu. Rien ne se redessine tout seul.
  */
-/** Les 4 tueurs : centre x, pied y, hauteur (fractions de l'écran), entre les tombes du cimetière. */
-private val TUEURS_666 = listOf(
-    floatArrayOf(0.215f, 0.66f, 0.27f), floatArrayOf(0.37f, 0.65f, 0.27f),
-    floatArrayOf(0.575f, 0.575f, 0.17f), floatArrayOf(0.74f, 0.60f, 0.15f)
-)
+/**
+ * 13/12 (David : le cimetière refait par Gemini, tueurs biomécaniques et câbles verts dans l'image) : les tueurs
+ * et les câbles ne sont plus posés par-dessus. On ajoute le corbeau (sur la grande tombe de droite) et la
+ * lanterne biomécanique (au sol, au premier plan) : centre x, pied y, hauteur, en fractions de l'écran.
+ */
+internal val CORBEAU_666 = floatArrayOf(0.932f, 0.612f, 0.14f)
+internal val LANTERNE_666 = floatArrayOf(0.475f, 0.975f, 0.25f)
+
+/** Pose une image par son pied (centre x, pied y, hauteur en fractions de l'écran). */
+internal fun DrawScope.drawStanding666(b: ImageBitmap, spot: FloatArray, alpha: Float) {
+    val w = size.width; val h = size.height
+    val th = spot[2] * h; val tw = th * b.width / b.height
+    drawImage(
+        b, dstOffset = androidx.compose.ui.unit.IntOffset((spot[0] * w - tw / 2).toInt(), (spot[1] * h - th).toInt()),
+        dstSize = androidx.compose.ui.unit.IntSize(tw.toInt(), th.toInt()), alpha = alpha
+    )
+}
 
 @Composable
 fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val plaque666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.plaque_epitaphe_666)
     val crane666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.crane_trophee_666)
-    // 12/12 (David : « les tuyaux du sol en vert et les 4 tueurs en fixe, dans la veille et dans l'accueil »)
-    val cables666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.cables_eclair_666)
-    val tueurs666: List<ImageBitmap> = listOf(
-        com.nuvio.tv.R.drawable.tueur_666_0, com.nuvio.tv.R.drawable.tueur_666_1,
-        com.nuvio.tv.R.drawable.tueur_666_2, com.nuvio.tv.R.drawable.tueur_666_3
-    ).map { ImageBitmap.imageResource(it) }
+    val corbeau666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.corbeau_666)
+    val lanterne666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.lanterne_666)
     val moonPhase = remember { com.nuvio.tv.core.horreur.Moon666.phase() }
     val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
     val epLines = remember(epCur) { com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
@@ -55,17 +63,15 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
             radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
         )
         drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
-        // 13/12 (David : « accentue à fond les tuyaux verts ») : deux couches de lumière verte
-        drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha, blendMode = BlendMode.Plus)
-        drawImage(cables666, dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), alpha = alpha * 0.35f, blendMode = BlendMode.Plus)
-        for ((i, s) in TUEURS_666.withIndex()) {
-            val b = tueurs666[i]
-            val th = s[2] * h; val tw = th * b.width / b.height
-            drawImage(
-                b, dstOffset = androidx.compose.ui.unit.IntOffset((s[0] * w - tw / 2).toInt(), (s[1] * h - th).toInt()),
-                dstSize = androidx.compose.ui.unit.IntSize(tw.toInt(), th.toInt()), alpha = alpha
-            )
-        }
+        // la lueur verte de la lanterne sur la neige, puis la lanterne et le corbeau
+        val lc = Offset(w * LANTERNE_666[0], h * (LANTERNE_666[1] - LANTERNE_666[2] * 0.5f))
+        drawCircle(
+            Brush.radialGradient(0f to Color(0x8C3CC85A), 0.55f to Color(0x323CC85A), 1f to Color.Transparent,
+                center = lc, radius = w * 0.13f),
+            radius = w * 0.13f, center = lc, alpha = alpha, blendMode = BlendMode.Plus
+        )
+        drawStanding666(lanterne666, LANTERNE_666, alpha)
+        drawStanding666(corbeau666, CORBEAU_666, alpha)
         epLines?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
     }
 }
