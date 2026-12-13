@@ -64,13 +64,19 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         )
         drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
         // la lueur verte de la lanterne sur la neige, puis la lanterne et le corbeau
+        // 13/12 (David : « plus éclairée, la lanterne ») : grand halo plus fort + cœur lumineux sur le verre
         val lc = Offset(w * LANTERNE_666[0], h * (LANTERNE_666[1] - LANTERNE_666[2] * 0.5f))
         drawCircle(
-            Brush.radialGradient(0f to Color(0x8C3CC85A), 0.55f to Color(0x323CC85A), 1f to Color.Transparent,
-                center = lc, radius = w * 0.13f),
-            radius = w * 0.13f, center = lc, alpha = alpha, blendMode = BlendMode.Plus
+            Brush.radialGradient(0f to Color(0xB446DC64), 0.5f to Color(0x4646DC64), 1f to Color.Transparent,
+                center = lc, radius = w * 0.17f),
+            radius = w * 0.17f, center = lc, alpha = alpha, blendMode = BlendMode.Plus
         )
         drawStanding666(lanterne666, LANTERNE_666, alpha)
+        val core = Offset(w * LANTERNE_666[0], h * (LANTERNE_666[1] - LANTERNE_666[2] * 0.48f))
+        drawCircle(
+            Brush.radialGradient(0f to Color(0x8C78FF8C), 1f to Color.Transparent, center = core, radius = w * 0.045f),
+            radius = w * 0.045f, center = core, alpha = alpha, blendMode = BlendMode.Plus
+        )
         drawStanding666(corbeau666, CORBEAU_666, alpha)
         epLines?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
     }
