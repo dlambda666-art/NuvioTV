@@ -26,7 +26,9 @@ import androidx.compose.ui.res.imageResource
  * et les câbles ne sont plus posés par-dessus. On ajoute le corbeau (sur la grande tombe de droite) et la
  * lanterne biomécanique (au sol, au premier plan) : centre x, pied y, hauteur, en fractions de l'écran.
  */
-internal val CORBEAU_666 = floatArrayOf(0.932f, 0.612f, 0.14f)
+// 13/12 (David : « le corbeau est caché derrière la tête de mort, fallait le mettre sur l'obélisque ») : perché sur
+// l'obélisque, à côté du tueur sans arme (plus loin → plus petit)
+internal val CORBEAU_666 = floatArrayOf(0.706f, 0.395f, 0.11f)
 internal val LANTERNE_666 = floatArrayOf(0.475f, 0.975f, 0.25f)
 
 /** Pose une image par son pied (centre x, pied y, hauteur en fractions de l'écran). */
