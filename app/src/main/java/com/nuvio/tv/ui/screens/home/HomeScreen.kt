@@ -189,7 +189,8 @@ fun HomeScreen(
         // 04/12 (David : plus de cinéma ; l'entrée n'a que la morgue et la pierre) : l'entrée s'affiche dès que
         // la morgue (Continuer à regarder) et la pierre sont prêtes ; les catalogues du cimetière (Top 10…)
         // finissent de charger derrière.
-        if (!homeStableGateReleased && hasCollectionContent && initialCwResolved && modernPresentationReady) {
+        // 13/12 : l'accueil n'a plus que la morgue → il s'ouvre dès qu'elle est prête
+        if (!homeStableGateReleased && (hasCollectionContent || !uiState.isLoading) && initialCwResolved && modernPresentationReady) {
             homeStableGateReleased = true
         }
         if (!homeStableGateReleased &&

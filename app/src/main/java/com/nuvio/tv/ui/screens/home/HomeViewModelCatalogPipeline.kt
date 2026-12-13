@@ -220,7 +220,10 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
 
         if (isCatalogOrderEmpty() && !hasHeroSelections) {
             catalogsLoadInProgress = false
-            _uiState.update { it.copy(isLoading = false, error = appContext.getString(R.string.home_error_no_catalog_addons)) }
+            // 13/12 (David, photo « Aucun addon de catalogue installé ») : l'accueil de Frank n'a plus de
+            // catalogues ni de tuiles, seulement la morgue (Continuer à regarder) : ce n'est pas une erreur
+            _uiState.update { it.copy(isLoading = false, error = null) }
+            scheduleUpdateCatalogRows()
             return
         }
 
@@ -261,11 +264,9 @@ internal suspend fun HomeViewModel.loadAllCatalogsPipeline(
             // No home catalogs and no hero catalogs to load —
             // but collections may still exist to render.
             catalogsLoadInProgress = false
-            if (hasCatalogOrderEntries()) {
-                scheduleUpdateCatalogRows()
-            } else {
-                _uiState.update { it.copy(isLoading = false, error = appContext.getString(R.string.home_error_no_catalog_addons)) }
-            }
+            // 13/12 : pas de catalogue = l'accueil de la morgue seule, pas une erreur
+            if (!hasCatalogOrderEntries()) _uiState.update { it.copy(isLoading = false, error = null) }
+            scheduleUpdateCatalogRows()
             return
         }
 
