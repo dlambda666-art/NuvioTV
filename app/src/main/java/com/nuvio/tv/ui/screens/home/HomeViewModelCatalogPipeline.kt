@@ -53,7 +53,10 @@ internal fun HomeViewModel.observeCollectionsPipeline() {
                 // duplicate LazyColumn keys when users import overlapping collections.
                 // 27/11 : la rangée des tombes du cimetière n'apparaît jamais sur l'accueil (elle s'ouvre par la pierre)
                 collectionsCache = applyBundled666Art(collections.associateBy { it.id }.values.toList()
-                    .filterNot { it.id == com.nuvio.tv.core.tools.FrankFree666.TOMBES_ID })
+                    .filterNot { it.id == com.nuvio.tv.core.tools.FrankFree666.TOMBES_ID }
+                    // 13/12 (David : « vire la tuile de la pierre ») : la rangée de la pierre quitte l'accueil
+                    // (les tuiles restent dans le compte ; Prochainement s'ouvre par le menu)
+                    .filterNot { c -> c.folders.isNotEmpty() && c.folders.all { com.nuvio.tv.core.tools.FrankFree666.isCimetiere(it) } })
                 rebuildCatalogOrder(addonsCache)
                 scheduleUpdateCatalogRows()
             }

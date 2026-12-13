@@ -42,7 +42,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.nuvio.tv.R
 
-private val Splash666Bg = Color(0xFF0C0F0E)
 
 /** 666TVF (10/11) : l'ouverture est à l'écran (la morgue ne s'ouvre pas, le néon se tait dessous). */
 object Splash666 {

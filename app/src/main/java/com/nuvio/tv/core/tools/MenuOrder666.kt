@@ -19,6 +19,7 @@ object MenuOrder666 {
         "search" to "Recherche",
         "library" to "Bibliothèque",
         "calendar" to "Calendrier",
+        "prochainement_666" to "Prochainement",
         "live_tv" to "TV en direct",
         "my_apps" to "Mes applis",
         "meteo_666" to "Météo",

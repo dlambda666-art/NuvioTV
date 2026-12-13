@@ -1230,6 +1230,14 @@ private fun PlaybackNavHost(
         composable(Screen.Meteo666.route) {
             com.nuvio.tv.ui.screens.livetv.MeteoScreen666()
         }
+        composable(Screen.Prochainement666.route) {
+            com.nuvio.tv.ui.screens.home.Prochainement666Redirect(onOpen = { cid, fid ->
+                navController.navigate(Screen.FolderDetail.createRoute(cid, fid)) {
+                    popUpTo(Screen.Prochainement666.route) { inclusive = true }
+                }
+            })
+        }
+
         composable(Screen.Records666.route) {
             // 666TVF : enregistrements (Shield du bas) — lus directement depuis la clé / la Shield.
             com.nuvio.tv.ui.screens.livetv.Records666Screen(

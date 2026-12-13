@@ -52,6 +52,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.WbSunny
@@ -1177,6 +1178,7 @@ open class MainActivity : ComponentActivity() {
                             add(Screen.Search.route)
                             add(Screen.Library.route)
                             add(Screen.Calendar.route)
+                            add(Screen.Prochainement666.route)
                             add(Screen.LiveTv.route)
                             add(Screen.MyApps.route)
                             add(Screen.Meteo666.route)
@@ -1239,6 +1241,14 @@ open class MainActivity : ComponentActivity() {
                                     route = Screen.Calendar.route,
                                     label = "Calendrier",
                                     icon = Icons.Default.CalendarMonth
+                                )
+                            )
+                            // 13/12 (David) : Coming soon en onglet (la pierre et ses tombes ont quitté l'accueil)
+                            add(
+                                DrawerItem(
+                                    route = Screen.Prochainement666.route,
+                                    label = "Prochainement",
+                                    icon = Icons.Default.NewReleases
                                 )
                             )
                             add(
