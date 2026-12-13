@@ -153,6 +153,8 @@ fun ModernHomeContent(
     onRowItemFocusedCallback: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     blockLeftOnFirstExpandedItem: Boolean = false
 ) {
+    // 13/12 : en revenant sur l'accueil, aucune porte ne reste ouverte (sinon le cimetière reste caché)
+    LaunchedEffect(Unit) { Door666.opening = false }
     val onRowItemFocusedPassedDown = rememberUpdatedState(onRowItemFocusedCallback)
     val defaultBringIntoViewSpec = LocalBringIntoViewSpec.current
     val sidebarExpanded = LocalSidebarExpanded.current

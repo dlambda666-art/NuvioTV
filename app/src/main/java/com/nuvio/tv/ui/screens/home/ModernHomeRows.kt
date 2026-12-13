@@ -1323,7 +1323,12 @@ private fun ModernCarouselCard(
                             onClick()
                         } finally {
                             opening666 = false
-                            if (door) { delay(600L); Door666.opening = false }
+                            // 13/12 (David : « en revenant du Top 10, plus de tueurs ni de veine verte ») : en quittant
+                            // l'accueil, cette tâche est annulée et l'ancien « delay » sautait la remise à zéro → la porte
+                            // restait ouverte et cachait le cimetière. La remise à zéro se fait maintenant toujours.
+                            if (door) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                delay(600L); Door666.opening = false
+                            }
                         }
                     }
                 } else if (!opening666) {

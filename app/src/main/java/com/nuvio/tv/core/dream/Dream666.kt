@@ -104,7 +104,7 @@ private class Dream666View(context: Context) : View(context) {
     private val tueurs: List<Bitmap?> = listOf(R.drawable.tueur_666_0, R.drawable.tueur_666_1, R.drawable.tueur_666_2, R.drawable.tueur_666_3)
         .map { id -> runCatching { BitmapFactory.decodeResource(resources, id, argb) }.getOrNull() }
     private val cablePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
-        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD); alpha = 190
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD); alpha = 255
     }
     private val label = Dream666Data.label(context)
     private var weather: Clock666.Weather? = null
@@ -169,7 +169,8 @@ private class Dream666View(context: Context) : View(context) {
             canvas.drawBitmap(b, centerCrop(b, dst), dst, paint)
         }
         canvas.drawRect(0f, 0f, w, h, veil)   // la veille : le cimetière plus sombre que l'accueil
-        cables?.let { canvas.drawBitmap(it, null, RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy), cablePaint) }
+        // 13/12 (David : « accentue à fond, dans la veille ça se voit moins ») : trois couches de lumière verte
+        cables?.let { val r = RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy); repeat(3) { _ -> canvas.drawBitmap(it, null, r, cablePaint) } }
         for ((i, spot) in TUEURS.withIndex()) {
             val b = tueurs.getOrNull(i) ?: continue
             val th = spot[2] * h; val tw = th * b.width / b.height
