@@ -963,8 +963,6 @@ internal fun ModernRowSection(
                         is ModernPayload.ContinueWatching -> if (morgueRow666) {
                             LaunchedEffect(isTargetItem) { if (isTargetItem) runCatching { requester.requestFocus() } }
                             MorgueTile666(
-                                count = row.items.list.size,
-                                last = Morgue666.lastLabel(payload.item),
                                 width = landscapeCatalogCardWidth,
                                 height = landscapeCatalogCardHeight,
                                 requester = requester,

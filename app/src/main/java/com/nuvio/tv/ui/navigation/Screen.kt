@@ -147,6 +147,8 @@ sealed class Screen(val route: String) {
     data object Records666 : Screen("records_666")
     /** 13/12 : onglet « Prochainement » (Coming soon) du menu. */
     data object Prochainement666 : Screen("prochainement_666")
+    /** 13/12 : menu « Continuer à regarder » : ramène à l'accueil et ouvre la morgue en plein écran. */
+    data object Morgue666 : Screen("morgue_666")
     data object Settings : Screen("settings")
     data object Tracking : Screen("trakt")
     data object TmdbSettings : Screen("tmdb_settings")

@@ -109,15 +109,11 @@ object Morgue666 {
     /** Ouverture des battants (dans le temps du fondu de 4 s, comme la dalle du cimetière). */
     const val LEAVES_MS = 1_800
 
-    /** Texte de l'étiquette de la tuile (pur, testé). */
-    fun countLabel(n: Int): String = "$n en cours"
+    /** 13/12 : ouvrir la morgue (menu « Continuer à regarder », ou OK sur le cimetière) : portes en plein écran. */
+    var request by mutableStateOf(false)
 
-    fun lastLabel(item: ContinueWatchingItem?): String? = when (item) {
-        null -> null
-        is ContinueWatchingItem.InProgress -> item.progress.name +
-            (if (item.progress.season != null && item.progress.episode != null) " · S%02dE%02d".format(item.progress.season, item.progress.episode) else "")
-        is ContinueWatchingItem.NextUp -> item.info.name + " · S%02dE%02d".format(item.info.season, item.info.episode)
-    }
+    /** Route du menu « Continuer à regarder » (elle ramène à l'accueil et ouvre la morgue). */
+    const val MENU_ROUTE = "morgue_666"
 }
 
 /** 22/11 : réglages de l'accueil (l'Abattoir). */
@@ -151,11 +147,13 @@ object Home666 {
         title?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.length > 34) it.take(33).trimEnd() + "…" else it } ?: "Reprendre en VF"
 }
 
-/** La tuile-porte, à la place de la rangée « Continuer à regarder ». */
+/**
+ * 13/12 (David : « "Continuer à regarder" dans le menu ; quand je clique, les portes de la morgue apparaissent et
+ * s'ouvrent sur les tiroirs ; ça libère complètement le cimetière ») : plus de tuile visible sur l'accueil. Il ne
+ * reste qu'un repère invisible qui garde la place du focus (OK dessus ouvre aussi la morgue).
+ */
 @Composable
 fun MorgueTile666(
-    count: Int,
-    last: String?,
     width: Dp,
     height: Dp,
     requester: FocusRequester,
@@ -163,73 +161,68 @@ fun MorgueTile666(
     modifier: Modifier = Modifier
 ) {
     var focused by remember { mutableStateOf(false) }
-    var leaves by remember { mutableStateOf(false) }
     val latestOnFocused by rememberUpdatedState(onFocused)
-    val enterNow = {
-        // la morgue reste au fond pendant qu'on est dedans (plus de retour éclair à la boucherie)
-        Morgue666.opening = true
-        Morgue666.calmUntilBlur = true
-        Morgue666.open = true
-    }
-    // 13/12 (David : « les portes ne s'ouvrent qu'en faisant OK ») : OK → les battants s'ouvrent, puis on entre
-    val morgueScope666 = androidx.compose.runtime.rememberCoroutineScope()
-    var entering666 by remember { mutableStateOf(false) }
-    val enter: () -> Unit = {
-        if (!entering666 && !Morgue666.open) {
-            entering666 = true
-            leaves = true
-            Morgue666.opening = true
-            morgueScope666.launch {
-                try { delay(Morgue666.LEAVES_MS.toLong() + 200L); enterNow() } finally { entering666 = false }
-            }
-        }
-    }
-    LaunchedEffect(focused) {
-        if (!focused) {
-            // focus parti DANS la morgue : on ne touche à rien (portes ouvertes, fond morgue)
-            if (Morgue666.open) return@LaunchedEffect
-            leaves = false
-            Morgue666.opening = false
-            Morgue666.calmUntilBlur = false
-            return@LaunchedEffect
-        }
-        latestOnFocused()
-        // 12/12 (David : « la porte ne s'ouvre qu'en cliquant dessus ») : plus d'ouverture toute seule au survol
-    }
-    // retour de la morgue : le focus revient sur la porte (fermée, sans se rouvrir)
+    LaunchedEffect(focused) { if (focused) latestOnFocused() }
+    // retour de la morgue : le focus revient sur le repère
     var wasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(Morgue666.open) {
-        if (wasOpen && !Morgue666.open) {
-            leaves = false
-            delay(120); runCatching { requester.requestFocus() }
-        }
+        if (wasOpen && !Morgue666.open) { delay(120); runCatching { requester.requestFocus() } }
         wasOpen = Morgue666.open
     }
-    val p by animateFloatAsState(
-        targetValue = if (leaves) 1f else 0f,
-        animationSpec = tween(durationMillis = if (leaves) Morgue666.LEAVES_MS else 900, easing = FastOutSlowInEasing),
-        label = "morgueLeaves666"
-    )
-    val glow by animateFloatAsState(if (focused) 1f else 0f, label = "morgueGlow666")
-    val door: ImageBitmap = ImageBitmap.imageResource(R.drawable.tile_morgue_666)
-    val inside: ImageBitmap = ImageBitmap.imageResource(R.drawable.bg_morgue_666)
-    val density = LocalDensity.current
-    val green = Color(0xFF78E66E)
     Box(
         modifier = modifier
             .size(width, height)
-            .graphicsLayer { val s = 1f + 0.04f * glow; scaleX = s; scaleY = s }
-            .clip(RoundedCornerShape(14.dp))
-            .border(if (focused) 3.dp else 0.dp, if (focused) green else Color.Transparent, RoundedCornerShape(14.dp))
             .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { e ->
                 val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
-                if (ok && e.type == KeyEventType.KeyUp) { enter(); true } else ok
+                if (ok && e.type == KeyEventType.KeyUp) { Morgue666.request = true; true } else ok
             }
             .focusable()
-    ) {
-        Image(painterResource(R.drawable.tile_morgue_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    )
+}
+
+/**
+ * 13/12 : les portes de la morgue en plein écran (depuis le menu « Continuer à regarder ») : elles apparaissent,
+ * les battants s'ouvrent sur les tiroirs, puis la grille des étiquettes s'affiche.
+ */
+@Composable
+fun MorgueEntree666(modifier: Modifier = Modifier) {
+    var shown by remember { mutableStateOf(false) }
+    var leaves by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { Morgue666.request }.collect { asked ->
+            if (!asked) return@collect
+            Morgue666.request = false
+            if (Morgue666.open) return@collect
+            try {
+                shown = true
+                Morgue666.opening = true
+                delay(450L)
+                leaves = true
+                delay(Morgue666.LEAVES_MS.toLong() + 200L)
+                Morgue666.calmUntilBlur = true
+                Morgue666.open = true
+                delay(700L)
+            } finally {
+                shown = false; leaves = false
+                if (!Morgue666.open) Morgue666.opening = false
+            }
+        }
+    }
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 400 else 500), label = "morgueEntree666")
+    val p by animateFloatAsState(
+        targetValue = if (leaves) 1f else 0f,
+        animationSpec = tween(durationMillis = if (leaves) Morgue666.LEAVES_MS else 0, easing = FastOutSlowInEasing),
+        label = "morgueLeaves666"
+    )
+    if (alpha <= 0.001f) return
+    val door: ImageBitmap = ImageBitmap.imageResource(R.drawable.tile_morgue_666)
+    val inside: ImageBitmap = ImageBitmap.imageResource(R.drawable.bg_morgue_666)
+    val density = LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) {
+        val width = maxWidth; val height = maxHeight
+        Image(painterResource(R.drawable.tile_morgue_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         if (p > 0.001f) {
             val dl = width * Morgue666.DOOR_LEFT
             val dt = height * Morgue666.DOOR_TOP
@@ -271,37 +264,6 @@ fun MorgueTile666(
                         }
                 )
             }
-        }
-        val textAlpha = 1f - (p * 2f).coerceAtMost(1f)
-        if (textAlpha > 0f) {
-            Box(
-                Modifier.align(Alignment.BottomStart).size(width * 0.5f, height * 0.42f)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                    .graphicsLayer { alpha = textAlpha }
-            )
-            Column(
-                Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 10.dp, end = 14.dp)
-                    .graphicsLayer { alpha = textAlpha }
-            ) {
-                Text(Morgue666.countLabel(count), style = TextStyle(fontFamily = Creepster666Family, fontSize = 24.sp, color = green))
-                if (last != null) {
-                    Text(
-                        "Dernier : $last",
-                        style = TextStyle(fontSize = 12.sp, color = Color(0xFFEBE6F0), fontWeight = FontWeight.Medium),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            // le nombre d'en-cours, à l'encre sur l'étiquette de la poignée
-            Text(
-                text = count.toString(),
-                style = TextStyle(fontFamily = Creepster666Family, fontSize = (height.value * 0.12f).sp, color = Color(0xFF3A1712),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                modifier = Modifier.align(Alignment.TopStart)
-                    .offset(width * 0.524f, height * 0.68f)
-                    .size(width * 0.06f, height * 0.14f)
-                    .graphicsLayer { alpha = textAlpha }
-            )
         }
     }
 }

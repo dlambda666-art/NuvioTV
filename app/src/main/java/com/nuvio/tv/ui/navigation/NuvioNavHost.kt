@@ -1230,6 +1230,16 @@ private fun PlaybackNavHost(
         composable(Screen.Meteo666.route) {
             com.nuvio.tv.ui.screens.livetv.MeteoScreen666()
         }
+        composable(Screen.Morgue666.route) {
+            // 13/12 (David) : « Continuer à regarder » dans le menu → retour au cimetière, la morgue s'ouvre en plein écran
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                com.nuvio.tv.ui.screens.home.Morgue666.request = true
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(Screen.Home.route) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+        }
         composable(Screen.Prochainement666.route) {
             com.nuvio.tv.ui.screens.home.Prochainement666Redirect(onOpen = { cid, fid ->
                 navController.navigate(Screen.FolderDetail.createRoute(cid, fid)) {

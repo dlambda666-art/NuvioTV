@@ -15,6 +15,7 @@ object MenuOrder666 {
     /** Onglets connus (route → nom affiché dans Outils 666). */
     val ALL: List<Pair<String, String>> = listOf(
         "home" to "Accueil",
+        "morgue_666" to "Continuer à regarder",
         "discover" to "Découvrir",
         "search" to "Recherche",
         "library" to "Bibliothèque",
@@ -34,6 +35,11 @@ object MenuOrder666 {
     fun init(context: Context) {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("order", null)
         order = raw?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
+        // 13/12 : « Continuer à regarder » arrive juste sous Accueil, même avec un ordre déjà choisi
+        if (order.isNotEmpty() && "morgue_666" !in order) {
+            val i = order.indexOf("home")
+            order = if (i < 0) listOf("morgue_666") + order else order.take(i + 1) + "morgue_666" + order.drop(i + 1)
+        }
     }
 
     fun save(context: Context, routes: List<String>) {
