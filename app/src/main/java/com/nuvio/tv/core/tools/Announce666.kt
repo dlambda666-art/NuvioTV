@@ -241,7 +241,7 @@ object Announce666 {
                 box.addView(row)
                 loadPoster(app, url) { bmp -> img.post { img.setImageBitmap(bmp) } }
             }
-            box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0x8F, 0x8A, 0x85)))
+            box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0xC8, 0xC2, 0xBC)))   // 13/12 : plus clair, lisible sur fond transparent
             // 12/12 (allègement) : plus de Frank qui surgit ni de chestburster qui perce la carte : un bandeau simple
             val boxHolder: android.view.View = box
             val container = LinearLayout(app).apply {
