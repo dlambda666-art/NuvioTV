@@ -357,7 +357,13 @@ internal fun ModernHomeRowsList(
                         }
                     },
                 ),
-            contentPadding = PaddingValues(bottom = rowsViewportHeight),
+            // 13/12 (David, photo : « la morgue cache un des tueurs… elle descend à la place de la pierre ») :
+            // quand la morgue est seule sur l'accueil, elle descend d'un tiers de la zone des rangées
+            contentPadding = PaddingValues(
+                top = if (carouselRows.list.size == 1 && carouselRows.list.first().key == MODERN_CONTINUE_WATCHING_ROW_KEY)
+                    rowsViewportHeight * 0.33f else 0.dp,
+                bottom = rowsViewportHeight
+            ),
             verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.xl)
         ) {
             itemsIndexed(

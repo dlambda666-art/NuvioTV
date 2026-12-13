@@ -266,6 +266,14 @@ object Record666 {
     fun shouldAutoDelete(r: Rec, now: Long): Boolean =
         r.status == Status.DONE && !r.keep && r.watchedAt > 0 && now - r.watchedAt >= AUTO_DELETE_AFTER_MS
 
+    /**
+     * 13/12 (David : « les enregistrements ne s'effacent plus tout seuls si pas visionnés ») : un enregistrement
+     * AUTOMATIQUE jamais regardé part au bout de 14 jours (sauf « Garder »). Ceux que tu lances toi-même restent.
+     */
+    const val UNWATCHED_DELETE_AFTER_MS = 14L * 24 * 3600 * 1000
+    fun shouldAutoDeleteUnwatched(r: Rec, now: Long): Boolean =
+        r.status == Status.DONE && !r.keep && r.auto && r.watchedAt == 0L && r.addedAt > 0 && now - r.addedAt >= UNWATCHED_DELETE_AFTER_MS
+
     fun markWatched(context: Context, id: String, at: Long) =
         update(context) { list -> list.map { if (it.id == id && it.watchedAt == 0L) it.copy(watchedAt = at) else it } }
 

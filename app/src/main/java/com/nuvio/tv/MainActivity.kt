@@ -1526,6 +1526,10 @@ open class MainActivity : ComponentActivity() {
                                     // 666TVF : nouvel épisode VF annoncé → enregistré tout seul ; vus effacés après 3 jours
                                     if (com.nuvio.tv.core.tools.Record666.enabledHere()) {
                                         runCatching { autoRecord666.offer(found) }
+                                        // 13/12 (David) : le gala UFC qui crie s'enregistre aussi
+                                        found.filter { it.seriesId.startsWith("sport:") }.forEach { g ->
+                                            runCatching { autoRecord666.offerGala(g.seriesName) }
+                                        }
                                         if (!autoRecordRunning666) {
                                             autoRecordRunning666 = true
                                             lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {

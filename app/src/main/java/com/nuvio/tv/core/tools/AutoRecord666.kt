@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -141,6 +142,31 @@ class AutoRecord666 @Inject constructor(
         }
         prefs.edit().putStringSet("films_seen", seen.toList().takeLast(500).toSet()).apply()
         saveFilms(list)
+    }
+
+    /**
+     * 13/12 (David : « l'UFC, on peut l'enregistrer si possible ») : le gala qui vient de crier est cherché dans
+     * Cinemeta (comme dans la recherche de Frank) pour retrouver sa fiche, puis enregistré comme un film
+     * (lien 1080p VF qui tient sur le disque, comme les autres).
+     */
+    suspend fun offerGala(name: String) = withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (!enabled || !Record666.enabledHere()) return@withContext
+        val num = Regex("""UFC\s*(\d+)""", RegexOption.IGNORE_CASE).find(name)?.groupValues?.get(1) ?: return@withContext
+        val q = java.net.URLEncoder.encode("UFC $num", "UTF-8").replace("+", "%20")
+        val body = runCatching {
+            (java.net.URL("https://v3-cinemeta.strem.io/catalog/movie/top/search=$q.json").openConnection() as java.net.HttpURLConnection)
+                .apply { connectTimeout = 10_000; readTimeout = 15_000 }
+                .inputStream.bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return@withContext
+        val metas = runCatching { JSONObject(body).optJSONArray("metas") }.getOrNull() ?: return@withContext
+        for (i in 0 until metas.length()) {
+            val m = metas.optJSONObject(i) ?: continue
+            val id = m.optString("id"); val n = m.optString("name")
+            if (id.startsWith("tt") && Regex("""\bUFC\s*$num\b""", RegexOption.IGNORE_CASE).containsMatchIn(n)) {
+                offerFilms(listOf(VfWatcher666.Found(id, n, m.optString("poster").ifBlank { null })))
+                return@withContext
+            }
+        }
     }
 
     fun filmsPending(): List<FilmPending> = runCatching {
@@ -292,6 +318,10 @@ class AutoRecord666 @Inject constructor(
         Record666.items.value.filter { Record666.shouldAutoDelete(it, now) }.forEach { r ->
             Record666.delete(context, r.id)
             Announce666.log(context, "🗑 Effacé (vu il y a 3 jours) : ${r.label}", "enregistrement")
+        }
+        Record666.items.value.filter { Record666.shouldAutoDeleteUnwatched(it, now) }.forEach { r ->
+            Record666.delete(context, r.id)
+            Announce666.log(context, "🗑 Effacé (jamais regardé en 14 jours) : ${r.label}", "enregistrement")
         }
     }
 
