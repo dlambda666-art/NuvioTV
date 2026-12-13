@@ -205,7 +205,8 @@ object Announce666 {
                 setPadding(dp(16), dp(16), dp(16), dp(16))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(12).toFloat()
-                    setColor(Color.argb(245, 28, 26, 26))
+                    // 13/12 (David : « transparent, pour pas boucher l'écran ») : on voit l'image derrière
+                    setColor(Color.argb(130, 18, 16, 16))
                     setStroke(dp(2), Color.rgb(0x9B, 0x30, 0xD9))
                 }
                 isFocusable = true
@@ -218,6 +219,7 @@ object Announce666 {
                 if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
                 maxLines = 2
                 setPadding(0, dp(2), 0, dp(2))
+                setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), Color.BLACK)   // lisible sur fond transparent
             }
             box.addView(text(title, 20f, if (titleGreen) Color.rgb(0x4C, 0xC3, 0x6B) else Color.WHITE, bold = true))
             // 666TVF (04/11) : l'affiche à côté de chaque ligne, comme dans 666TVF (JT RTL sur Orange)

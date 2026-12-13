@@ -358,7 +358,7 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
         modifier = Modifier
             .width(420.dp)
             .clip(shape)
-            .background(NuvioTheme.colors.BackgroundElevated.copy(alpha = 0.96f))
+            .background(NuvioTheme.colors.BackgroundElevated.copy(alpha = 0.55f))   // 13/12 : transparent (David)
             .border(2.dp, androidx.compose.ui.graphics.Color(0xFF9B30D9), shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
