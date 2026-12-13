@@ -319,10 +319,6 @@ class AutoRecord666 @Inject constructor(
             Record666.delete(context, r.id)
             Announce666.log(context, "🗑 Effacé (vu il y a 3 jours) : ${r.label}", "enregistrement")
         }
-        Record666.items.value.filter { Record666.shouldAutoDeleteUnwatched(it, now) }.forEach { r ->
-            Record666.delete(context, r.id)
-            Announce666.log(context, "🗑 Effacé (jamais regardé en 14 jours) : ${r.label}", "enregistrement")
-        }
     }
 
     companion object {
