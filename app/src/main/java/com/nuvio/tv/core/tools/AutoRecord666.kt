@@ -49,7 +49,7 @@ class AutoRecord666 @Inject constructor(
             flow.collect { res -> if (res is NetworkResult.Success) last = res.data.flatMap { it.streams } }
         }
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes() + r.total.coerceAtLeast(0L))
-        val candidates = if (series) pickAll(last, r.season, r.episode, room) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), r.contentName)
+        val candidates = if (series) pickAll(last, r.season, r.episode, room) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), setOf(r.contentName) + Titres666.of(r.contentId))
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 (directDebridResolver.resolve(s, r.season, r.episode) as? DirectDebridResolveResult.Success)?.url
@@ -218,7 +218,7 @@ class AutoRecord666 @Inject constructor(
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         val title = f.name.replace(Regex("""\s*\((\d{4})\)\s*$"""), "")
         val year = Regex("""\((\d{4})\)\s*$""").find(f.name)?.groupValues?.get(1)
-        for (s in pickFilm(last, room, year?.toIntOrNull(), title).take(5)) {
+        for (s in pickFilm(last, room, year?.toIntOrNull(), setOf(title) + Titres666.of(f.imdbId)).take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 (directDebridResolver.resolve(s, null, null) as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
@@ -427,12 +427,16 @@ class AutoRecord666 @Inject constructor(
             ).map { it.value }
 
         /** Règle pure (testée) : un film trouvé par le guetteur — comme un épisode, et en VF sûre seulement. */
-        fun pickFilm(streams: List<Stream>, roomBytes: Long, year: Int? = null, title: String? = null): List<Stream> =
+        fun pickFilm(streams: List<Stream>, roomBytes: Long, year: Int? = null, titles: Collection<String> = emptyList()): List<Stream> =
             pickAll(streams, null, null, roomBytes).filter {
                 FrankVf666.isSureVfRelease(textOf(it)) && yearOk(textOf(it), year) &&
                     // 14/12 : pas un autre film au titre proche (« The Runner » au lieu de « Runner »)
-                    (title == null || !com.nuvio.tv.core.player.StreamAutoPlaySelector.otherFilm666(
-                        com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), title))
+                    !com.nuvio.tv.core.player.StreamAutoPlaySelector.otherFilm666(
+                        com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), titles)
+            }.sortedBy {
+                // 14/12 : un fichier qui porte un des noms connus du film (même en français / québécois) passe devant
+                if (com.nuvio.tv.core.player.StreamAutoPlaySelector.knownTitle666(
+                        com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), titles)) 0 else 1
             }
 
         private val YEAR = Regex("""(?<![0-9])(19[2-9][0-9]|20[0-9][0-9])(?![0-9])""")

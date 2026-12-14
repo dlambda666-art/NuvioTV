@@ -360,6 +360,13 @@ class StreamScreenViewModel @Inject constructor(
         streamLoadScope = newScope
         streamLoadJob = newScope.launch {
             streamLoadCompleted = false
+            // 14/12 : les autres noms du film (français, Québec…) avant de trier les sources
+            if (contentType == "movie") {
+                val imdb666 = (contentId?.takeIf { it.startsWith("tt") } ?: videoId.takeIf { it.startsWith("tt") })?.substringBefore(":")
+                val more = kotlinx.coroutines.withTimeoutOrNull(3_000L) { com.nuvio.tv.core.tools.Titres666.of(imdb666) }.orEmpty()
+                if (more.isNotEmpty()) com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 =
+                    com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 + more
+            }
             val playerSettings = playerSettingsDataStore.playerSettings.first()
             if (manualSelection) {
                 directAutoPlayModeInitializedForSession = true
@@ -938,7 +945,8 @@ class StreamScreenViewModel @Inject constructor(
     /** 666TVF : date de diffusion de l'épisode (fiche), pour écarter un vieux WWE Raw. */
     private fun setAirDateHint666() {
         // 14/12 : titre du film, pour repérer un autre film au titre proche (« The Runner » au lieu de « Runner »)
-        com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 = if (contentType == "movie") title.takeIf { it.isNotBlank() } else null
+        com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 =
+            if (contentType == "movie") setOfNotNull(title.takeIf { it.isNotBlank() }) else emptySet()
         if (season == null || episode == null) return
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {
