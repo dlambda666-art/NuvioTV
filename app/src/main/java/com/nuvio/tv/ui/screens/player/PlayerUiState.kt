@@ -101,7 +101,7 @@ data class PlayerUiState(
     val showChaptersPanel: Boolean = false,
     val audioDelayMs: Int = 0,
     val audioAmplificationDb: Int = 0,
-    val isAudioAmplificationAvailable: Boolean = false,
+    val isAudioAmplificationAvailable: Boolean = true,   // 14/12 : libmpv seul → toujours dispo (restait grisé tant qu’on n’y avait pas touché)
     val persistAudioAmplification: Boolean = false,
     val centerMixLevelDb: Int = 0,
     val nightModeEnabled: Boolean = false,
