@@ -61,6 +61,15 @@ internal fun PlayerRuntimeController.skipActiveInterval(): Boolean {
 internal fun PlayerRuntimeController.skipInterval(interval: SkipInterval): Boolean {
     if (interval.type == "post-credits") return false
     val duration = currentPlaybackDurationMs().takeIf { it > 0 } ?: Long.MAX_VALUE
+    // 14/12 : générique appris par sa durée → on saute cette durée à partir d'ici
+    if (interval.provider.startsWith(FRANK_DUREE_666)) {
+        val d = interval.provider.removePrefix(FRANK_DUREE_666).toDoubleOrNull() ?: return false
+        val from = currentPlaybackPositionMs() ?: return false
+        seekPlaybackTo((from + (d * 1000).toLong()).coerceAtMost(duration), SeekParameters.NEXT_SYNC)
+        scheduleProgressSyncAfterSeek()
+        _uiState.update { it.copy(activeSkipInterval = null, skipIntervalDismissed = true) }
+        return true
+    }
     val postCredits = interval.followingPostCreditsScene(skipIntervals, currentPlaybackDurationMs())
     val targetTime = postCredits?.startTime ?: interval.endTime
     val seekMs = if (targetTime == Double.MAX_VALUE) {

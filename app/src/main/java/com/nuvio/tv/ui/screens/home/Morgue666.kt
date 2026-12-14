@@ -112,6 +112,9 @@ object Morgue666 {
     /** 13/12 : ouvrir la morgue (menu « Continuer à regarder », ou OK sur le cimetière) : portes en plein écran. */
     var request by mutableStateOf(false)
 
+    /** 14/12 : raccourci demandé depuis le cimetière (route du menu), pris en charge par MainActivity. */
+    var shortcut by mutableStateOf<String?>(null)
+
     /** Route du menu « Continuer à regarder » (elle ramène à l'accueil et ouvre la morgue). */
     const val MENU_ROUTE = "morgue_666"
 }
@@ -175,6 +178,18 @@ fun MorgueTile666(
             .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { e ->
+                // 14/12 (David : « des raccourcis comme la morgue pour ce que j'utilise le plus ») :
+                // → TV en direct, ↓ Mes applis, ↑ Enregistrements ; ← reste le menu
+                val shortcut = when (e.key) {
+                    Key.DirectionRight -> "live_tv"
+                    Key.DirectionDown -> "my_apps"
+                    Key.DirectionUp -> "records_666"
+                    else -> null
+                }
+                if (shortcut != null) {
+                    if (e.type == KeyEventType.KeyUp && !Morgue666.open) Morgue666.shortcut = shortcut
+                    return@onKeyEvent true
+                }
                 val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                 if (ok && e.type == KeyEventType.KeyUp) { Morgue666.request = true; true } else ok
             }

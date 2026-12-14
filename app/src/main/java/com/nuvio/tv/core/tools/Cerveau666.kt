@@ -72,6 +72,23 @@ object Cerveau666 {
         return null
     }
 
+    /**
+     * 14/12 (David : La Quatrième Dimension, il saute ~2 min chaque soir et rien n'est appris) : chaque épisode a
+     * une introduction de longueur différente avant le générique, donc le départ change. On retient la DURÉE
+     * sautée : deux sauts de même longueur (à 20 s près) → (début de la fenêtre, fin de la fenêtre, durée).
+     */
+    fun learnedIntroByDuration(seen: List<Pair<Double, Double>>): Triple<Double, Double, Double>? {
+        for (i in seen.indices.reversed()) for (j in (i - 1) downTo 0) {
+            val a = seen[i]; val b = seen[j]
+            if (kotlin.math.abs((a.second - a.first) - (b.second - b.first)) <= 20.0) {
+                val starts = seen.map { it.first }
+                val dur = ((a.second - a.first) + (b.second - b.first)) / 2
+                return Triple((starts.min() - 30.0).coerceAtLeast(0.0), starts.max() + 60.0, dur)
+            }
+        }
+        return null
+    }
+
     // ------------------------------------------------------------------ carnet
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -162,16 +179,19 @@ object Cerveau666 {
 
     fun noteIntroSkip(context: Context, series: String?, fromS: Double, toS: Double) = runCatching {
         if (series.isNullOrBlank() || !looksLikeIntroSkip(fromS, toS)) return@runCatching
-        val had = learnedIntro(introSeen(context, series)) != null
+        val had = learnedIntro(introSeen(context, series)) != null || learnedIntroByDuration(introSeen(context, series)) != null
         val list = (introSeen(context, series) + (fromS to toS)).takeLast(4)
         prefs(context).edit().putString("intro_$series", list.joinToString(";") { "%.1f,%.1f".format(java.util.Locale.US, it.first, it.second) }).apply()
-        if (!had && learnedIntro(list) != null) {
-            Announce666.log(context, "🧠 Frank a appris où commence et finit le générique de cette série → il le sautera tout seul sur les prochains épisodes", "cerveau")
+        if (!had && (learnedIntro(list) != null || learnedIntroByDuration(list) != null)) {
+            Announce666.log(context, "🧠 Frank a appris le générique de cette série → bouton « Passer l'intro » (ou saut tout seul s'il est toujours au même endroit) sur les prochains épisodes", "cerveau")
         }
     }
 
     fun learnedIntro(context: Context, series: String?): Pair<Double, Double>? =
         series?.takeIf { it.isNotBlank() }?.let { runCatching { learnedIntro(introSeen(context, it)) }.getOrNull() }
+
+    fun learnedIntroByDuration(context: Context, series: String?): Triple<Double, Double, Double>? =
+        series?.takeIf { it.isNotBlank() }?.let { runCatching { learnedIntroByDuration(introSeen(context, it)) }.getOrNull() }
 
     // --- versions qui plantent
 
@@ -211,8 +231,15 @@ object Cerveau666 {
             .filter { it.value >= 3 }.keys.sorted()
         out += if (hours.isEmpty()) "Heures habituelles : pas encore assez de soirées pour savoir"
         else "Heures habituelles : " + hours.joinToString(", ") { "${it}h" } + " (liens de la morgue préparés d'avance)"
-        val intros = p.all.keys.filter { it.startsWith("intro_") }.count { learnedIntro(introSeen(context, it.removePrefix("intro_"))) != null }
+        val introKeys = p.all.keys.filter { it.startsWith("intro_") }
+        val intros = introKeys.count { k -> introSeen(context, k.removePrefix("intro_")).let { learnedIntro(it) != null || learnedIntroByDuration(it) != null } }
         out += "Génériques appris : $intros série(s)"
+        // 14/12 : les sauts vus, pour comprendre ce que Frank retient
+        introKeys.forEach { k ->
+            val seen = introSeen(context, k.removePrefix("intro_"))
+            if (seen.isNotEmpty()) out += "  sauts vus ${k.removePrefix("intro_")} : " +
+                seen.joinToString(" · ") { "%d:%02d → %d:%02d".format((it.first / 60).toInt(), (it.first % 60).toInt(), (it.second / 60).toInt(), (it.second % 60).toInt()) }
+        }
         out += "Lecteur retenu (ExoPlayer / MPV) : ${context.getSharedPreferences("666tv_moteur", Context.MODE_PRIVATE).all.size} titre(s)"
         p.getString("ver_bad", null)?.let { out += "Version qui a planté après installation : $it" }
         out

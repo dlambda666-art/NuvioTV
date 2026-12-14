@@ -2852,7 +2852,8 @@ private fun ProgressBar(
 
 /** 12/12 (allègement) : bouton sans focus = icône translucide (avant : contour en 6 calques à chaque image). */
 // 13/12 (David : « boutons de contrôle plus translucides ») : 0,55 → 0,3 hors focus
-private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.alpha(0.3f)
+// 14/12 (David : « vraiment verre, juste les contours ») : icônes en simples traits ; 0,45 pour que le trait fin se voie
+private fun glassEdge666(focused: Boolean): Modifier = if (focused) Modifier else Modifier.alpha(0.45f)
 
 // 11/12 : verre — sombre = transparent, clair = trait argenté (ou vert pour la partie vue)
 private val glassFilter666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(

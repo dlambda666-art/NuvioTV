@@ -486,6 +486,7 @@ internal fun PlayerRuntimeController.updateActiveSkipInterval(positionMs: Long) 
         val learnedByFrank666 = active.provider == "frank"
         if (
             activeKey !in autoSkippedIntervalKeys &&
+            !active.provider.startsWith(FRANK_DUREE_666) &&   // 14/12 : celui-là, seulement au bouton
             (learnedByFrank666 || segmentType != null && segmentType in autoSkipSegmentTypes)
         ) {
             autoSkippedIntervalKeys.add(activeKey)

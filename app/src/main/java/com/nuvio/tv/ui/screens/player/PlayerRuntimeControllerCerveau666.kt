@@ -10,6 +10,9 @@ import kotlinx.coroutines.launch
  * 6/12 (cerveau) : Frank apprend où est le générique d'une série en te regardant le sauter à la main
  * (avance rapide au début d'un épisode). Les appuis rapprochés (< 4 s) comptent pour un seul saut.
  */
+/** 14/12 : générique appris par sa durée (« frank-duree:123.4 ») */
+internal const val FRANK_DUREE_666 = "frank-duree:"
+
 internal object IntroWatch666 {
     @Volatile var anchorMs = -1L
     @Volatile var targetMs = 0L
@@ -25,12 +28,13 @@ internal fun PlayerRuntimeController.learnUserSeek666(fromMs: Long, toMs: Long) 
     val series = series666() ?: return
     val now = android.os.SystemClock.elapsedRealtime()
     val w = IntroWatch666
-    if (w.anchorMs < 0 || now - w.at > 4_000L) w.anchorMs = fromMs
+    // 14/12 : appuis espacés jusqu'à 8 s = un seul saut
+    if (w.anchorMs < 0 || now - w.at > 8_000L) w.anchorMs = fromMs
     w.targetMs = toMs
     w.at = now
     w.job?.cancel()
     w.job = scope.launch {
-        delay(4_000L)
+        delay(8_000L)
         val a = w.anchorMs
         val t = w.targetMs
         w.anchorMs = -1L
@@ -41,6 +45,11 @@ internal fun PlayerRuntimeController.learnUserSeek666(fromMs: Long, toMs: Long) 
 /** Ajoute le générique appris si aucune base (IntroDB, chapitres…) n'en donne un pour cet épisode. */
 internal fun PlayerRuntimeController.withLearnedIntro666(intervals: List<SkipInterval>): List<SkipInterval> {
     if (intervals.any { it.type in setOf("intro", "op", "opening", "mixed-op") }) return intervals
-    val learned = Cerveau666.learnedIntro(context, series666()) ?: return intervals
-    return intervals + SkipInterval(startTime = learned.first, endTime = learned.second, type = "intro", provider = "frank")
+    Cerveau666.learnedIntro(context, series666())?.let { learned ->
+        return intervals + SkipInterval(startTime = learned.first, endTime = learned.second, type = "intro", provider = "frank")
+    }
+    // 14/12 : générique qui ne commence pas toujours au même moment → bouton pendant la fenêtre des départs vus ;
+    // il saute la durée apprise à partir de l'instant où tu appuies (jamais tout seul)
+    val byDur = Cerveau666.learnedIntroByDuration(context, series666()) ?: return intervals
+    return intervals + SkipInterval(startTime = byDur.first, endTime = byDur.second, type = "intro", provider = FRANK_DUREE_666 + byDur.third)
 }

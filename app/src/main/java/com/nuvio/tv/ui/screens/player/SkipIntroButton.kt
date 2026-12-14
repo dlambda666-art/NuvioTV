@@ -107,7 +107,8 @@ fun SkipIntroButton(
 
     // Auto-hide after 10 seconds — pause countdown while controls are visible
     LaunchedEffect(shouldShow, autoHidden, controlsVisible) {
-        if (shouldShow && !autoHidden && !controlsVisible) {
+        // 14/12 : le générique appris par sa durée reste affiché toute sa fenêtre (tu appuies quand il commence)
+        if (shouldShow && !autoHidden && !controlsVisible && interval?.provider?.startsWith(FRANK_DUREE_666) != true) {
             progress.animateTo(1f, animationSpec = tween(
                 durationMillis = skipIntroAutoHideRemainingMs(progress.value),
                 easing = LinearEasing

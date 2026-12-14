@@ -54,4 +54,16 @@ class Apprend666Test {
         assertEquals(65.0, l!!.first, 0.01)
         assertEquals(155.0, l.second, 0.01)
     }
+
+    @Test
+    fun `14-12 generique appris par sa duree quand le depart change`() {
+        val seen = listOf(95.0 to 215.0, 40.0 to 165.0)   // départs différents, ~2 min sautées
+        assertNull(Cerveau666.learnedIntro(seen))
+        val d = Cerveau666.learnedIntroByDuration(seen)
+        assertNotNull(d)
+        assertEquals(10.0, d!!.first, 0.01)
+        assertEquals(155.0, d.second, 0.01)
+        assertEquals(122.5, d.third, 0.01)
+        assertNull(Cerveau666.learnedIntroByDuration(listOf(30.0 to 60.0, 30.0 to 150.0)))
+    }
 }
