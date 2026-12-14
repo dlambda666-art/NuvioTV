@@ -517,29 +517,7 @@ internal fun PlaybackSettingsSections(
                 }
             }
 
-            item(key = "stream_internal_player_engine") {
-                NavigationSettingsItem(
-                    icon = Icons.Default.PlayArrow,
-                    title = stringResource(R.string.playback_internal_player_engine),
-                    subtitle = streamSelectionUi.internalEngineLabel,
-                    onClick = onShowInternalPlayerEngineDialog,
-                    onFocused = { focusedSection = PlaybackSection.STREAM_SELECTION },
-                    enabled = playerSettings.playerPreference != PlayerPreference.EXTERNAL
-                )
-            }
-
-            item(key = "stream_auto_switch_internal_player_on_error") {
-                ToggleSettingsItem(
-                    icon = Icons.Default.SwapHoriz,
-                    title = stringResource(R.string.playback_auto_switch_internal_player_on_error),
-                    subtitle = stringResource(R.string.playback_auto_switch_internal_player_on_error_sub),
-                    isChecked = playerSettings.autoSwitchInternalPlayerOnError,
-                    onCheckedChange = onSetAutoSwitchInternalPlayerOnError,
-                    onFocused = { focusedSection = PlaybackSection.STREAM_SELECTION },
-                    enabled = playerSettings.playerPreference != PlayerPreference.EXTERNAL
-                )
-            }
-
+            // 14/12 : un seul lecteur (libmpv) → plus de choix de moteur ni de bascule automatique
             autoPlaySettingsItems(
                 playerSettings = playerSettings,
                 onShowModeDialog = onShowStreamAutoPlayModeDialog,

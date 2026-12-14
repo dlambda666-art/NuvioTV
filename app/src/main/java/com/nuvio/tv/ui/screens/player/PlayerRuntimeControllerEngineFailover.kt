@@ -8,69 +8,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * 14/12 (David : « ça change à chaque fois d'un lecteur à l'autre et ça fait buguer… on choisit le lecteur lib ») :
+ * un seul lecteur, libmpv. Plus jamais de bascule vers ExoPlayer : si un lien ne démarre pas, c'est le lien suivant.
+ */
+@Suppress("UNUSED_PARAMETER")
 internal fun PlayerRuntimeController.maybeAutoSwitchInternalPlayerOnStartupError(
     detailedError: String,
     allowEngineFailover: Boolean
-): Boolean {
-    if (!allowEngineFailover) return false
-    if (!autoSwitchInternalPlayerOnErrorEnabled) return false
-    if (startupEngineFailoverTriggered) return false
-    if (!isStartupPhaseForEngineFailover()) return false
-
-    val targetEngine = when (currentInternalPlayerEngine) {
-        InternalPlayerEngine.EXOPLAYER -> InternalPlayerEngine.MVP_PLAYER
-        InternalPlayerEngine.MVP_PLAYER -> InternalPlayerEngine.EXOPLAYER
-        InternalPlayerEngine.AUTO -> if (mpvView != null) InternalPlayerEngine.EXOPLAYER else InternalPlayerEngine.MVP_PLAYER
-    }
-    // 11/12 (Rapport de la Shield du haut : 5 fermetures par Android en 3 jours, toutes juste après le passage
-    // ExoPlayer → MPV, les deux lecteurs en mémoire) : sur une petite Shield (2 Go, 32 bits), plus de bascule
-    // vers MPV au démarrage → le lien suivant est essayé à la place, avec un seul lecteur en mémoire.
-    if (targetEngine == InternalPlayerEngine.MVP_PLAYER && smallShield666()) {
-        com.nuvio.tv.core.tools.Lecteur666.note(context, "pas de bascule vers MPV (petite Shield : mémoire) → lien suivant")
-        return false
-    }
-    beginSwitchTraceSession(reason = "startup-failover", targetEngine = targetEngine)
-    logSwitchTrace(
-        stage = "startup-failover-trigger",
-        message = "allowEngineFailover=$allowEngineFailover detailedError=${detailedError.take(220)}"
-    )
-    rememberCurrentTrackPreferenceForEngineSwitch()
-    Log.w(PlayerRuntimeController.TAG, "Startup playback error; auto-switching engine: $detailedError")
-    com.nuvio.tv.core.tools.Lecteur666.note(context, "changement de lecteur ${currentInternalPlayerEngine.name} → ${targetEngine.name} (erreur : ${detailedError.take(110)})")
-    startupEngineFailoverTriggered = true
-
-    val targetEngineLabel = targetEngineLabel(targetEngine)
-    val switchMessage = context.getString(R.string.player_engine_switching_message, targetEngineLabel)
-
-    hidePlayerEngineSwitchInfoJob?.cancel()
-    showRecoveryOverlay()
-    _uiState.update {
-        it.copy(
-            chapters = emptyList(),
-            showChaptersPanel = false,
-            internalPlayerEngine = targetEngine,
-            showPlayerEngineSwitchInfo = true,
-            playerEngineSwitchInfoText = switchMessage
-        )
-    }
-
-    val switchingToMpv = targetEngine == InternalPlayerEngine.MVP_PLAYER
-    pendingMpvHardRestartOnNextAttach = switchingToMpv
-    delayMpvResumeSeekUntilVideoTrack = switchingToMpv
-    releasePlayer(flushPlaybackState = false)
-    initializePlayer(
-        url = currentStreamUrl,
-        headers = currentHeaders,
-        overrideInternalPlayerEngine = targetEngine,
-        allowEngineFailover = false
-    )
-    hidePlayerEngineSwitchInfoJob = scope.launch {
-        delay(2200)
-        _uiState.update { state -> state.copy(showPlayerEngineSwitchInfo = false) }
-    }
-
-    return true
-}
+): Boolean = false
 
 internal fun PlayerRuntimeController.switchToInternalPlayerEngine(
     targetEngine: InternalPlayerEngine,
@@ -136,23 +82,6 @@ internal fun PlayerRuntimeController.switchToInternalPlayerEngine(
         delay(2200)
         _uiState.update { state -> state.copy(showPlayerEngineSwitchInfo = false) }
     }
-}
-
-internal fun PlayerRuntimeController.switchInternalPlayerEngineManually() {
-    if (currentStreamUrl.isBlank()) return
-
-    val targetEngine = when (currentInternalPlayerEngine) {
-        InternalPlayerEngine.EXOPLAYER -> InternalPlayerEngine.MVP_PLAYER
-        InternalPlayerEngine.MVP_PLAYER -> InternalPlayerEngine.EXOPLAYER
-        InternalPlayerEngine.AUTO -> if (mpvView != null) InternalPlayerEngine.EXOPLAYER else InternalPlayerEngine.MVP_PLAYER
-    }
-    switchToInternalPlayerEngine(targetEngine, reason = "manual-osd")
-}
-
-private fun PlayerRuntimeController.isStartupPhaseForEngineFailover(): Boolean {
-    val state = _uiState.value
-    val currentPosition = currentPlaybackPositionMs()?.coerceAtLeast(0L) ?: playbackTimeline.value.currentPosition
-    return !hasRenderedFirstFrame && (state.showLoadingOverlay || state.isBuffering || currentPosition <= 0L)
 }
 
 private fun PlayerRuntimeController.targetEngineLabel(targetEngine: InternalPlayerEngine): String {

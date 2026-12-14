@@ -240,7 +240,6 @@ object Cerveau666 {
             if (seen.isNotEmpty()) out += "  sauts vus ${k.removePrefix("intro_")} : " +
                 seen.joinToString(" · ") { "%d:%02d → %d:%02d".format((it.first / 60).toInt(), (it.first % 60).toInt(), (it.second / 60).toInt(), (it.second % 60).toInt()) }
         }
-        out += "Lecteur retenu (ExoPlayer / MPV) : ${context.getSharedPreferences("666tv_moteur", Context.MODE_PRIVATE).all.size} titre(s)"
         p.getString("ver_bad", null)?.let { out += "Version qui a planté après installation : $it" }
         out
     }.getOrDefault(emptyList())
@@ -248,7 +247,7 @@ object Cerveau666 {
     /** Tout oublier (le bouton d'Outils 666). */
     fun forget(context: Context) = runCatching {
         prefs(context).edit().clear().apply()
-        context.getSharedPreferences("666tv_moteur", Context.MODE_PRIVATE).edit().clear().apply()
+        context.deleteSharedPreferences("666tv_moteur")   // 14/12 : la mémoire du lecteur n'existe plus
         badCavaliers = emptySet()
         Announce666.log(context, "🧠 Frank a tout oublié (carnet d'apprentissage effacé)", "cerveau")
     }

@@ -215,22 +215,10 @@ internal fun PlayerRuntimeController.initializePlayer(
             mpvHi10pGnextSoftwareFallbackEnabledSetting =
                 playerSettings.mpvHi10pGnextSoftwareFallbackEnabled
             mpvHardwareDecodeModeSetting = playerSettings.mpvHardwareDecodeMode
-            // 6/12 : le lecteur qui a marché la dernière fois pour ce film / épisode (après un changement automatique)
-            val remembered666 = if (overrideInternalPlayerEngine == null) runCatching {
-                com.nuvio.tv.core.tools.Moteur666.remembered(context, com.nuvio.tv.core.tools.Moteur666.key(contentId, currentVideoId))
-                    ?.let { InternalPlayerEngine.valueOf(it) }
-            }.getOrNull() else null
-            if (remembered666 != null) com.nuvio.tv.core.tools.Lecteur666.note(context, "lecteur retenu pour ce titre : ${remembered666.name}")
-            var effectiveInternalPlayerEngine = overrideInternalPlayerEngine ?: remembered666 ?: playerSettings.internalPlayerEngine
-            if (effectiveInternalPlayerEngine == InternalPlayerEngine.AUTO) {
-                effectiveInternalPlayerEngine = resolveAutoInternalPlayerEngine()
-            }
+            // 14/12 (David) : un seul lecteur, libmpv, pour tout
+            val effectiveInternalPlayerEngine = InternalPlayerEngine.MVP_PLAYER
             runtimeInternalPlayerEngineOverride = overrideInternalPlayerEngine
-            if (overrideInternalPlayerEngine == null && playerSettings.internalPlayerEngine == InternalPlayerEngine.AUTO) {
-                resolvedAutoPlayerEngine = effectiveInternalPlayerEngine
-            } else if (overrideInternalPlayerEngine != null) {
-                resolvedAutoPlayerEngine = null
-            }
+            resolvedAutoPlayerEngine = null
             currentInternalPlayerEngine = effectiveInternalPlayerEngine
             playbackAnalyticsDiagnostics.setTraceContext(
                 host = url.safeHost(),
@@ -1412,11 +1400,6 @@ internal fun PlayerRuntimeController.initializePlayer(
                         hasRenderedFirstFrame = true
                         if (isFirstFrame) {
                             com.nuvio.tv.core.tools.Lecteur666.firstImage(context, currentInternalPlayerEngine.name)
-                            // 6/12 : il a fallu changer de lecteur → on retient celui qui marche pour ce titre
-                            if (startupEngineFailoverTriggered) runCatching {
-                                com.nuvio.tv.core.tools.Moteur666.remember(context,
-                                    com.nuvio.tv.core.tools.Moteur666.key(contentId, currentVideoId), currentInternalPlayerEngine.name)
-                            }
                         }
                         mediaSourceFactory.unlockStartupPrefetch()
                         if (isFirstFrame && _uiState.value.postPlayDismissedForCurrentEpisode) {
