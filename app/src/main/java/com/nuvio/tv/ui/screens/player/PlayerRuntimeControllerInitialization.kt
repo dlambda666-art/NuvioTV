@@ -167,7 +167,7 @@ internal fun PlayerRuntimeController.initializePlayer(
         }
         if (currentStreamUrl == startUrl666 && !hasRenderedFirstFrame && _uiState.value.error == null) {
             com.nuvio.tv.core.tools.Lecteur666.note(context, "démarrage bloqué 75 s → on abandonne ce lien")
-            handleMpvPlaybackError(source = "preparing_limit", mpvErrorCode = MPV_ERROR_LOADING_FAILED)
+            handleMpvPlaybackError(source = "preparing_limit", mpvErrorCode = 13)   // MPV_ERROR_LOADING_FAILED
         }
     }
     val afrPreflightToken = afrPreflightGate.token()
