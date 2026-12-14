@@ -445,6 +445,10 @@ class PlayerRuntimeController(
     internal var userPausedManually = false
 
     internal var isInBackground: Boolean = false
+    // 14/12 (pack lecteur repris d'Arc) : où le démarrage MPV devait commencer, et la limite d'un démarrage bloqué
+    internal var mpvRequestedStart666: Long = 0L
+    internal var mpvRequestedStartUrl666: String? = null
+    internal var preparingLimit666: kotlinx.coroutines.Job? = null
     internal var pendingBackgroundCrashRecovery: Boolean = false
     internal var backgroundCrashSavedPositionMs: Long = 0L
 

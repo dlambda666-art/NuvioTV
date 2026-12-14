@@ -155,6 +155,21 @@ internal fun PlayerRuntimeController.initializePlayer(
         return
     }
     mpvMediaLoadPrepared = false
+    // 14/12 (repris d'Arc) : un démarrage coincé sur « Préparation » abandonne ce lien au bout de 75 s
+    // (le temps en arrière-plan ne compte pas) → nouvel essai / lien suivant comme pour une erreur
+    preparingLimit666?.cancel()
+    val startUrl666 = url
+    preparingLimit666 = scope.launch {
+        var waited = 0L
+        while (waited < 75_000L) {
+            kotlinx.coroutines.delay(1_000L)
+            if (!isInBackground) waited += 1_000L
+        }
+        if (currentStreamUrl == startUrl666 && !hasRenderedFirstFrame && _uiState.value.error == null) {
+            com.nuvio.tv.core.tools.Lecteur666.note(context, "démarrage bloqué 75 s → on abandonne ce lien")
+            handleMpvPlaybackError(source = "preparing_limit", mpvErrorCode = MPV_ERROR_LOADING_FAILED)
+        }
+    }
     val afrPreflightToken = afrPreflightGate.token()
 
     scope.launch {

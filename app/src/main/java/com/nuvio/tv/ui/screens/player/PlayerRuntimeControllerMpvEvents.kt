@@ -271,7 +271,8 @@ internal fun PlayerRuntimeController.handleMpvPlaybackError(
         }
 
         val savedPosition = if (startupFailed) {
-            0L
+            // 14/12 (repris d'Arc) : un démarrage raté repart de là où il devait commencer, pas du début du film
+            if (mpvRequestedStartUrl666 == currentStreamUrl) mpvRequestedStart666.coerceAtLeast(0L) else 0L
         } else {
             mpvView?.currentPositionMs()?.coerceAtLeast(0L) ?: 0L
         }
