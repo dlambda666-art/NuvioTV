@@ -937,6 +937,8 @@ class StreamScreenViewModel @Inject constructor(
 
     /** 666TVF : date de diffusion de l'épisode (fiche), pour écarter un vieux WWE Raw. */
     private fun setAirDateHint666() {
+        // 14/12 : titre du film, pour repérer un autre film au titre proche (« The Runner » au lieu de « Runner »)
+        com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 = if (contentType == "movie") title.takeIf { it.isNotBlank() } else null
         if (season == null || episode == null) return
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {

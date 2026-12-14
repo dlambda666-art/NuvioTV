@@ -36,17 +36,56 @@ object StreamAutoPlaySelector {
             it.streams.any { stream -> stream.isDirectDebrid() }
         }
         if (installedOrder.isEmpty()) {
-            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666)
+            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666)
         }
         val (addonEntries, pluginEntries) = remainingEntries.partition { it.addonName in addonRankByName }
         val orderedAddons = addonEntries.sortedBy { addonRankByName.getValue(it.addonName) }
-        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666)
+        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666)
     }
 
     /**
      * 666TVF : dans une source (ou un dépôt regroupé « Les 4 cavaliers »), l'ordre des cavaliers
      * choisi dans Outils 666, puis le Dolby Vision sans HDR en bas (image violette, 28/10).
      */
+    /**
+     * 14/12 (David : enregistré « Runner » (2026, Alan Ritchson)… c'était « The Runner » (2026, Gal Gadot)) : les
+     * sources cherchent par titre + année, et deux films de 2026 ont presque le même nom. Titre du film affiché.
+     */
+    @Volatile var filmTitleHint666: String? = null
+
+    private fun norm666(s: String): List<String> =
+        java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("""\p{M}+"""), "").replace(Regex("""[^a-z0-9]+"""), " ").trim()
+            .split(' ').filter { it.isNotBlank() }
+
+    /**
+     * Règle pure (testée) : le fichier porte le titre du film précédé d'autres mots (« The Runner » pour « Runner »)
+     * → sans doute un autre film au titre proche. Un titre traduit ou différent n'est pas jugé (on ne sait pas).
+     */
+    fun otherFilm666(filename: String, title: String): Boolean {
+        val t = norm666(title.replace(Regex("""\s*\(\d{4}\)\s*$"""), ""))
+        if (t.isEmpty()) return false
+        val words = norm666(filename)
+        val y = words.indexOfFirst { it.length == 4 && it.toIntOrNull()?.let { n -> n in 1920..2099 } == true }
+        if (y <= 0) return false
+        val before = words.subList(0, y)
+        if (before == t) return false
+        return before.size > t.size && before.takeLast(t.size) == t
+    }
+
+    fun streamText666(s: Stream): String = s.behaviorHints?.filename?.takeIf { it.isNotBlank() }
+        ?: listOfNotNull(s.title, s.description, s.name).joinToString(" ")
+
+    /** Les fichiers d'un autre film au titre proche passent en bas, marqués « ⚠ Autre film ? ». */
+    private fun otherFilmLast666(group: AddonStreams): AddonStreams {
+        val title = filmTitleHint666 ?: return group
+        if (group.streams.none { otherFilm666(streamText666(it), title) }) return group
+        val (bad, good) = group.streams.partition { otherFilm666(streamText666(it), title) }
+        return group.copy(streams = good + bad.map { st ->
+            if (st.name?.startsWith("⚠") == true) st else st.copy(name = "⚠ Autre film ? · " + (st.name ?: ""))
+        })
+    }
+
     private fun dvOnlyLast666(group: AddonStreams): AddonStreams {
         val mixed = group.streams.mapNotNull { cavalier666(it) }.distinct().size > 1
         if (!mixed && group.streams.none { isDvOnly(it) || isRemux(it) }) return group
