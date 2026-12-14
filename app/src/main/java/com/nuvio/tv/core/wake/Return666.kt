@@ -151,8 +151,6 @@ object Return666 {
     }
 }
 
-private const val CACHE_SWEEP_MS = 12 * 60_000L
-
 class Return666Service : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private var homes: Set<String> = emptySet()
@@ -171,7 +169,6 @@ class Return666Service : AccessibilityService() {
         // 11/12 : après une mise à jour, Frank ne revient qu'après 20 s de répit → on revérifie ensuite
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 24_000L)
         handler.postDelayed({ rescueCheck(rootInActiveWindow?.packageName?.toString()) }, 40_000L)
-        handler.removeCallbacks(cacheSweep666); handler.postDelayed(cacheSweep666, CACHE_SWEEP_MS)
     }
 
     /** 20/11 : retour sur Frank après une mise à jour, ou si une autre appli a pris la place d'un film. */
@@ -213,25 +210,9 @@ class Return666Service : AccessibilityService() {
         }
     }
 
-    /**
-     * 11/12 (David : « faudrait pouvoir vider le cache toutes les 10 ou 15 min ») : tant que RTL play ou TF1+ est
-     * devant, son cache est vidé toutes les 12 min, SANS fermer l'appli (le programme continue).
-     */
-    private val cacheSweep666 = object : Runnable {
-        override fun run() {
-            val fg = Return666.foreground666
-            // 12/12 : plus de ménage sur la petite Shield (Stream Cell retirée en haut)
-            if (fg != null && !com.nuvio.tv.core.player.StreamAutoPlaySelector.noAv1666 &&
-                Regex("rtl|tf1", RegexOption.IGNORE_CASE).containsMatchIn(fg)) {
-                val app = applicationContext
-                Thread {
-                    val ok = com.nuvio.tv.core.tools.Maj666.cleanAppCache(app, fg, stopApp = false)
-                    if (!ok) runCatching { com.nuvio.tv.core.tools.Announce666.log(app, "🧹 Cache de $fg pas vidé (débogage réseau éteint ou pas autorisé)", "ménage") }
-                }.start()
-            }
-            handler.postDelayed(this, CACHE_SWEEP_MS)
-        }
-    }
+    // 14/12 (David : les pubs de RTL play figent ~1 min puis repartent) : le vidage du cache toutes les 12 min
+    // en plein programme est retiré pour de bon ; il pouvait effacer la pub en préparation. Le vidage juste
+    // avant l'ouverture (TV en direct), qui avait aidé, est gardé.
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
