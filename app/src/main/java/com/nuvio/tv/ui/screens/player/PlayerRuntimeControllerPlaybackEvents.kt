@@ -119,6 +119,7 @@ internal fun PlayerRuntimeController.applyCenterMixLevel(db: Int) {
     _uiState.update { state ->
         state.copy(centerMixLevelDb = clampedDb)
     }
+    if (isUsingMpvEngine()) updateAudioControlAvailability()   // 14/12 : libmpv applique le nouveau niveau des voix
 }
 
 internal fun PlayerRuntimeController.updateAudioControlAvailability(
@@ -131,7 +132,10 @@ internal fun PlayerRuntimeController.updateAudioControlAvailability(
     // multicanal transcodé, DialogueBoostAudioProcessor pour le reste).
     val isCenterMixAvailable =
         (ffmpegAudioRenderer?.isCenterMixActive() == true && (selectedTrack?.channelCount ?: 0) > 2) ||
-            (_exoPlayer != null && !isUsingMpvEngine())
+            (_exoPlayer != null && !isUsingMpvEngine()) ||
+            // 14/12 : libmpv remonte les voix lui-même sur les pistes 5.1
+            (isUsingMpvEngine() && selectedTrack?.channelCount == 6)
+    if (isUsingMpvEngine()) mpvView?.applyCenterMix666(_uiState.value.centerMixLevelDb, selectedTrack?.channelCount ?: 0)
     dialogueBoostProcessor.setBoostDb(_uiState.value.centerMixLevelDb)
     val clampedDb = _uiState.value.audioAmplificationDb
         .coerceIn(AUDIO_AMPLIFICATION_MIN_DB, AUDIO_AMPLIFICATION_MAX_DB)

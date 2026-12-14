@@ -264,6 +264,24 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setPropertyDouble("speed", speed.toDouble())
     }
 
+    /**
+     * 14/12 (David : moins de son depuis libmpv seul ; avant, « Voix +10 dB » marchait avec l'autre lecteur) :
+     * sur une piste 5.1, libmpv mélange lui-même en stéréo en remontant le canal central (les voix) de [db], avec
+     * un limiteur contre la saturation. 0 dB ou autre piste : pas de filtre.
+     */
+    fun applyCenterMix666(db: Int, channels: Int) {
+        if (!initialized) return
+        val af = if (db > 0 && channels == 6) {
+            val k = 0.707 * 10.0.pow(db / 20.0)
+            "lavfi=[pan=stereo|c0=c0+%.3f*c2+0.6*c4|c1=c1+%.3f*c2+0.6*c5,alimiter=limit=0.97]"
+                .format(java.util.Locale.US, k, k)
+        } else ""
+        if (af == appliedCenterMix666) return
+        runCatching { mpv.setPropertyString("af", af); appliedCenterMix666 = af }
+            .onFailure { Log.w(TAG, "Failed to apply center mix on mpv (db=$db ch=$channels): ${it.message}") }
+    }
+    private var appliedCenterMix666: String? = null
+
     fun applyAudioAmplificationDb(db: Int) {
         if (!initialized) return
         val clampedDb = db.coerceIn(AUDIO_AMPLIFICATION_MIN_DB, AUDIO_AMPLIFICATION_MAX_DB)
