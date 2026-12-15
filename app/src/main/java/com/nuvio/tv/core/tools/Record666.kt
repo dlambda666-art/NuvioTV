@@ -250,10 +250,24 @@ object Record666 {
     fun delete(context: Context, id: String) {
         val rec = _items.value.firstOrNull { it.id == id } ?: return
         cancelled.add(id)
-        runCatching { rec.file.delete(); rec.partFile.delete(); rec.posterFile.delete(); rec.backdropFile.delete() }
         update(context) { list -> list.filterNot { it.id == id } }
         _live.value = _live.value - id
+        // 16/12 : effacer un enregistrement de plusieurs Go (surtout sur clé USB) peut prendre plusieurs secondes ;
+        // fait sur le fil de l'écran (touche « Supprimer » de la télécommande), Frank se figeait et Android le fermait.
+        // On efface donc les fichiers en arrière-plan : la liste se met à jour tout de suite.
+        val files = filesOf(rec)
+        eraseScope.launch { eraseFiles(files) }
     }
+
+    /** Tous les fichiers d'un enregistrement (vidéo, morceau en cours, affiche, fond). */
+    fun filesOf(rec: Rec): List<File> = listOf(rec.file, rec.partFile, rec.posterFile, rec.backdropFile)
+
+    /** Efface ces fichiers (à appeler hors du fil de l'écran). Un fichier qui résiste n'empêche pas les autres. */
+    fun eraseFiles(files: List<File>) {
+        files.forEach { f -> runCatching { f.delete() } }
+    }
+
+    private val eraseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun retry(context: Context, id: String) {
         update(context) { list -> list.map { if (it.id == id) it.copy(status = Status.QUEUED, error = null) else it } }

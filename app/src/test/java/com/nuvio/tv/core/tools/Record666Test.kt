@@ -115,4 +115,22 @@ class Record666Test {
         org.junit.Assert.assertEquals(0, attempts)
         org.junit.Assert.assertEquals(7, Record666.attemptsAfterProgress(7, 200_000L))   // presque rien reçu : on garde le compte
     }
+
+    @Test fun `effacer - les 4 fichiers d'un enregistrement partent, meme si l'un manque`() {
+        val dir = kotlin.io.path.createTempDirectory("rec666").toFile()
+        val rec = Record666.Rec(
+            id = "tt9", title = "t", contentName = "t", contentId = "tt9", contentType = "movie", videoId = null,
+            season = null, episode = null, episodeTitle = null, year = null, quality = "", url = "https://x",
+            headers = emptyMap(), path = java.io.File(dir, "film.mkv").absolutePath, posterUrl = null, backdropUrl = null,
+            logoUrl = null, total = 1, status = Record666.Status.DONE, error = null, addedAt = 0, usb = true
+        )
+        val files = Record666.filesOf(rec)
+        assertEquals(4, files.size)
+        assertTrue(files.containsAll(listOf(rec.file, rec.partFile, rec.posterFile, rec.backdropFile)))
+        rec.file.writeText("x"); rec.posterFile.parentFile!!.mkdirs(); rec.posterFile.writeText("x"); rec.backdropFile.writeText("x")
+        // pas de .part : il manque, ça ne doit rien bloquer
+        Record666.eraseFiles(files)
+        assertTrue(files.none { it.exists() })
+        dir.deleteRecursively()
+    }
 }
