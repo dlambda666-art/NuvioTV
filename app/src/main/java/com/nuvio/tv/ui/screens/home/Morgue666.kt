@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
+import androidx.lifecycle.repeatOnLifecycle
 import com.nuvio.tv.ui.components.dust666Source
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -206,7 +207,12 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
     var shown by remember { mutableStateOf(false) }
     var leaves by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    // 15/12 (David : « plus de portes, juste un fondu, jusqu'à un forcer l'arrêt », après une mise à jour ou le
+    // réveil de la TV) : un deuxième écran Frank caché ouvrait les portes à la place de celui qu'on voit. Seul
+    // l'écran au premier plan répond désormais.
+    val lifecycle666 = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle666) {
+        lifecycle666.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
         androidx.compose.runtime.snapshotFlow { Morgue666.request }.collect { asked ->
             if (!asked) return@collect
             Morgue666.request = false
@@ -231,6 +237,7 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                 shown = false; leaves = false; zoom = false
                 if (!Morgue666.open) Morgue666.opening = false
             }
+        }
         }
     }
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(if (shown) 400 else 700), label = "morgueEntree666")

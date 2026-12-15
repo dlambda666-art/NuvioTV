@@ -1414,8 +1414,11 @@ open class MainActivity : ComponentActivity() {
                             com.nuvio.tv.ui.screens.home.MorgueEntree666(Modifier.fillMaxSize())
                             // 14/12 (David) : raccourcis des flèches sur le cimetière (TV en direct, Mes applis, Enregistrements)
                             val raccourci666 = com.nuvio.tv.ui.screens.home.Morgue666.shortcut
+                            val raccourciLifecycle666 = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
                             LaunchedEffect(raccourci666) {
                                 val r = raccourci666 ?: return@LaunchedEffect
+                                // 15/12 : seul l'écran Frank au premier plan prend le raccourci
+                                if (!raccourciLifecycle666.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@LaunchedEffect
                                 com.nuvio.tv.ui.screens.home.Morgue666.shortcut = null
                                 optimisticRoute = r
                                 navigateToDrawerRoute(navController, navController.currentDestination?.route, r)
