@@ -36,11 +36,11 @@ object StreamAutoPlaySelector {
             it.streams.any { stream -> stream.isDirectDebrid() }
         }
         if (installedOrder.isEmpty()) {
-            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666)
+            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
         }
         val (addonEntries, pluginEntries) = remainingEntries.partition { it.addonName in addonRankByName }
         val orderedAddons = addonEntries.sortedBy { addonRankByName.getValue(it.addonName) }
-        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666)
+        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
     }
 
     /**
@@ -290,6 +290,42 @@ object StreamAutoPlaySelector {
         return stream.copy(description = UNDATED_666 + (base?.let { "\n$it" } ?: ""))
     }
 
+    /**
+     * 16/12 : l'écran des flux affiche une émission datée (WWE, UFC… : CalendarVfRule666.isDatedShow), même
+     * quand la date de diffusion de l'épisode n'est pas connue.
+     */
+    @Volatile var datedShow666: Boolean = false
+
+    /** Règle pure (testée) : les fichiers qui portent une date, le plus récent d'abord ; les autres écartés. */
+    fun newestDatedFirst666(streams: List<Stream>): List<Stream> =
+        streams.mapNotNull { st -> datesIn(textOf(st)).maxOrNull()?.let { st to it } }
+            .sortedByDescending { it.second }.map { it.first }
+
+    /**
+     * Règle pure (testée) — 16/12 : pour une émission datée, un lien sans date (ni n° d'épisode) ou daté d'un
+     * autre jour est sans doute un ancien épisode.
+     */
+    fun otherEpisode666(stream: Stream, season: Int?, episode: Int?, dated: Boolean, airDate: String?): Boolean {
+        if (!dated && airDate == null) return false
+        val text = textOf(stream)
+        if (airDate != null && dateMismatch(text, airDate)) return true
+        return !hasDate(text) && (season == null || episode == null || episodeRank(stream, season, episode) != 0)
+    }
+
+    @Volatile var episodeHint666: Pair<Int, Int>? = null
+
+    /** Les liens d'un autre épisode (émission datée) passent en bas, marqués « ⚠ Autre épisode ? ». */
+    private fun otherEpisodeLast666(group: AddonStreams): AddonStreams {
+        val ep = episodeHint666
+        val air = airDateFor(ep?.first, ep?.second)
+        if (!datedShow666 && air == null) return group
+        val (bad, good) = group.streams.partition { otherEpisode666(it, ep?.first, ep?.second, datedShow666, air) }
+        if (bad.isEmpty()) return group
+        return group.copy(streams = good + bad.map { st ->
+            if (st.name?.startsWith("⚠") == true) st else st.copy(name = "⚠ Autre épisode ? · " + (st.name ?: ""))
+        })
+    }
+
     /** 18/11 : le texte porte-t-il une date (émission datée comme WWE Raw) ? */
     fun hasDate(text: String): Boolean = datesIn(text).isNotEmpty()
 
@@ -306,7 +342,9 @@ object StreamAutoPlaySelector {
     fun playableForEpisode(streams: List<Stream>, season: Int?, episode: Int?): List<Stream> {
         if (season == null || episode == null) return streams
         val notOther = streams.filter { episodeRank(it, season, episode) < 2 }
-        val air = airDateFor(season, episode) ?: return notOther
+        // 16/12 (Raw S34E50 lancé sur le vieux « WWE.Raw.Saison.34.2026 » de Lumio, la fiche n'avait pas de date) :
+        // émission datée sans date de diffusion connue → seulement les fichiers datés, le plus récent d'abord.
+        val air = airDateFor(season, episode) ?: return if (datedShow666) newestDatedFirst666(notOther) else notOther
         // 18/11 (bis, piège « Reprendre » Raw en haut) : si un fichier porte la bonne date, on ne garde que
         // ceux-là ; sinon les fichiers sans date restent permis (un fichier daté d'un autre jour, jamais).
         val rightDated = notOther.filter { episodeRank(it, season, episode) == 0 || hasDate(textOf(it)) && !dateMismatch(textOf(it), air) }

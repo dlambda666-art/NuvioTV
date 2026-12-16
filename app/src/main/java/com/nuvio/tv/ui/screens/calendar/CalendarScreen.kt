@@ -292,7 +292,7 @@ private fun VfChip(state: VfState) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(color)
+            .background(color.copy(alpha = 0.45f))   // 16/12 (David) : transparent
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(text = text, style = MaterialTheme.typography.labelLarge, color = com.nuvio.tv.ui.components.Font666.Green)
@@ -358,7 +358,7 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
         modifier = Modifier
             .width(420.dp)
             .clip(shape)
-            .background(NuvioTheme.colors.BackgroundElevated.copy(alpha = 0.55f))   // 13/12 : transparent (David)
+            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f))   // 13/12 puis 16/12 : transparent (David), on voit les affiches à travers
             .border(2.dp, androidx.compose.ui.graphics.Color(0xFF9B30D9), shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)

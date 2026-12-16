@@ -124,7 +124,7 @@ internal fun UpdateBanner(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "MOTHER",
+                text = "MAMAN",
                 color = Mother666.Green,
                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,

@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -223,20 +224,22 @@ fun Records666Screen(
 private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, modifier: Modifier = Modifier, onRemove: () -> Unit = {}) {
     val now = System.currentTimeMillis()
     val context = LocalContext.current
-    Column(Modifier.width(150.dp)) {
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // sélectionnable (rien ne se passe au clic) : sinon la liste ne peut pas défiler jusqu'ici
         Surface(
             // 12/11 : appui long = retirer de la file
             onClick = { android.widget.Toast.makeText(context, "Appui long sur OK : retirer de la file", android.widget.Toast.LENGTH_SHORT).show() },
             onLongClick = onRemove,
-            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
-            border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, RMauveLight))),
-            colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF2A2230), focusedContainerColor = Color(0xFF2A2230)),
-            modifier = modifier.fillMaxWidth().height(225.dp)
+            shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(40.dp)),
+            border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border.None),
+            colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+            glow = androidx.tv.material3.ClickableSurfaceDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Phosphore666.copy(alpha = 0.45f), 16.dp)),
+            modifier = modifier.size(150.dp, 300.dp).onFocusChanged { focused = it.hasFocus }
         ) {
-            if (w.poster != null) AsyncImage(model = w.poster, contentDescription = w.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Capsule666(w.poster, w.label, focused)
         }
-        Text(w.label, color = RGrey, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        Text(w.label, color = Phosphore666.copy(alpha = if (focused) 1f else 0.65f), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         val (line, color) = when {
             w.nextAt <= now -> "Recherche au prochain passage" to RGreen
             else -> ("Essai ${w.tries}/${com.nuvio.tv.core.tools.AutoRecord666.MAX_TRIES} · prochain à " +
@@ -310,31 +313,75 @@ private fun OngoingCard(r: Record666.Rec, l: Record666.Live?, modifier: Modifier
     }
 }
 
+/**
+ * 16/12 (David) : chaque enregistrement dort dans une capsule d'hypersommeil (image Gemini de David) : l'affiche
+ * derrière la vitre embuée, la capsule choisie s'allume en vert et sa vitre s'éclaircit ; le titre en vert phosphore.
+ */
 @Composable
-private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit, remote: Boolean = false) {
-    val shape = RoundedCornerShape(10.dp)
-    val missing = !remote && !r.file.exists()
-    Column(Modifier.width(150.dp)) {
-        Surface(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            modifier = modifier.size(150.dp, 222.dp),
-            shape = ClickableSurfaceDefaults.shape(shape),
-            colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF2A2626), focusedContainerColor = Color(0xFF2A2626)),
-            border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border(BorderStroke(3.dp, RMauve), shape = shape)),
-            glow = androidx.tv.material3.ClickableSurfaceDefaults.glow(focusedGlow = androidx.tv.material3.Glow(RMauve.copy(alpha = 0.6f), 14.dp)),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f)
+private fun Capsule666(poster: Any?, label: String, focused: Boolean, dim: String? = null) {
+    Box(Modifier.fillMaxSize()) {
+        // l'affiche, juste derrière la vitre (vitre : x 32,4 → 67,4 %, y 25,7 → 66,7 % de la capsule)
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(start = 0.dp),
+            contentAlignment = Alignment.TopStart
         ) {
-            Box(Modifier.fillMaxSize()) {
-                AsyncImage(model = posterModel(r), contentDescription = r.label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                if (missing) {
-                    Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
-                        Text("Clé débranchée", color = RGrey, fontSize = 14.sp, textAlign = TextAlign.Center)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth; val h = maxHeight
+                Box(
+                    Modifier
+                        .padding(start = w * 0.324f, top = h * 0.257f)
+                        .size(w * 0.35f, h * 0.41f)
+                        .clip(RoundedCornerShape(percent = 45))
+                        .background(Color(0xFF0B120E))
+                ) {
+                    if (poster != null) AsyncImage(model = poster, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    // la buée verte (moins forte sur la capsule choisie)
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1F5A3A).copy(alpha = if (focused) 0.10f else 0.42f)))
+                    if (dim != null) Box(Modifier.fillMaxSize().background(Color(0xB3000000)), contentAlignment = Alignment.Center) {
+                        Text(dim, color = RGrey, fontSize = 12.sp, textAlign = TextAlign.Center)
                     }
                 }
             }
         }
-        Text(r.label, color = Color(0xFFF2EFE9), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        // la capsule par-dessus (la vitre de l'image est transparente)
+        Image(
+            painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.capsule_666),
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+private val Phosphore666 = Color(0xFF5CFF9A)
+
+@Composable
+private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit, remote: Boolean = false) {
+    val shape = RoundedCornerShape(40.dp)
+    val missing = !remote && !r.file.exists()
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.width(150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = modifier.size(150.dp, 300.dp).onFocusChanged { focused = it.hasFocus },
+            shape = ClickableSurfaceDefaults.shape(shape),
+            colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+            border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border.None),
+            glow = androidx.tv.material3.ClickableSurfaceDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Phosphore666.copy(alpha = 0.55f), 18.dp)),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f)
+        ) {
+            Capsule666(posterModel(r), r.label, focused, if (missing) "Clé débranchée" else null)
+        }
+        Text(
+            r.label,
+            color = if (focused) Phosphore666 else Phosphore666.copy(alpha = 0.72f),
+            fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Phosphore666.copy(alpha = if (focused) 0.9f else 0.4f), blurRadius = if (focused) 14f else 6f)),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)
+        )
         val now = System.currentTimeMillis()
         when {
             r.watchedAt > 0 && r.keep -> Text("Vu ✓ · 📌 gardé", color = RGreen, fontSize = 13.sp)

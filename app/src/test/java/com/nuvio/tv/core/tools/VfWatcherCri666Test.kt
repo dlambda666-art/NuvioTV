@@ -88,4 +88,14 @@ class VfWatcherCri666Test {
         // aucune date connue : on ne bloque pas
         assertFalse(VfWatcher666.isCinemaOnly("en", emptyList(), today))
     }
+
+    @Test
+    fun `16-12 les vieux films ressortis ne crient plus`() {
+        val today = java.time.LocalDate.of(2026, 12, 16)
+        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1998", today))
+        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1968", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2026", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2025", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666(null, today))
+    }
 }

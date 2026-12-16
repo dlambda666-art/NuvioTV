@@ -12,20 +12,16 @@ import androidx.compose.runtime.setValue
 object MenuOrder666 {
     private const val PREFS = "666tv_menu"
 
-    /** Onglets connus (route → nom affiché dans Outils 666). */
+    /** Onglets connus (route → nom affiché dans Outils 666). 16/12 : sans Découvrir, TV en direct, Mes applis, Enregistrements. */
     val ALL: List<Pair<String, String>> = listOf(
         "home" to "Accueil",
         "morgue_666" to "Continuer à regarder",
-        "discover" to "Découvrir",
         "search" to "Recherche",
         "library" to "Bibliothèque",
         "calendar" to "Calendrier",
         "prochainement_666" to "Prochainement",
-        "live_tv" to "TV en direct",
-        "my_apps" to "Mes applis",
         "meteo_666" to "Météo",
         "roulette_666" to "Roulette",
-        "records_666" to "Enregistrements",
         "settings" to "Paramètres"
     )
 

@@ -164,6 +164,20 @@ object Rapport666 {
         if (starts.isEmpty()) line("(rien de noté depuis la mise à jour)") else starts.forEach { line(it) }
         line()
 
+        // 16/12 (David : « tomber directement sur le direct en ouvrant RTL play ») : les liens que RTL play accepte
+        // (schémas, adresses, écrans ouverts de l'extérieur), lus sur la Shield par le débogage réseau
+        line("== RTL play : liens acceptés (pour ouvrir le direct) ==")
+        val rtl666 = runCatching {
+            Maj666.selfShell(context, "for p in $(pm list packages 2>/dev/null | grep -iE 'rtl' | cut -d: -f2); do " +
+                "echo \"paquet \$p\"; cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER \$p 2>/dev/null | tail -n 1; " +
+                "dumpsys package \$p 2>/dev/null | grep -E 'Scheme: |Authority: |Path: |PathPrefix: |PathPattern: |Action: \"android.intent.action.VIEW\"|Category: \"android.intent.category.BROWSABLE\"|^ +[0-9a-f]+ '\$p'/' | " +
+                "sed 's/^ *//' | awk '!seen[\$0]++' | head -n 70; done", 15_000L)
+        }.getOrNull()
+        if (rtl666 == null) line("(pas accessible : accepte « Autoriser le débogage » sur la TV, coche « Toujours autoriser »)")
+        else if (rtl666.isBlank()) line("(RTL play n'est pas installée sur cette Shield)")
+        else rtl666.lines().filter { it.isNotBlank() }.take(80).forEach { line(it.take(160)) }
+        line()
+
         // 11/12 (gels de la Shield après les mises à jour) : ce qu'Android a noté lui-même (débogage réseau de cette
         // Shield : la 1re fois, la TV demande « Autoriser le débogage » → « Toujours autoriser »)
         line("== Gels / redémarrages vus par Android ==")

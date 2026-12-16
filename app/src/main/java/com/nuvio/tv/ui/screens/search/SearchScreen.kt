@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.search
 
+import com.nuvio.tv.ui.components.wall666
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.screens.home.HeroBackdropState
 
@@ -571,7 +572,9 @@ fun SearchScreen(
                 }
                 false
             }
-            .background(NuvioTheme.colors.Background),
+            .background(NuvioTheme.colors.Background)
+            // 16/12 (David) : la pièce du vaisseau en fond de Rechercher
+            .then(Modifier.wall666(com.nuvio.tv.R.drawable.bg_vaisseau_666, alpha = 0.6f)),
         contentAlignment = Alignment.TopCenter
     ) {
         val listState = rememberLazyListState()

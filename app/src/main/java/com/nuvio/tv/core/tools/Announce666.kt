@@ -172,7 +172,7 @@ object Announce666 {
         }.start()
     }
 
-    const val OVERLAY_MS = 120_000L   // 12/12 (David : « elles disparaissent toutes seules, je les rate ») : 2 min, et Frank la garde jusqu'à OK
+    const val OVERLAY_MS = 60_000L   // 12/12 : 2 min ; 16/12 (David) : 1 min. Frank la garde jusqu'à OK
 
     /**
      * Règle pure (testée) : Frank joue-t-il le rire lui-même ? Seulement s'il est devant quand l'annonce arrive

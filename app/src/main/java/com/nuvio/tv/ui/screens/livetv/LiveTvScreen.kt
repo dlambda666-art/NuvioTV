@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.livetv
 
+import com.nuvio.tv.ui.components.wall666
 import kotlinx.coroutines.launch
 import android.content.Context
 import android.content.Intent
@@ -159,6 +160,8 @@ fun LiveTvScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // 16/12 (David) : la pièce du vaisseau derrière les tuiles (avant : fond noir)
+            .then(Modifier.wall666(com.nuvio.tv.R.drawable.bg_vaisseau_666, alpha = 0.65f))
             .padding(horizontal = 48.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {

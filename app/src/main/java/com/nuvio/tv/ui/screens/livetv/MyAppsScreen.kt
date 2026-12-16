@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -53,8 +56,6 @@ import kotlinx.coroutines.withContext
  * Les raccourcis de « TV en direct » (Orange TV, TizenTube, Cache Cleaner) n'y figurent pas.
  */
 private val Green666 = Color(0xFF49DD89)
-private val Blood666 = Color(0xFF9B30D9)
-private val BloodHi666 = Color(0xFFC27BFF)
 
 private data class ShieldApp(val label: String, val launch: Intent, val icon: Drawable?, val banner: Drawable?) {
     val key: String get() = launch.`package` ?: launch.component?.packageName ?: label
@@ -74,22 +75,22 @@ private fun applyOrder(apps: List<ShieldApp>, order: List<String>): List<ShieldA
     return ordered + apps.filter { it.key !in order }
 }
 
-/** Plaques d'horreur (pierre, bois, rouille, écailles) posées sous chaque appli. */
-private val PLATES = listOf(
-    listOf(com.nuvio.tv.R.drawable.plate_666_pierre_1, com.nuvio.tv.R.drawable.plate_666_pierre_2, com.nuvio.tv.R.drawable.plate_666_pierre_3),
-    listOf(com.nuvio.tv.R.drawable.plate_666_bois_1, com.nuvio.tv.R.drawable.plate_666_bois_2, com.nuvio.tv.R.drawable.plate_666_bois_3),
-    listOf(com.nuvio.tv.R.drawable.plate_666_rouille_1, com.nuvio.tv.R.drawable.plate_666_rouille_2, com.nuvio.tv.R.drawable.plate_666_rouille_3),
-    listOf(com.nuvio.tv.R.drawable.plate_666_ecailles_1, com.nuvio.tv.R.drawable.plate_666_ecailles_2, com.nuvio.tv.R.drawable.plate_666_ecailles_3)
+/**
+ * 16/12 (David) : fini les plaques d'horreur (pierre, bois, rouille, écailles, ancien thème) : chaque appli est un
+ * écran de bord du vaisseau, son logo en vert phosphore (comme MAMAN).
+ */
+private val PHOSPHORE_666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(
+    androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+        0.06f, 0.12f, 0.02f, 0f, 0f,
+        0.30f, 0.59f, 0.11f, 0f, 40f,
+        0.13f, 0.26f, 0.05f, 0f, 8f,
+        0f, 0f, 0f, 1f, 0f
+    ))
 )
 
-/** Deux voisines (à côté ou au-dessus) n'ont jamais la même matière. */
-private fun plateFor(index: Int): Int {
-    val row = index / 4
-    val texture = (index + row) % 4
-    return PLATES[texture][row % 3]
-}
-
-private val HIDDEN_LABELS = listOf("orange", "rtl play", "rtlplay", "auvio", "tf1", "tizentube", "tizen tube", "tduk", "cache cleaner", "accueil d'android tv")
+private val HIDDEN_LABELS = listOf("orange", "rtl play", "rtlplay", "auvio", "tf1", "tizentube", "tizen tube", "tduk", "cache cleaner", "accueil d'android tv",
+    // 16/12 (David)
+    "input viewer", "fichier", "files", "mise à niveau système", "mise a niveau systeme", "system upgrade", "remote locator")
 
 private fun loadApps(context: Context): List<ShieldApp> {
     val pm = context.packageManager
@@ -174,7 +175,6 @@ fun MyAppsScreen(onOpenTools: () -> Unit = {}) {
                 LaunchedEffect(index, moving) { if (moving) runCatching { fr.requestFocus() } }
                 AppTile(
                     app = app,
-                    plateRes = plateFor(index),
                     moving = moving,
                     modifier = Modifier
                         .focusRequester(fr)
@@ -219,7 +219,7 @@ fun MyAppsScreen(onOpenTools: () -> Unit = {}) {
 }
 
 @Composable
-private fun AppTile(app: ShieldApp, plateRes: Int, moving: Boolean, modifier: Modifier, onLongClick: () -> Unit, onClick: () -> Unit) {
+private fun AppTile(app: ShieldApp, moving: Boolean, modifier: Modifier, onLongClick: () -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -237,9 +237,9 @@ private fun AppTile(app: ShieldApp, plateRes: Int, moving: Boolean, modifier: Mo
             ),
             border = ClickableSurfaceDefaults.border(
                 border = Border.None,
-                focusedBorder = Border(BorderStroke(if (moving) 5.dp else 3.dp, if (moving) Green666 else BloodHi666), shape = shape)
+                focusedBorder = Border(BorderStroke(if (moving) 5.dp else 3.dp, Green666), shape = shape)
             ),
-            glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(elevationColor = Blood666, elevation = 14.dp)),
+            glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(elevationColor = Green666, elevation = 14.dp)),
             scale = ClickableSurfaceDefaults.scale(focusedScale = if (moving) 1.12f else 1.06f)
         ) {
             // 23/11 (David) : le Livre des morts = la couverture du Necronomicon, sans rien écrit dessus
@@ -253,33 +253,63 @@ private fun AppTile(app: ShieldApp, plateRes: Int, moving: Boolean, modifier: Mo
                 )
             } else
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                // l'écran de bord (cadre biomécanique, vitre noire)
                 Image(
-                    painter = androidx.compose.ui.res.painterResource(plateRes),
+                    painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.ecran_appli_666),
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
-                // Le logo de l'appli au centre de la plaque (sinon sa bannière en petit, sinon ses initiales).
-                val bitmap = remember(app) {
-                    (app.icon ?: app.banner)?.let { d ->
-                        runCatching { if (app.icon != null) d.toBitmap(160, 160) else d.toBitmap(320, 180) }.getOrNull()
+                // la vitre : logo en vert phosphore + lignes de balayage ; allumée plus fort quand elle est choisie
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.46f)
+                            .fillMaxHeight(0.62f)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.radialGradient(
+                                    listOf(Color(0xFF39FF88).copy(alpha = if (focused) 0.28f else 0.10f), Color.Transparent)
+                                ),
+                                RoundedCornerShape(18.dp)
+                            )
+                            .drawWithContent {
+                                drawContent()
+                                var y = 0f
+                                while (y < size.height) {
+                                    drawLine(Color.Black.copy(alpha = 0.28f), androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(size.width, y), 1.5f)
+                                    y += 5f
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Le logo de l'appli (sinon sa bannière, sinon ses initiales)
+                        val bitmap = remember(app) {
+                            (app.icon ?: app.banner)?.let { d ->
+                                runCatching { if (app.icon != null) d.toBitmap(160, 160) else d.toBitmap(320, 180) }.getOrNull()
+                            }
+                        }
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = app.label,
+                                contentScale = ContentScale.Fit,
+                                colorFilter = PHOSPHORE_666,
+                                alpha = if (focused) 1f else 0.78f,
+                                modifier = Modifier.fillMaxSize().padding(if (app.icon != null) 10.dp else 6.dp)
+                            )
+                        } else {
+                            Text(
+                                text = app.label.split(" ").take(2).joinToString("") { it.take(1) }.uppercase(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF5CFF9A).copy(alpha = if (focused) 1f else 0.78f)
+                            )
+                        }
                     }
-                }
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = app.label,
-                        contentScale = ContentScale.Fit,
-                        modifier = if (app.icon != null) Modifier.fillMaxSize().padding(vertical = 22.dp)
-                        else Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 30.dp)
-                    )
-                } else {
-                    Text(
-                        text = app.label.split(" ").take(2).joinToString("") { it.take(1) }.uppercase(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Black,
-                        color = com.nuvio.tv.ui.components.Font666.Green
-                    )
                 }
             }
         }

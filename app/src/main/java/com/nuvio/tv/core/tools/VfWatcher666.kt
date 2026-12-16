@@ -392,7 +392,10 @@ class VfWatcher666 @Inject constructor(
         }
         val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
         val horrorTmdb = horror.values.take(MAX_HORROR).map { it.tmdbId }.toSet()
-        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).mapNotNull { r ->
+        // 16/12 (David : « The Game de 98 avec Michael Douglas qui crie VF ») : les ressorties (4K, nouvelle édition)
+        // de vieux films sont dans les sorties numériques / Blu-ray du mois → seulement les films de cette année
+        // et de l'an dernier.
+        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).filter { isNewFilm666(it.year, today) }.mapNotNull { r ->
             val imdb = idCache.getString(r.tmdbId.toString(), null) ?: Http666.get(
                 "https://api.themoviedb.org/3/movie/${r.tmdbId}/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
@@ -470,6 +473,10 @@ class VfWatcher666 @Inject constructor(
             FrankVf666.isSureVfRelease(text) && HD.containsMatchIn(text!!) && !LOW.containsMatchIn(text)
 
         /** Lecture de /discover/movie (testée sans org.json réel : appelée seulement sur la Shield). */
+        /** Règle pure (testée) — 16/12 : film de cette année ou de l'an dernier (année inconnue : gardé). */
+        fun isNewFilm666(year: String?, today: LocalDate): Boolean =
+            year?.toIntOrNull()?.let { it >= today.year - 1 } ?: true
+
         fun parseDiscover(raw: String): List<TmdbRelease> = runCatching {
             val arr = JSONObject(raw).optJSONArray("results") ?: return emptyList()
             (0 until arr.length()).mapNotNull { i ->

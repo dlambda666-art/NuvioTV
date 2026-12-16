@@ -947,6 +947,10 @@ class StreamScreenViewModel @Inject constructor(
         // 14/12 : titre du film, pour repérer un autre film au titre proche (« The Runner » au lieu de « Runner »)
         com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 =
             if (contentType == "movie") setOfNotNull(title.takeIf { it.isNotBlank() }) else emptySet()
+        // 16/12 : émission datée (WWE Raw…) : un lien sans date passe en bas et n'est jamais lancé tout seul
+        StreamAutoPlaySelector.datedShow666 = contentType != "movie" &&
+            (com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(title) || com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(contentName))
+        StreamAutoPlaySelector.episodeHint666 = if (season != null && episode != null) season to episode else null
         if (season == null || episode == null) return
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {

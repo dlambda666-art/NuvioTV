@@ -1223,15 +1223,8 @@ open class MainActivity : ComponentActivity() {
                                     icon = Icons.Default.History
                                 )
                             )
-                            if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
-                                add(
-                                    DrawerItem(
-                                        route = Screen.Discover.route,
-                                        label = strNavDiscover,
-                                        icon = Icons.Default.Explore
-                                    )
-                                )
-                            }
+                            // 16/12 (David) : plus d'onglet Découvrir (toujours là depuis la Recherche) ; TV en direct, Mes applis
+                            // et Enregistrements n'ont plus d'onglet non plus : raccourcis du cimetière (→, ↓, ↑)
                             add(
                                 DrawerItem(
                                     route = Screen.Search.route,
@@ -1263,35 +1256,11 @@ open class MainActivity : ComponentActivity() {
                             )
                             add(
                                 DrawerItem(
-                                    route = Screen.LiveTv.route,
-                                    label = "TV en direct",
-                                    icon = Icons.Default.LiveTv
-                                )
-                            )
-                            add(
-                                DrawerItem(
-                                    route = Screen.MyApps.route,
-                                    label = "Mes applis",
-                                    icon = Icons.Default.Apps
-                                )
-                            )
-                            add(
-                                DrawerItem(
                                     route = Screen.Meteo666.route,
                                     label = "Météo",
                                     icon = Icons.Default.WbSunny
                                 )
                             )
-                            // 666TVF : enregistrements — en bas (la clé) et en haut (ceux d'en bas, par le réseau, 11/11)
-                            run {
-                                add(
-                                    DrawerItem(
-                                        route = Screen.Records666.route,
-                                        label = "Enregistrements",
-                                        icon = Icons.Default.Download
-                                    )
-                                )
-                            }
                             add(
                                 DrawerItem(
                                     route = Screen.Roulette666.route,
@@ -1429,9 +1398,12 @@ open class MainActivity : ComponentActivity() {
                             var calendarVfAnnouncements by announcements666
                             // 666TV : ce qui attend d'être annoncé. Rien n'est « consommé » tant
                             // que tu ne l'as pas vu : pas pendant un film, pas écran éteint.
+                            // 16/12 : gardé sur la Shield jusqu'à ce que tu l'aies vu (un redémarrage ne le perd plus)
+                            val pendingStore666 = androidx.compose.ui.platform.LocalContext.current.applicationContext
                             var pending666 by remember {
-                                mutableStateOf<List<com.nuvio.tv.core.calendar.CalendarEpisode>>(emptyList())
+                                mutableStateOf(com.nuvio.tv.core.tools.PendingAnnounce666.load(pendingStore666))
                             }
+                            LaunchedEffect(pending666) { com.nuvio.tv.core.tools.PendingAnnounce666.save(pendingStore666, pending666) }
                             val inPlayerNow666 by androidx.compose.runtime.rememberUpdatedState(currentRoute?.startsWith("player/") == true)
                             // 666TVF (12/11) : l'autre Shield ne nous installe pas de mise à jour pendant un film
                             androidx.compose.runtime.SideEffect { com.nuvio.tv.core.tools.Lien666.playing = inPlayerNow666 }
