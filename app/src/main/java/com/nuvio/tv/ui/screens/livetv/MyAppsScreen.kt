@@ -98,9 +98,14 @@ private val HIDDEN_LABELS = listOf("orange", "rtl play", "rtlplay", "auvio", "tf
  * accents ni espaces, et les paquets eux-mêmes.
  */
 private val HIDDEN_SQUASHED_666 = listOf("inputviewer", "fichiers", "miseaniveau", "systemupgrade",
-    "majsysteme", "remotelocator", "localisateur", "retrouverlatelecommande", "localiserlatelecommande")
+    "majsysteme", "remotelocator", "localisateur", "retrouverlatelecommande", "localiserlatelecommande",
+    // 16/12 (ter, David) : en haut
+    "geforcenow", "galerie", "gallery", "livechannels", "chainesendirect", "chainesentdirect")
 private val HIDDEN_PACKAGES_666 = listOf("inputviewer", "remotelocator", "com.nvidia.ota", "systemupdate", "systemupgrade",
-    "com.android.documentsui", "com.google.android.documentsui", "com.google.android.apps.nbu.files", "com.android.tv.filemanager")
+    "com.android.documentsui", "com.google.android.documentsui", "com.google.android.apps.nbu.files", "com.android.tv.filemanager",
+    "geforcenow", "gallery")
+/** Paquets cachés tels quels (Live Channels : com.google.android.tv, à ne pas confondre avec com.google.android.tvlauncher…). */
+private val HIDDEN_EXACT_PACKAGES_666 = setOf("com.google.android.tv", "com.android.tv")
 
 /** Règle pure (testée) : appli à cacher dans Mes applis. */
 internal fun hiddenApp666(label: String, pkg: String): Boolean {
@@ -109,7 +114,7 @@ internal fun hiddenApp666(label: String, pkg: String): Boolean {
     val squashed = java.text.Normalizer.normalize(l, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[^a-z0-9]"), "")
     if (HIDDEN_SQUASHED_666.any { squashed.contains(it) }) return true
     val p = pkg.lowercase()
-    return HIDDEN_PACKAGES_666.any { p.contains(it) }
+    return p in HIDDEN_EXACT_PACKAGES_666 || HIDDEN_PACKAGES_666.any { p.contains(it) }
 }
 
 private fun loadApps(context: Context): List<ShieldApp> {
