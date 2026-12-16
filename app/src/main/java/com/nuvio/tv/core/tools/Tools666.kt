@@ -180,6 +180,8 @@ object Backup666 {
         }
         // Copie 2 : Téléchargements (survit à un « vider les données »).
         runCatching { writeToDownloads(context, data) }
+        // Copie 3 (16/12, Super Frank) : sur le disque de 4 To de la Shield du bas (survit à une réinitialisation)
+        runCatching { Sauvegarde666.afterBackup(context, data) }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong("last_backup", System.currentTimeMillis()).apply()
         return count
@@ -222,7 +224,8 @@ object Backup666 {
         }
         val local = context.getExternalFilesDir(null)?.let { File(it, FILE_NAME) }
         if (local != null && local.isFile) return local.inputStream()
-        return null
+        // 16/12 : sinon celle gardée sur le disque de la Shield du bas
+        return runCatching { Sauvegarde666.latest(context) }.getOrNull()
     }
 
     /** Remet les fichiers en place puis redémarre 666TV. Renvoie false si la sauvegarde est illisible. */

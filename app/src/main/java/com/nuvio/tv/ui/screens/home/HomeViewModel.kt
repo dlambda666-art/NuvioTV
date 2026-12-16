@@ -86,7 +86,9 @@ class HomeViewModel @Inject constructor(
     internal val tvRecommendationManager: TvRecommendationManager,
     internal val calendarRepository: com.nuvio.tv.core.calendar.CalendarRepository,
     // 6/12 (cerveau) : pour préparer d'avance les liens de la morgue aux heures habituelles
-    internal val streamRepository666: com.nuvio.tv.domain.repository.StreamRepository? = null
+    internal val streamRepository666: com.nuvio.tv.domain.repository.StreamRepository? = null,
+    // 16/12 (Super Frank) : la nuit, la Shield du bas télécharge l'épisode suivant des séries en cours
+    internal val autoRecord666: com.nuvio.tv.core.tools.AutoRecord666? = null
 ) : ViewModel() {
     companion object {
         internal const val TAG = "HomeViewModel"
@@ -165,6 +167,39 @@ class HomeViewModel @Inject constructor(
                     }
                 }
                 delay(5 * 60_000L)
+            }
+        }
+    }
+
+    /**
+     * 16/12 (Super Frank, David) : la nuit (1 h → 6 h), la Shield du bas (celle du disque) télécharge l'épisode suivant
+     * de chaque série en cours dans la morgue (séries qu'on rattrape, pas couvertes par la cloche). Le matin, il se lance
+     * tout de suite, en bas comme en haut (par le réseau de la maison) ; une fois vu, il est effacé comme les autres.
+     */
+    private fun startNextUpNight666() {
+        val rec = autoRecord666 ?: return
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            delay(120_000L)
+            while (true) {
+                runCatching {
+                    if (!com.nuvio.tv.core.tools.Record666.enabledHere()) return@runCatching
+                    val hour = java.time.LocalTime.now().hour
+                    if (hour !in 1..5) return@runCatching
+                    val hidden = noVfYet666.value
+                    val next = _uiState.value.continueWatchingItems.filterIsInstance<ContinueWatchingItem.NextUp>()
+                        .map { it.info }
+                        .filter { nextUpForNight666(it.hasAired, it.contentId, it.season, it.episode) && nextUpKey666(it) !in hidden }
+                        .take(6)
+                        .map { i ->
+                            com.nuvio.tv.core.calendar.CalendarEpisode(
+                                seriesId = i.contentId, seriesName = i.name, poster = i.poster, season = i.season, episode = i.episode,
+                                title = i.episodeTitle, airInstant = java.time.Instant.ofEpochMilli(i.releaseTimestamp ?: System.currentTimeMillis()),
+                                addonBaseUrl = null, videoId = i.videoId
+                            )
+                        }
+                    if (next.isNotEmpty()) rec.offer(next)
+                }
+                delay(30 * 60_000L)
             }
         }
     }
@@ -409,6 +444,7 @@ class HomeViewModel @Inject constructor(
     init {
         startNoVfYet666()
         startHabit666()
+        startNextUpNight666()
         // Accumulates individual watched status changes and flushes them as a single
         // update after 150ms of inactivity, preventing N separate recompositions.
         viewModelScope.launch {

@@ -216,4 +216,12 @@ class ContinueWatchingAiringRulesTest {
         org.junit.Assert.assertFalse(nextUpNeedsVfCheck666(false, now + 3 * day, now))   // pas encore sorti
         org.junit.Assert.assertFalse(nextUpNeedsVfCheck666(true, null, now))             // date inconnue : on montre
     }
+
+    @org.junit.Test
+    fun `16-12 episode suivant telechargeable la nuit`() {
+        org.junit.Assert.assertTrue(nextUpForNight666(true, "tt0052520", 2, 7))
+        org.junit.Assert.assertFalse(nextUpForNight666(false, "tt0052520", 2, 7))
+        org.junit.Assert.assertFalse(nextUpForNight666(true, "tmdb:1234", 2, 7))
+        org.junit.Assert.assertFalse(nextUpForNight666(true, "tt0052520", 0, 7))
+    }
 }

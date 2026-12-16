@@ -218,6 +218,11 @@ object Rapport666 {
      * quand on rouvre / actualise la page. Le texte est maintenant affiché tel quel (jamais retenu par le
      * navigateur), la page n'est jamais gardée en cache, et l'heure du rapport est écrite en titre.
      */
+    /** Règle pure (testée) — 16/12 (Super Frank) : un seul Rapport pour les deux Shields. */
+    fun joinBoth(mine: String, other: String?, peerKnown: Boolean): String =
+        mine.trimEnd() + "\n\n" + "═════════════ L'AUTRE SHIELD ═════════════\n\n" +
+            (other?.trim()?.takeIf { it.isNotBlank() } ?: if (peerKnown) "(l'autre Shield ne répond pas : éteinte, ou Frank fermé)" else "(l'autre Shield n'a pas encore été trouvée sur le réseau)")
+
     fun page(text: String, now: Long = System.currentTimeMillis()): String {
         val esc = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         val stamp = SimpleDateFormat("EEEE d MMMM · HH:mm:ss", Locale.FRANCE).format(Date(now))

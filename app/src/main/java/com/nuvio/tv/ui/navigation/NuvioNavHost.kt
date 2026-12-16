@@ -258,11 +258,20 @@ private fun PlaybackNavHost(
                         }
                         return@onContinueWatchingClick
                     }
-                    if (!playbackAvailability.canStream(item)) {
-                        Toast.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
-                        return@onContinueWatchingClick
+                    // 16/12 (Super Frank) : en haut, l'épisode déjà téléchargé par la Shield du bas (cette nuit) se lance
+                    // tout de suite depuis son disque, par le réseau de la maison
+                    homeScope666.launch {
+                        val far = remoteRecord666For(item)
+                        if (far != null) {
+                            com.nuvio.tv.core.tools.Lecteur666.note(context, "Reprendre : enregistrement de la Shield du bas")
+                            playRecord666(navController, far.first, false, remoteUrl = far.second); return@launch
+                        }
+                        if (!playbackAvailability.canStream(item)) {
+                            Toast.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        navController.navigate(createContinueWatchingRoute(item))
                     }
-                    navController.navigate(createContinueWatchingRoute(item))
                 },
                 onContinueWatchingStartFromBeginning = onContinueWatchingStartFromBeginning@{ item ->
                     if (com.nuvio.tv.core.tools.Record666.enabledHere()) {
@@ -279,13 +288,17 @@ private fun PlaybackNavHost(
                         }
                         return@onContinueWatchingStartFromBeginning
                     }
-                    if (!playbackAvailability.canStream(item)) {
-                        Toast.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
-                        return@onContinueWatchingStartFromBeginning
+                    homeScope666.launch {
+                        val far = remoteRecord666For(item)
+                        if (far != null) { playRecord666(navController, far.first, true, remoteUrl = far.second); return@launch }
+                        if (!playbackAvailability.canStream(item)) {
+                            Toast.makeText(context, R.string.playback_unavailable_message, Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        navController.navigate(
+                            createContinueWatchingRoute(item, startFromBeginning = true)
+                        )
                     }
-                    navController.navigate(
-                        createContinueWatchingRoute(item, startFromBeginning = true)
-                    )
                 },
                 onContinueWatchingPlayManually = onContinueWatchingPlayManually@{ item ->
                     if (!playbackAvailability.canStream(item)) {
@@ -1631,6 +1644,23 @@ internal fun playRecord666(
             addonName = "Enregistrement"
         )
     )
+}
+
+/**
+ * 16/12 (Super Frank) — Shield du haut : l'enregistrement terminé de ce « Continuer à regarder » sur le disque de la
+ * Shield du bas (avec son adresse sur le réseau de la maison). Null s'il n'y en a pas ou si elle ne répond pas en 3 s.
+ */
+internal suspend fun remoteRecord666For(item: com.nuvio.tv.ui.screens.home.ContinueWatchingItem): Pair<com.nuvio.tv.core.tools.Record666.Rec, String>? {
+    if (com.nuvio.tv.core.tools.Record666.enabledHere()) return null
+    val (cid, season, episode) = when (item) {
+        is com.nuvio.tv.ui.screens.home.ContinueWatchingItem.InProgress -> Triple(item.progress.contentId, item.progress.season, item.progress.episode)
+        is com.nuvio.tv.ui.screens.home.ContinueWatchingItem.NextUp -> Triple(item.info.contentId, item.info.season, item.info.episode)
+    }
+    val id = com.nuvio.tv.core.tools.Record666.idFor(cid, null, season, episode)
+    val list = kotlinx.coroutines.withTimeoutOrNull(3_000) { com.nuvio.tv.core.tools.Lien666.remoteRecs() } ?: return null
+    val r = list.firstOrNull { it.id == id && it.status == com.nuvio.tv.core.tools.Record666.Status.DONE } ?: return null
+    val url = com.nuvio.tv.core.tools.Lien666.recUrl(r.id) ?: return null
+    return r to url
 }
 
 /** 23/11 : comme [record666For], plus « l'affiche et le fond sont-ils sur la clé ? » — à appeler HORS de l'écran (IO). */

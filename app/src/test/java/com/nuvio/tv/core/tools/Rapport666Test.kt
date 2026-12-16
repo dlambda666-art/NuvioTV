@@ -48,4 +48,13 @@ class Rapport666Test {
         org.junit.Assert.assertEquals(Rapport666.MACREADY, Rapport666.clean(Rapport666.MACREADY))
         assertFalse(Rapport666.looksSecret(Rapport666.MACREADY))
     }
+
+    @org.junit.Test
+    fun `16-12 un seul Rapport pour les deux Shields`() {
+        val both = Rapport666.joinBoth("RAPPORT haut", "RAPPORT bas", true)
+        org.junit.Assert.assertTrue(both.startsWith("RAPPORT haut"))
+        org.junit.Assert.assertTrue(both.contains("L'AUTRE SHIELD"))
+        org.junit.Assert.assertTrue(both.endsWith("RAPPORT bas"))
+        org.junit.Assert.assertTrue(Rapport666.joinBoth("x", null, true).contains("ne répond pas"))
+    }
 }

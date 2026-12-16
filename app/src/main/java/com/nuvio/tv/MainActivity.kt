@@ -1580,11 +1580,13 @@ open class MainActivity : ComponentActivity() {
                                         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                                             val mp = appCtx666.getSharedPreferences("666tv_lien", android.content.Context.MODE_PRIVATE)
                                             val now = System.currentTimeMillis()
-                                            if (now - mp.getLong("try_at", 0L) > 6 * 3600_000L) {
+                                            // 16/12 (Super Frank) : 1er échange tout de suite après la mise à jour (un seul cerveau)
+                                            if (now - mp.getLong("try_at", 0L) > 6 * 3600_000L || !mp.getBoolean("cerveau_v1", false)) {
                                                 mp.edit().putLong("try_at", now).apply()
                                                 // pas de réponse (modem relancé, Shield éteinte) : on réessaie dans 1 h
                                                 if (runCatching { com.nuvio.tv.core.tools.Lien666.syncNow(appCtx666) }.getOrNull() == null)
                                                     mp.edit().putLong("try_at", now - 5 * 3600_000L).apply()
+                                                else mp.edit().putBoolean("cerveau_v1", true).apply()
                                             }
                                             // (14/11 : la mise à jour de l'autre Shield a sa propre boucle, chaque minute)
                                             if (now - mp.getLong("usb_at", 0L) > 24 * 3600_000L) {

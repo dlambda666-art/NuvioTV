@@ -36,6 +36,8 @@ object Memoire666 {
         .put("groups", Groups666.exportJson())
         .put("nofrench", JSONArray(NoFrench666.exportList(context)))
         .put("vf", VfCheck666.exportVf())
+        // 16/12 (Super Frank) : un seul cerveau (génériques appris, heures habituelles, cavaliers qui marchent)
+        .put("cerveau", Cerveau666.exportJson(context))
 
     data class Merge(val groups: Int, val liars: Int, val vf: Int) {
         val text: String get() = "$groups groupe(s), $liars fichier(s) menteur(s), $vf titre(s) VF"
@@ -46,6 +48,7 @@ object Memoire666 {
         val arr = json.optJSONArray("nofrench")
         val l = if (arr == null) 0 else NoFrench666.importList(context, (0 until arr.length()).map { arr.optString(it) })
         val v = json.optJSONObject("vf")?.let { VfCheck666.importVf(it) } ?: 0
+        json.optJSONObject("cerveau")?.let { Cerveau666.importJson(context, it) }
         return Merge(g, l, v)
     }
 
@@ -343,8 +346,27 @@ object Lien666 {
                 return@runCatching newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", Docteur666.page(app, msg))
                     .apply { addHeader("Cache-Control", "no-store") }
             }
+            // 16/12 (Super Frank) : la Shield du haut dépose sa sauvegarde de la nuit sur le disque d'en bas (seulement elle)
+            if (session.method == Method.POST && session.uri == "/sauvegarde") {
+                val from = session.remoteIpAddress.orEmpty()
+                if (peer?.host != from) return@runCatching notFound()
+                val len = session.headers["content-length"]?.toLongOrNull() ?: return@runCatching notFound()
+                if (len <= 0 || len > Sauvegarde666.MAX_BYTES) return@runCatching notFound()
+                val data = ByteArray(len.toInt())
+                var off = 0
+                while (off < data.size) { val n = session.inputStream.read(data, off, data.size - off); if (n < 0) break; off += n }
+                val ok = off == data.size && Sauvegarde666.writeOnDisk(app, session.parameters["d"]?.firstOrNull().orEmpty(), data)
+                return@runCatching newFixedLengthResponse(if (ok) Response.Status.OK else Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, if (ok) "ok" else "non")
+            }
             if (session.method != Method.GET) return@runCatching notFound()
             val uri = session.uri
+            // 16/12 : la sauvegarde d'une Shield, rendue à elle seule (après une réinitialisation)
+            if (uri == "/sauvegarde") {
+                if (peer?.host != session.remoteIpAddress.orEmpty()) return@runCatching notFound()
+                val f = Sauvegarde666.diskFile(app, session.parameters["d"]?.firstOrNull().orEmpty())?.takeIf { it.isFile }
+                    ?: return@runCatching notFound()
+                return@runCatching newFixedLengthResponse(Response.Status.OK, "application/zip", FileInputStream(f), f.length())
+            }
             when {
                 // 12/11 : quelle version tourne ici (et un film est-il en cours ?) — pour Maj666
                 // 13/12 : l'autre Shield va s'installer elle-même → on la redémarre en douceur une fois installée
@@ -365,7 +387,9 @@ object Lien666 {
                 uri == "/netlog" -> newFixedLengthResponse(Response.Status.OK, "application/json", Net666.export(app))
                 // 22/11 : le « Rapport pour Claude » (texte filtré : ni clé, ni token, ni lien de config)
                 // 27/11 : jamais gardé en cache par le téléphone (le rapport est refait à chaque ouverture)
-                uri == Rapport666.PATH -> newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", Rapport666.page(Rapport666.build(app)))
+                // 16/12 (Super Frank) : un seul Rapport : celui de cette Shield + celui de l'autre (demandé en même temps)
+                uri == "/rapport.txt" -> newFixedLengthResponse(Response.Status.OK, "text/plain; charset=utf-8", Rapport666.build(app))
+                uri == Rapport666.PATH -> newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", Rapport666.page(bothReports666(app)))
                     .apply {
                         addHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
                         addHeader("Pragma", "no-cache")
@@ -390,6 +414,15 @@ object Lien666 {
             }
         }.getOrElse { newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "erreur") }
 
+        private fun bothReports666(app: Context): String {
+            var other: String? = null
+            val p = peer
+            val t = p?.let { kotlin.concurrent.thread { other = get(it.base + "/rapport.txt", 45_000) } }
+            val mine = Rapport666.build(app)
+            runCatching { t?.join(50_000) }
+            return Rapport666.joinBoth(mine, other, p != null)
+        }
+
         private fun notFound() = newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
 
         private fun file(f: File, rangeHeader: String?): Response {
@@ -409,3 +442,66 @@ object Lien666 {
         }
     }
 }
+
+/**
+ * 16/12 (Super Frank, David) : la sauvegarde de chaque nuit (réglages, cerveau, mémoire, plugins) part aussi sur le
+ * disque de 4 To de la Shield du bas, dans « Sauvegardes ». Celle du haut lui envoie la sienne par le réseau de la
+ * maison. Si une Shield est réinitialisée, « Restaurer la dernière sauvegarde » la retrouve là. Rien ne sort de la maison.
+ */
+object Sauvegarde666 {
+    const val MAX_BYTES = 40L * 1024 * 1024
+    private const val DIR = "Sauvegardes"
+
+    /** Règle pure (testée) : nom de fichier sûr pour une Shield. */
+    fun fileName(device: String): String? =
+        device.replace(Regex("[^A-Za-z0-9_-]"), "").take(40).takeIf { it.isNotBlank() }?.let { "frank-$it.zip" }
+
+    fun diskFile(context: Context, device: String): File? {
+        val place = Record666.place(context)?.takeIf { it.usb } ?: return null
+        val name = fileName(device) ?: return null
+        return File(File(place.dir, DIR), name)
+    }
+
+    fun writeOnDisk(context: Context, device: String, data: ByteArray): Boolean = runCatching {
+        val f = diskFile(context, device) ?: return false
+        f.parentFile?.mkdirs()
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.writeBytes(data)
+        if (f.exists()) f.delete()
+        tmp.renameTo(f)
+    }.getOrDefault(false)
+
+    /** Après la sauvegarde de la nuit : sur le disque (en bas) ou envoyée à la Shield du bas (en haut). */
+    fun afterBackup(context: Context, data: ByteArray) {
+        if (data.isEmpty() || data.size > MAX_BYTES) return
+        if (writeOnDisk(context, Build.DEVICE, data)) return
+        val p = Lien666.peer ?: return
+        runCatching {
+            (URL(p.base + "/sauvegarde?d=" + java.net.URLEncoder.encode(Build.DEVICE, "UTF-8")).openConnection() as HttpURLConnection).run {
+                connectTimeout = 8_000; readTimeout = 60_000
+                requestMethod = "POST"; doOutput = true
+                setFixedLengthStreamingMode(data.size)
+                setRequestProperty("Content-Type", "application/zip")
+                try { outputStream.use { it.write(data) }; responseCode } finally { disconnect() }
+            }
+        }
+    }
+
+    /** La sauvegarde de cette Shield gardée sur le disque d'en bas (null s'il n'y en a pas). */
+    fun latest(context: Context): java.io.InputStream? {
+        diskFile(context, Build.DEVICE)?.takeIf { it.isFile }?.let { return it.inputStream() }
+        val p = Lien666.peer ?: return null
+        return runCatching {
+            val c = URL(p.base + "/sauvegarde?d=" + java.net.URLEncoder.encode(Build.DEVICE, "UTF-8")).openConnection() as HttpURLConnection
+            c.connectTimeout = 8_000; c.readTimeout = 60_000
+            if (c.responseCode != 200) { c.disconnect(); null }
+            else {
+                val tmp = File(context.cacheDir, "sauvegarde_du_bas.zip")
+                c.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                c.disconnect()
+                tmp.inputStream()
+            }
+        }.getOrNull()
+    }
+}
+

@@ -66,4 +66,16 @@ class Apprend666Test {
         assertEquals(122.5, d.third, 0.01)
         assertNull(Cerveau666.learnedIntroByDuration(listOf(30.0 to 60.0, 30.0 to 150.0)))
     }
+
+    @org.junit.Test
+    fun `16-12 un seul cerveau - les sauts des deux Shields s'additionnent sans doublon`() {
+        val haut = listOf(4.0 to 32.0, 4.0 to 32.0)
+        val bas = listOf(5.0 to 33.0, 11.0 to 38.0)
+        val m = Cerveau666.mergeIntros(haut, bas)
+        org.junit.Assert.assertEquals(listOf(4.0 to 32.0, 4.0 to 32.0, 11.0 to 38.0), m)
+        org.junit.Assert.assertEquals(haut, Cerveau666.mergeIntros(haut, emptyList()))
+        val now = 100L * 86_400_000L
+        val s = Cerveau666.mergeStarts(listOf(now - 3_600_000L to 21), listOf(now - 3_500_000L to 21, now - 2 * 3_600_000L to 20, now - 40L * 86_400_000L to 9), now)
+        org.junit.Assert.assertEquals(2, s.size)
+    }
 }

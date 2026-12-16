@@ -89,3 +89,10 @@ fun nextUpNeedsVfCheck666(hasAired: Boolean, releaseTimestamp: Long?, now: Long)
     val age = now - releaseTimestamp
     return age in 0 until 60L * 24 * 3600 * 1000
 }
+
+/**
+ * 16/12 (Super Frank) — règle pure (testée) : un « épisode suivant » de la morgue que la Shield du bas peut
+ * télécharger la nuit : déjà diffusé, d'une vraie série (identifiant IMDb), avec une saison et un épisode.
+ */
+fun nextUpForNight666(hasAired: Boolean, contentId: String, season: Int, episode: Int): Boolean =
+    hasAired && contentId.startsWith("tt") && !contentId.contains(':') && season > 0 && episode > 0

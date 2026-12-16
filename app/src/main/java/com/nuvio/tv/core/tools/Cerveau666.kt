@@ -244,6 +244,74 @@ object Cerveau666 {
         out
     }.getOrDefault(emptyList())
 
+    // ------------------------------------------------------------------ 16/12 : un seul cerveau pour les deux Shields
+
+    /** Règle pure (testée) : les sauts vus des deux Shields, sans doublon (à 2 s près), les 4 derniers. */
+    fun mergeIntros(mine: List<Pair<Double, Double>>, theirs: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+        val out = mine.toMutableList()
+        theirs.forEach { t -> if (out.none { kotlin.math.abs(it.first - t.first) < 2 && kotlin.math.abs(it.second - t.second) < 2 }) out += t }
+        return out.takeLast(4)
+    }
+
+    /** Règle pure (testée) : les lancements des deux Shields (28 jours, un par heure au plus). */
+    fun mergeStarts(mine: List<Pair<Long, Int>>, theirs: List<Pair<Long, Int>>, now: Long): List<Pair<Long, Int>> =
+        (mine + theirs).filter { now - it.first < 28 * DAY }.sortedBy { it.first }.distinctBy { it.first / 3_600_000L }.takeLast(80)
+
+    /** Ce que cette Shield a appris (génériques, heures, cavaliers), pour l'autre. Rien de secret. */
+    fun exportJson(context: Context): org.json.JSONObject = runCatching {
+        val p = prefs(context)
+        val o = org.json.JSONObject()
+        val intros = org.json.JSONObject()
+        p.all.keys.filter { it.startsWith("intro_") }.forEach { k -> intros.put(k.removePrefix("intro_"), p.getString(k, "")) }
+        o.put("intros", intros)
+        o.put("starts", p.getString("starts", ""))
+        val cav = org.json.JSONObject()
+        cavaliers(context).forEach { (n, t) -> cav.put(n, org.json.JSONArray(listOf(t.first, t.second, t.third, p.getLong("src_ms_$n", 0L)))) }
+        o.put("cavaliers", cav)
+        o
+    }.getOrDefault(org.json.JSONObject())
+
+    /** Fusionne le cerveau de l'autre Shield dans celui-ci (rien n'est effacé). Renvoie le nombre de séries apprises en plus. */
+    fun importJson(context: Context, o: org.json.JSONObject, now: Long = System.currentTimeMillis()): Int = runCatching {
+        val p = prefs(context)
+        val ed = p.edit()
+        var newSeries = 0
+        o.optJSONObject("intros")?.let { intros ->
+            intros.keys().forEach { series ->
+                val theirs = intros.optString(series).split(';').mapNotNull {
+                    val (a, b) = it.split(',').takeIf { l -> l.size == 2 } ?: return@mapNotNull null
+                    (a.toDoubleOrNull() ?: return@mapNotNull null) to (b.toDoubleOrNull() ?: return@mapNotNull null)
+                }
+                val mine = introSeen(context, series)
+                val merged = mergeIntros(mine, theirs)
+                if (merged != mine) {
+                    val knewBefore = learnedIntro(mine) != null || learnedIntroByDuration(mine) != null
+                    if (!knewBefore && (learnedIntro(merged) != null || learnedIntroByDuration(merged) != null)) newSeries++
+                    ed.putString("intro_$series", merged.joinToString(";") { "%.1f,%.1f".format(java.util.Locale.US, it.first, it.second) })
+                }
+            }
+        }
+        val theirStarts = o.optString("starts").split(';').mapNotNull {
+            val (a, h) = it.split(',').takeIf { l -> l.size == 2 } ?: return@mapNotNull null
+            (a.toLongOrNull() ?: return@mapNotNull null) to (h.toIntOrNull() ?: return@mapNotNull null)
+        }
+        if (theirStarts.isNotEmpty()) ed.putString("starts", mergeStarts(starts(context), theirStarts, now).joinToString(";") { "${it.first},${it.second}" })
+        o.optJSONObject("cavaliers")?.let { cav ->
+            cav.keys().forEach { n ->
+                val a = cav.optJSONArray(n) ?: return@forEach
+                // le plus grand des deux compteurs (les ajouter compterait deux fois à chaque échange)
+                ed.putInt("src_ok_$n", maxOf(p.getInt("src_ok_$n", 0), a.optInt(0)))
+                ed.putInt("src_fail_$n", maxOf(p.getInt("src_fail_$n", 0), a.optInt(1)))
+                ed.putInt("src_cut_$n", maxOf(p.getInt("src_cut_$n", 0), a.optInt(2)))
+                if (p.getLong("src_ms_$n", 0L) <= 0L && a.optLong(3) > 0L) ed.putLong("src_ms_$n", a.optLong(3))
+            }
+        }
+        ed.apply()
+        refreshBad(context)
+        if (newSeries > 0) Announce666.log(context, "🧠 Un seul cerveau : Frank connaît maintenant le générique de $newSeries série(s) apprise(s) sur l'autre Shield", "cerveau")
+        newSeries
+    }.getOrDefault(0)
+
     /** Tout oublier (le bouton d'Outils 666). */
     fun forget(context: Context) = runCatching {
         prefs(context).edit().clear().apply()
