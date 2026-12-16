@@ -482,6 +482,7 @@ object Record666 {
      * 11/12 (David : « RTL play fige » puis « y'a toujours un truc qui tourne en journée ») : pendant un film de
      * Frank, pause comme avant. Quand une AUTRE appli joue (son en cours, RTL play / TF1+ / Auvio devant),
      * l'enregistrement continue mais au ralenti (≈ 1,5 Mo/s, 12 Mbit/s) pour laisser la place à l'autre appli.
+     * 16/12 : plus de ralenti, pause complète (ça figeait encore au passage aux pubs de RTL play).
      */
     private fun otherWatching666(context: Context?): Boolean {
         val c = context ?: return false
@@ -497,7 +498,6 @@ object Record666 {
         var lastBytes = done
         var speed = 0L
         var slow = otherWatching666(app666)
-        var windowAt = System.currentTimeMillis(); var windowBytes = 0L
         FileOutputStream(rec.partFile, start > 0).use { out ->
             val buf = ByteArray(256 * 1024)
             input.use { inp ->
@@ -507,19 +507,22 @@ object Record666 {
                     if (n < 0) break
                     out.write(buf, 0, n)
                     done += n
-                    if (slow) {
-                        windowBytes += n
-                        val ahead = windowBytes * 1000 / SLOW_BYTES_PER_SEC - (System.currentTimeMillis() - windowAt)
-                        if (ahead > 0) Thread.sleep(ahead.coerceAtMost(2_000L))
+                    // 16/12 (David : RTL fige sur la Shield au passage aux pubs, pas sur une box neutre) : quand une
+                    // autre appli regarde, plus de ralenti : PAUSE complète, la ligne est toute à elle. Reprise ensuite
+                    // (si le serveur a coupé entre-temps, l'enregistrement repart d'où il en était).
+                    while (slow && !cancelled.contains(rec.id)) {
+                        note(rec.id, done, total, "⏸ En pause : la TV en direct passe avant", 0L)
+                        Thread.sleep(3_000L)
+                        slow = otherWatching666(app666)
+                        if (Announce666.inPlayer()) return true
                     }
                     val now = System.currentTimeMillis()
                     if (now - lastTick >= 1_000) {
                         speed = (done - lastBytes) * 1000 / (now - lastTick)
                         lastTick = now; lastBytes = done
-                        note(rec.id, done, total, if (slow) "🐢 Au ralenti : une autre appli regarde" else null, speed)
+                        note(rec.id, done, total, null, speed)
                         if (Announce666.inPlayer()) return true
-                        val nowSlow = otherWatching666(app666)
-                        if (nowSlow != slow) { slow = nowSlow; windowAt = now; windowBytes = 0L }
+                        slow = otherWatching666(app666)
                     }
                 }
             }

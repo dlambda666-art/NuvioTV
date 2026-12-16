@@ -56,10 +56,16 @@ object Announce666 {
     fun discret666(): Boolean = runCatching {
         val ctx = app666 ?: return false
         if (com.nuvio.tv.core.wake.WakeLaunch666.resumed) return false
-        val fg = com.nuvio.tv.core.wake.Return666.foreground666 ?: return false
-        if (fg == ctx.packageName) return false
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
-        pm.isInteractive
+        if (!pm.isInteractive) return false
+        val fg = com.nuvio.tv.core.wake.Return666.foreground666
+        // 16/12 (David : RTL fige sur la Shield, pas sur une box neutre) : sans le service « toujours revenir »
+        // (coupé), on ne savait pas quelle appli était devant → jamais discret. Maintenant : Frank pas devant
+        // + un son qui joue (RTL play, Auvio, TF1+…) = discret aussi.
+        if (fg == null) return !inPlayer() && runCatching {
+            (ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).isMusicActive
+        }.getOrDefault(false)
+        fg != ctx.packageName
     }.getOrDefault(false)
 
     fun playerOpened() { _playerOpen.value = _playerOpen.value + 1 }

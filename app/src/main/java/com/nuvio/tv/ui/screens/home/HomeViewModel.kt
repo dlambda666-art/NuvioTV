@@ -208,6 +208,8 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             delay(45_000L)
             while (true) {
+                // 16/12 : rien en arrière-plan pendant RTL play / Auvio / TF1+ (gels au passage aux pubs)
+                if (com.nuvio.tv.core.tools.Announce666.discret666()) { delay(60_000L); continue }
                 val now = System.currentTimeMillis()
                 val hidden = mutableSetOf<String>()
                 _uiState.value.continueWatchingItems.filterIsInstance<ContinueWatchingItem.NextUp>().forEach { n ->
