@@ -90,20 +90,42 @@ private val PHOSPHORE_666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix
 
 private val HIDDEN_LABELS = listOf("orange", "rtl play", "rtlplay", "auvio", "tf1", "tizentube", "tizen tube", "tduk", "cache cleaner", "accueil d'android tv",
     // 16/12 (David)
-    "input viewer", "fichier", "files", "mise à niveau système", "mise a niveau systeme", "system upgrade", "remote locator")
+    "input viewer", "fichier", "mise à niveau système", "mise a niveau systeme", "system upgrade", "remote locator")
+
+/**
+ * 16/12 (bis, David : « t'as oublié de cacher les applis demandées ») : sur une Shield en français les noms ne sont pas
+ * ceux qu'on croit (« Mise à niveau du système », « Localisateur de télécommande »…) → on compare aussi les noms sans
+ * accents ni espaces, et les paquets eux-mêmes.
+ */
+private val HIDDEN_SQUASHED_666 = listOf("inputviewer", "fichiers", "miseaniveau", "systemupgrade",
+    "majsysteme", "remotelocator", "localisateur", "retrouverlatelecommande", "localiserlatelecommande")
+private val HIDDEN_PACKAGES_666 = listOf("inputviewer", "remotelocator", "com.nvidia.ota", "systemupdate", "systemupgrade",
+    "com.android.documentsui", "com.google.android.documentsui", "com.google.android.apps.nbu.files", "com.android.tv.filemanager")
+
+/** Règle pure (testée) : appli à cacher dans Mes applis. */
+internal fun hiddenApp666(label: String, pkg: String): Boolean {
+    val l = label.lowercase()
+    if (HIDDEN_LABELS.any { l.contains(it) }) return true
+    val squashed = java.text.Normalizer.normalize(l, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[^a-z0-9]"), "")
+    if (HIDDEN_SQUASHED_666.any { squashed.contains(it) }) return true
+    val p = pkg.lowercase()
+    return HIDDEN_PACKAGES_666.any { p.contains(it) }
+}
 
 private fun loadApps(context: Context): List<ShieldApp> {
     val pm = context.packageManager
     val found = linkedMapOf<String, ShieldApp>()
+    val hidden = mutableSetOf<String>()
     listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER).forEach { category ->
         val infos = runCatching {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
         }.getOrDefault(emptyList())
         infos.forEach { info ->
             val pkg = info.activityInfo.packageName
-            if (pkg == context.packageName || found.containsKey(pkg)) return@forEach
+            if (pkg == context.packageName || found.containsKey(pkg) || pkg in hidden) return@forEach
             val label = info.loadLabel(pm).toString()
-            if (HIDDEN_LABELS.any { label.lowercase().contains(it) }) return@forEach
+            // 16/12 : une appli cachée le reste, même si elle revient sous un autre nom (lanceur TV puis lanceur classique)
+            if (hiddenApp666(label, pkg)) { hidden += pkg; return@forEach }
             val launch = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return@forEach
             val banner = runCatching { info.activityInfo.loadBanner(pm) }.getOrNull()
                 ?: runCatching { pm.getApplicationBanner(pkg) }.getOrNull()
