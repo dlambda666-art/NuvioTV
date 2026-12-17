@@ -215,6 +215,7 @@ object StreamAutoPlaySelector {
             found += Triple(s, e, e)
         }
         // 666TVF : émission datée (WWE Raw) : un fichier daté d'un autre jour est un autre épisode
+        if (twinMismatch666(text, season, episode)) return 2
         if (dateMismatch(text, airDateFor(season, episode))) return 2
         if (found.isEmpty()) return 1
         return if (found.any { (s, a, b) -> s == season && episode in a..b }) 0 else 2
@@ -308,11 +309,47 @@ object StreamAutoPlaySelector {
     fun otherEpisode666(stream: Stream, season: Int?, episode: Int?, dated: Boolean, airDate: String?): Boolean {
         if (!dated && airDate == null) return false
         val text = textOf(stream)
+        if (twinMismatch666(text, season, episode)) return true
         if (airDate != null && dateMismatch(text, airDate)) return true
         return !hasDate(text) && (season == null || episode == null || episodeRank(stream, season, episode) != 0)
     }
 
     @Volatile var episodeHint666: Pair<Int, Int>? = null
+
+    /**
+     * 17/12 : deux épisodes datés le même jour dans la fiche (RAW 1751 du lundi 14, RAW 1752 du mardi 15, tous
+     * deux « 15/12 ») : la date américaine exacte de chacun (« saison:épisode » → 2026-12-14 / 2026-12-15).
+     * Pour eux, la marge de ± 2 jours ne suffit plus : le fichier doit porter le jour exact.
+     */
+    private val twins666 = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun rememberTwin666(season: Int, episode: Int, usDate: String) {
+        if (twins666.size > 200) twins666.clear()
+        twins666["$season:$episode"] = usDate
+    }
+
+    fun twinDateFor666(season: Int?, episode: Int?): String? =
+        if (season == null || episode == null) null else twins666["$season:$episode"]
+
+    /** Règle pure (testée) : jumeau connu, fichier daté, mais pas du jour exact → autre épisode. */
+    fun twinMismatch666(text: String, season: Int?, episode: Int?): Boolean {
+        val exact = twinDateFor666(season, episode)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: return false
+        val dates = datesIn(text)
+        return dates.isNotEmpty() && exact !in dates
+    }
+
+    /**
+     * Règle pure (testée) : jumeaux d'après la fiche (saison, épisode, date de sortie) — mémorisés par rememberTwin666.
+     */
+    fun noteTwinsFromMeta666(videos: List<Triple<Int, Int, String>>) {
+        videos.filter { it.first > 0 && it.second > 0 && Regex("\\d{4}-\\d{2}-\\d{2}.*").matches(it.third) }
+            .groupBy { it.first to it.third.take(10) }
+            .filterValues { g -> g.map { it.second }.distinct().size > 1 }
+            .forEach { (k, g) ->
+                val base = java.time.LocalDate.parse(k.second).minusDays(1)
+                g.map { it.second }.distinct().sorted().forEachIndexed { i, e -> rememberTwin666(k.first, e, base.plusDays(i.toLong()).toString()) }
+            }
+    }
 
     /** Les liens d'un autre épisode (émission datée) passent en bas, marqués « ⚠ Autre épisode ? ». */
     private fun otherEpisodeLast666(group: AddonStreams): AddonStreams {

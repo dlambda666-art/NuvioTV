@@ -223,9 +223,10 @@ private fun EpisodeRow(
         Surface(
             onClick = onOpen,
             modifier = modifier.weight(1f),
+            // 17/12 (David) : les bandeaux des épisodes transparents, on voit la pièce derrière
             colors = ClickableSurfaceDefaults.colors(
-                containerColor = NuvioTheme.colors.BackgroundCard,
-                focusedContainerColor = NuvioTheme.colors.BackgroundElevated
+                containerColor = Color.Black.copy(alpha = 0.30f),
+                focusedContainerColor = Color.Black.copy(alpha = 0.50f)
             ),
             border = ClickableSurfaceDefaults.border(
                 focusedBorder = Border(

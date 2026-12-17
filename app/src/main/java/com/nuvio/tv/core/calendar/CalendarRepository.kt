@@ -46,7 +46,12 @@ data class CalendarEpisode(
     val airInstant: Instant,
     val addonBaseUrl: String?,
     /** Identifiant de l'épisode chez aiometadata (tt…:saison:épisode), comme à la lecture. */
-    val videoId: String? = null
+    val videoId: String? = null,
+    /**
+     * 17/12 (RAW 1751 et 1752, tous deux fiche du 15/12) : rang de l'épisode quand la série a plusieurs
+     * épisodes le même jour (0, 1…), -1 sinon. Des jumeaux ne sont pas « le même épisode renuméroté ».
+     */
+    val twinRank666: Int = -1
 ) {
     val key: String get() = "$seriesId:$season:$episode"
     /**
@@ -55,10 +60,12 @@ data class CalendarEpisode(
      * a crié une 2e fois). Jour de diffusion à ±1 jour près.
      */
     val dayKeys666: List<String> get() {
+        if (twinRank666 >= 0) return emptyList()
         val d = airInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate()
         return listOf(d.minusDays(1), d, d.plusDays(1)).map { "$seriesId@$it" }
     }
-    val dayKey666: String get() = "$seriesId@" + airInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate()
+    val dayKey666: String get() = "$seriesId@" + airInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate() +
+        (if (twinRank666 >= 0) "#$episode" else "")
     val code: String get() = "S%02dE%02d".format(season, episode)
     fun airDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate = airInstant.atZone(zone).toLocalDate()
     fun hasAired(now: Instant = Instant.now()): Boolean = !airInstant.isAfter(now)
@@ -130,6 +137,7 @@ class CalendarRepository @Inject constructor(
                     async { metaSemaphore.withPermit { episodesFor(seed, force) } }
                 }.awaitAll()
             }.flatten()
+                .let(::markTwins666)
                 .filter { !it.airInstant.isBefore(from) && !it.airInstant.isAfter(to) }
                 .sortedBy { it.airInstant }
         }
@@ -637,4 +645,24 @@ internal fun pickSameDay666(
 ): Triple<String, Pair<Int, Int>, java.time.Instant>? {
     val near = videos.filter { kotlin.math.abs(java.time.Duration.between(it.third, air).toHours()) <= 36 }
     return near.sortedWith(compareBy({ if (it.second.first == season) 0 else 1 }, { kotlin.math.abs(java.time.Duration.between(it.third, air).toMinutes()) })).firstOrNull()
+}
+
+/**
+ * Règle pure (testée) — 17/12 : épisodes d'une même série et saison sortis le même jour (fiche) = jumeaux,
+ * numérotés dans l'ordre (RAW 1751 → 0, RAW 1752 → 1). La date américaine attendue dans le nom du fichier
+ * (veille de la fiche + rang) est retenue pour la lecture et l'enregistrement.
+ */
+fun markTwins666(list: List<CalendarEpisode>): List<CalendarEpisode> {
+    val groups = list.filter { it.season > 0 && it.episode > 0 }
+        .groupBy { Triple(it.seriesId, it.season, it.airInstant.atZone(java.time.ZoneOffset.UTC).toLocalDate()) }
+        .filterValues { g -> g.map { it.episode }.distinct().size > 1 }
+    if (groups.isEmpty()) return list
+    val rank = HashMap<String, Int>()
+    groups.forEach { (k, g) ->
+        g.map { it.episode }.distinct().sorted().forEachIndexed { i, e ->
+            rank["${k.first}:${k.second}:$e"] = i
+            com.nuvio.tv.core.player.StreamAutoPlaySelector.rememberTwin666(k.second, e, k.third.minusDays(1).plusDays(i.toLong()).toString())
+        }
+    }
+    return list.map { ep -> rank[ep.key]?.let { ep.copy(twinRank666 = it) } ?: ep }
 }

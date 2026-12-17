@@ -678,7 +678,8 @@ class StreamScreenViewModel @Inject constructor(
 
             // 26/11 (NXT cherché au 28/10) : fiche pas en cache (lancé depuis l'accueil, une annonce…) → on la
             // demande (5 s max) pour connaître la vraie date de diffusion avant de lancer les cavaliers
-            if (season != null && episode != null && StreamAutoPlaySelector.airDateFor(season, episode) == null) {
+            // 17/12 : émission datée → la fiche aussi pour repérer deux épisodes le même jour (RAW 1751 / 1752)
+            if (season != null && episode != null && (StreamAutoPlaySelector.airDateFor(season, episode) == null || StreamAutoPlaySelector.datedShow666)) {
                 runCatching {
                     val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
                     val meta = kotlinx.coroutines.withTimeoutOrNull(5_000) {
@@ -686,6 +687,7 @@ class StreamScreenViewModel @Inject constructor(
                             .firstOrNull { it is com.nuvio.tv.core.network.NetworkResult.Success || it is com.nuvio.tv.core.network.NetworkResult.Error }
                             ?.let { (it as? com.nuvio.tv.core.network.NetworkResult.Success)?.data }
                     }
+                    meta?.videos?.let { vs -> StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
                     val released = meta?.videos
                         ?.firstOrNull { it.id == videoId || (it.season == season && it.episode == episode) }
                         ?.released?.take(10)?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }
@@ -955,6 +957,7 @@ class StreamScreenViewModel @Inject constructor(
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {
             metaRepository.getCachedMeta(contentType, metaId)?.videos
+                ?.also { vs -> StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
                 ?.firstOrNull { it.id == videoId || (it.season == season && it.episode == episode) }
                 ?.released
         }.getOrNull()?.take(10)?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }
