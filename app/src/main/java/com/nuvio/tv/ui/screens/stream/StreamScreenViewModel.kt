@@ -690,8 +690,10 @@ class StreamScreenViewModel @Inject constructor(
                     meta?.videos?.let { vs -> StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
                     val released = meta?.videos
                         ?.firstOrNull { it.id == videoId || (it.season == season && it.episode == episode) }
-                        ?.released?.take(10)?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }
-                    if (released != null) StreamAutoPlaySelector.airDateHint666 = Triple(season, episode, released)
+                        ?.released?.let { StreamAutoPlaySelector.usableAirDate666(it) }
+                    // 17/12 : la date du calendrier (lancé depuis « Sortis récemment ») passe avant celle de la fiche
+                    val air = StreamAutoPlaySelector.calendarDateFor666(season, episode) ?: released
+                    if (air != null) StreamAutoPlaySelector.airDateHint666 = Triple(season, episode, air)
                 }
             }
             val streamLoadInner = launch {
@@ -964,7 +966,9 @@ class StreamScreenViewModel @Inject constructor(
         // 26/11 : lancé depuis le calendrier, la fiche n'est pas toujours en cache : on garde la date déjà posée
         // pour CET épisode (garde anti-vieux-Raw) au lieu de l'effacer
         val kept = StreamAutoPlaySelector.airDateHint666?.takeIf { it.first == season && it.second == episode }
-        StreamAutoPlaySelector.airDateHint666 = released?.let { Triple(season, episode, it) } ?: kept
+        // 17/12 : calendrier d'abord, puis la fiche (sauf date dans le futur), puis la date déjà posée
+        val air = StreamAutoPlaySelector.calendarDateFor666(season, episode) ?: StreamAutoPlaySelector.usableAirDate666(released)
+        StreamAutoPlaySelector.airDateHint666 = air?.let { Triple(season, episode, it) } ?: kept
     }
 
     private fun shouldAttemptEmbeddedMetaStreamLookup(): Boolean {

@@ -1305,6 +1305,7 @@ private fun PlaybackNavHost(
                     val usDate = ep.airInstant.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate().toString()
                     // garde anti-vieux-Raw : la date de diffusion est connue même si la fiche n'est pas en cache
                     com.nuvio.tv.core.player.StreamAutoPlaySelector.airDateHint666 = Triple(ep.season, ep.episode, usDate)
+                    com.nuvio.tv.core.player.StreamAutoPlaySelector.calendarDate666 = Triple(ep.season, ep.episode, usDate)
                     navController.navigate(
                         Screen.Stream.createRoute(
                             videoId = ep.videoId ?: "${ep.seriesId}:${ep.season}:${ep.episode}",

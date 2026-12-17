@@ -40,4 +40,13 @@ class Jumeaux666Test {
         assertEquals("2027-01-05", StreamAutoPlaySelector.twinDateFor666(7, 2))
         assertEquals(null, StreamAutoPlaySelector.twinDateFor666(7, 3))
     }
+
+    @Test
+    fun `17-12 date de fiche dans le futur ignoree`() {
+        val today = java.time.LocalDate.parse("2026-12-17")
+        assertEquals(null, StreamAutoPlaySelector.usableAirDate666("2026-12-21T04:00:00.000Z", today))
+        assertEquals("2026-12-15", StreamAutoPlaySelector.usableAirDate666("2026-12-15T04:00:00.000Z", today))
+        assertEquals("2026-12-18", StreamAutoPlaySelector.usableAirDate666("2026-12-18", today))
+        assertEquals(null, StreamAutoPlaySelector.usableAirDate666("bientôt", today))
+    }
 }

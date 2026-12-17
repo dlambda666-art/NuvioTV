@@ -176,7 +176,7 @@ class MetaDetailsViewModel @Inject constructor(
             Ready666.set(meta.id, Ready666.State.SEARCHING)
             // émission datée (Raw) : la date de l'épisode, pour ne jamais dire « Prêt » sur un vieux Raw
             if (target.second != null && target.third != null) {
-                meta.videos.firstOrNull { it.id == target.first }?.released?.take(10)
+                meta.videos.firstOrNull { it.id == target.first }?.released?.let { com.nuvio.tv.core.player.StreamAutoPlaySelector.usableAirDate666(it) }
                     ?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }
                     ?.let { com.nuvio.tv.core.player.StreamAutoPlaySelector.airDateHint666 = Triple(target.second!!, target.third!!, it) }
             }

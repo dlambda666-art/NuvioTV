@@ -227,6 +227,21 @@ object StreamAutoPlaySelector {
      */
     @Volatile var airDateHint666: Triple<Int, Int, String>? = null
 
+    /**
+     * 17/12 (RAW 1752 « John Cena Classic ») : date posée par le calendrier au lancement. Elle passe avant celle de la
+     * fiche de l'écran des flux (aiometadata datait l'épisode 51 du 21/12, une date dans le futur → rien ne se lançait).
+     */
+    @Volatile var calendarDate666: Triple<Int, Int, String>? = null
+
+    fun calendarDateFor666(season: Int?, episode: Int?): String? =
+        calendarDate666?.takeIf { it.first == season && it.second == episode }?.third
+
+    /** Règle pure (testée) : une date de fiche dans le futur (plus d'un jour) pour un épisode qu'on lance est fausse. */
+    fun usableAirDate666(released: String?, today: java.time.LocalDate = java.time.LocalDate.now()): String? {
+        val d = released?.take(10)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: return null
+        return if (d.isAfter(today.plusDays(1))) null else d.toString()
+    }
+
     fun airDateFor(season: Int?, episode: Int?): String? =
         airDateHint666?.takeIf { it.first == season && it.second == episode }?.third
 
