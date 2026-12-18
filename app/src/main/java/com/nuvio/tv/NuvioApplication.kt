@@ -129,6 +129,16 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 26/11 (réparation) : le lien entre les deux Shield démarre avec l'appli elle-même, pas seulement avec
         // l'écran de Frank. Android relance l'appli en fond (service « toujours revenir ») sans ouvrir l'écran :
         // la Shield du bas était allumée mais ne répondait plus à celle du haut (Enregistrements vides).
+        // 18/12 : les épisodes jumeaux (RAW 1751 / 1752) survivent aux redémarrages
+        runCatching {
+            val jp = getSharedPreferences("666tv_jumeaux", MODE_PRIVATE)
+            com.nuvio.tv.core.player.StreamAutoPlaySelector.loadTwins666(
+                (jp.getString("j", "") ?: "").split(';').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+            )
+            com.nuvio.tv.core.player.StreamAutoPlaySelector.twinSaver666 = { m ->
+                jp.edit().putString("j", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+            }
+        }
         runCatching { com.nuvio.tv.core.tools.Lien666.start(this) }
         // 12/12 : l'essai anti-pub est retiré → la Shield reprend son DNS normal (45 s après le démarrage)
         val app666 = this

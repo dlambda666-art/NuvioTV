@@ -338,19 +338,37 @@ object StreamAutoPlaySelector {
      */
     private val twins666 = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** 18/12 : gardé sur la Shield (Frank redémarre à chaque mise à jour et oubliait les jumeaux). */
+    @Volatile var twinSaver666: ((Map<String, String>) -> Unit)? = null
+
+    fun loadTwins666(saved: Map<String, String>) { twins666.putAll(saved) }
+
     fun rememberTwin666(season: Int, episode: Int, usDate: String) {
         if (twins666.size > 200) twins666.clear()
-        twins666["$season:$episode"] = usDate
+        if (twins666.put("$season:$episode", usDate) != usDate) runCatching { twinSaver666?.invoke(HashMap(twins666)) }
     }
 
     fun twinDateFor666(season: Int?, episode: Int?): String? =
         if (season == null || episode == null) null else twins666["$season:$episode"]
 
-    /** Règle pure (testée) : jumeau connu, fichier daté, mais pas du jour exact → autre épisode. */
+    /**
+     * Règle pure (testée) : jumeau connu → seul un fichier daté du jour exact est le bon. 18/12 : un lien SANS date
+     * (Lumio « WWE.Raw… S34E51 ») non plus : son numéro ne départage pas deux épisodes du même jour (il relançait le 1751).
+     */
     fun twinMismatch666(text: String, season: Int?, episode: Int?): Boolean {
         val exact = twinDateFor666(season, episode)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: return false
-        val dates = datesIn(text)
-        return dates.isNotEmpty() && exact !in dates
+        return exact !in datesIn(text)
+    }
+
+    /**
+     * Règle pure (testée) — 18/12 : le dernier lien gardé (« réutiliser le dernier lien ») d'une émission datée n'est
+     * relancé que s'il porte une date qui convient (jumeaux : le jour exact). Sinon on refait le choix.
+     */
+    fun cachedLinkOk666(text: String, season: Int?, episode: Int?): Boolean {
+        if (!datedShow666) return true
+        if (datesIn(text).isEmpty()) return false
+        if (twinMismatch666(text, season, episode)) return false
+        return !dateMismatch(text, airDateFor(season, episode))
     }
 
     /**

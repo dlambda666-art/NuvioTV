@@ -429,7 +429,11 @@ class StreamScreenViewModel @Inject constructor(
                 // 01/12 (David) : un REMUX gardé par une ancienne version n'est jamais relancé tout seul
                 val cachedRemux666 = cached != null && com.nuvio.tv.core.player.StreamAutoPlaySelector
                     .isRemuxText(listOfNotNull(cached.streamName, cached.filename).joinToString(" "))
-                if (cached != null && !cachedRemux666) {
+                // 18/12 (RAW 1752 qui relançait le 1751 par un vieux lien Lumio sans date) : émission datée → lien daté du bon jour
+                val cachedOk666 = cached == null || com.nuvio.tv.core.player.StreamAutoPlaySelector.cachedLinkOk666(
+                    listOfNotNull(cached.streamName, cached.filename).joinToString(" "), season, episode
+                )
+                if (cached != null && !cachedRemux666 && cachedOk666) {
                     autoPlayHandledForSession = true
                     resolvedAutoPlayTarget = true
                     val isCachedTorrent = cached.infoHash != null && cached.url.isNullOrBlank()

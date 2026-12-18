@@ -49,4 +49,18 @@ class Jumeaux666Test {
         assertEquals("2026-12-18", StreamAutoPlaySelector.usableAirDate666("2026-12-18", today))
         assertEquals(null, StreamAutoPlaySelector.usableAirDate666("bientôt", today))
     }
+
+    @Test
+    fun `18-12 lien sans date refuse pour un jumeau, vieux lien garde refuse`() {
+        markTwins666(listOf(ep(50, "2026-12-15T04:00:00Z"), ep(51, "2026-12-15T04:00:00Z")))
+        val lumio = "Lumio WWE.Raw.Saison.34.2026 S34E51 FRENCH 1080p"
+        assertTrue(StreamAutoPlaySelector.twinMismatch666(lumio, 34, 51))
+        StreamAutoPlaySelector.datedShow666 = true
+        try {
+            assertFalse(StreamAutoPlaySelector.cachedLinkOk666(lumio, 34, 51))
+            assertFalse(StreamAutoPlaySelector.cachedLinkOk666("WWE.RAW.2026.12.14.FRENCH.1080p.mkv", 34, 51))
+            assertTrue(StreamAutoPlaySelector.cachedLinkOk666("WWE.RAW.2026.12.15.FRENCH.1080p.mkv", 34, 51))
+        } finally { StreamAutoPlaySelector.datedShow666 = false }
+        assertTrue(StreamAutoPlaySelector.cachedLinkOk666(lumio, 34, 51))   // pas une émission datée : inchangé
+    }
 }
