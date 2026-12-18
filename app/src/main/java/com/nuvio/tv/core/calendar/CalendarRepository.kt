@@ -239,6 +239,9 @@ class CalendarRepository @Inject constructor(
      * diffusé le même jour (± 1 jour) et on lance celui-là. Sinon l'épisode du calendrier tel quel.
      */
     suspend fun playTarget666(ep: CalendarEpisode): CalendarEpisode = runCatching {
+        // 18/12 (John Cena Classic = RAW 1752, S34E51) : deux épisodes le même jour → on lance CELUI du calendrier.
+        // La fiche d'aiometadata n'en avait qu'un ce jour-là (le 50) : « même jour » relançait le 1751.
+        if (ep.twinRank666 >= 0) return@runCatching ep
         val meta: Meta = withTimeoutOrNull(10_000) {
             metaRepository.getMetaFromPrimaryAddon("series", ep.seriesId)
                 .firstOrNull { it is NetworkResult.Success || it is NetworkResult.Error }
