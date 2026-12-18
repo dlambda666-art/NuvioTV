@@ -29,4 +29,6 @@ fun Abattoir666Layer(visible: Boolean, modifier: Modifier = Modifier, fade: () -
     if (alpha <= 0f) return
     // 04/12 (David) : plus d'Abattoir : l'entrée est le cimetière de l'écran de veille (lune + neige)
     Entree666Layer(modifier, alpha = alpha * fade().coerceIn(0f, 1f))
+    // 18/12 (David) : la cendre grise qui tombe, façon Silent Hill
+    Cendres666Layer(modifier, alpha = alpha * fade().coerceIn(0f, 1f))
 }
