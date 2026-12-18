@@ -706,6 +706,9 @@ class StreamRepositoryImpl @Inject constructor(
         if (behaviorHints?.bingeGroup?.startsWith("666|") != true) return null
         val release = title?.lineSequence()?.firstOrNull()?.trim().orEmpty()
         if (release.isBlank()) return null
+        // 18/12 (John Cena Classic caché) : « Wwe Monday Night Raw (2026) » n'est pas un nom de fichier mais un titre
+        // générique ; deux cavaliers (Comet666 / Lumio) l'emploient pour des épisodes DIFFÉRENTS → pas un doublon
+        if (com.nuvio.tv.core.streams.PluginDedup666.isGenericTitle(release)) return null
         val normalized = release.lowercase()
             .replace(Regex("\\.(mkv|mp4|avi|m2ts|ts)$"), "")
             .replace(Regex("[^a-z0-9]+"), " ")

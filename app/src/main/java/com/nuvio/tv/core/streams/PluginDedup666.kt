@@ -47,6 +47,15 @@ class PluginDedup666 {
                 else -> 200
             } + pluginRank.coerceIn(0, 99)
 
+        /**
+         * Règle pure (testée) — 18/12 : « Titre (2026) » ou « Titre » sans rien d'autre (ni épisode, ni date, ni
+         * qualité, ni groupe) = titre générique, pas un nom de release : ne sert pas à repérer un doublon.
+         */
+        fun isGenericTitle(release: String): Boolean {
+            val t = release.trim()
+            return Regex("^[\\p{L}' :&!?,-]+( \\(\\d{4}\\))?$").matches(t)
+        }
+
         /** Clé « empreinte » d'un torrent (null s'il n'en a pas). */
         fun hashKey(hash: String?): String? =
             hash?.trim()?.lowercase()?.takeIf { it.length >= 32 }?.let { "h:$it" }

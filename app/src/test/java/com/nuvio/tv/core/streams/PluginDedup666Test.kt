@@ -36,4 +36,12 @@ class PluginDedup666Test {
         assertEquals(null, PluginDedup666.hashKey("abc"))
         assertEquals("h:" + "b".repeat(40), PluginDedup666.hashKey("B".repeat(40)))
     }
+
+    @org.junit.Test
+    fun `18-12 titre generique pas une release`() {
+        org.junit.Assert.assertTrue(PluginDedup666.isGenericTitle("Wwe Monday Night Raw (2026)"))
+        org.junit.Assert.assertTrue(PluginDedup666.isGenericTitle("WWE Raw"))
+        org.junit.Assert.assertFalse(PluginDedup666.isGenericTitle("WWE Monday Night Raw 2026 12 14 1080p WEB MULTi H265-SkY"))
+        org.junit.Assert.assertFalse(PluginDedup666.isGenericTitle("The.Lord.of.the.Rings.S03E03.MULTi.2160p"))
+    }
 }
