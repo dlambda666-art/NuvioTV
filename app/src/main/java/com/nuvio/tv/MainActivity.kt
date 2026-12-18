@@ -1490,19 +1490,6 @@ open class MainActivity : ComponentActivity() {
                                                 addonBaseUrl = null
                                             )
                                         }
-                                    // 666TVF (11/11) : plus aucune adresse French-Stream ne répond depuis 3 h → la cloche, une fois
-                                    if (!inPlayerNow666 && runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.VfCheck666.takeFsDownAlert() } }.getOrDefault(false)) {
-                                        found = found + com.nuvio.tv.core.calendar.CalendarEpisode(
-                                            seriesId = "alerte:frenchstream",
-                                            seriesName = "French-Stream",
-                                            poster = null,
-                                            season = 0,
-                                            episode = 0,
-                                            title = "Aucune adresse ne répond (${com.nuvio.tv.core.tools.VfCheck666.fsHosts().joinToString { it.removePrefix("https://") }}) et Frank n'a pas trouvé la nouvelle : dis-le à Claude",
-                                            airInstant = java.time.Instant.now(),
-                                            addonBaseUrl = null
-                                        )
-                                    }
                                     // 666TVF (11/11) : les deux Shield ne se parlent plus depuis 3 jours → la cloche, une fois
                                     if (!inPlayerNow666 && runCatching { com.nuvio.tv.core.tools.Lien666.takeSilentAlert(applicationContext) }.getOrDefault(false)) {
                                         found = found + com.nuvio.tv.core.calendar.CalendarEpisode(
@@ -3153,7 +3140,6 @@ internal fun filmAnnouncement666(f: com.nuvio.tv.core.tools.VfWatcher666.Found) 
 
 // 666TVF : textes des annonces (bannière dans 666TVF, bannière par-dessus Orange, journal).
 internal fun announceTitle666(episodes: List<com.nuvio.tv.core.calendar.CalendarEpisode>): String = when {
-    episodes.all { it.seriesId == "alerte:frenchstream" } -> "⚠️ French-Stream ne répond plus"
     episodes.all { it.seriesId == "alerte:lien666" } -> "⚠️ Les deux Shield ne se parlent plus"
     episodes.all { it.seriesId.startsWith("alerte:") } -> "⚠️ Plugin en panne"
     episodes.all { it.seriesId.startsWith("sport:") } -> "🥊 C'est l'heure du combat"
@@ -3176,7 +3162,6 @@ internal fun announceLogText666(ep: com.nuvio.tv.core.calendar.CalendarEpisode):
     ep.seriesId.startsWith("serie:") -> "📺 ${ep.seriesName} saison ${ep.season} en VF (série pas encore suivie)"
     ep.seriesId.startsWith("film:") -> "🔔 ${ep.seriesName} (film) en VF"
     ep.seriesId.startsWith("ple:") -> "🤼 ${ep.seriesName} (PLE) en VF"
-    ep.seriesId == "alerte:frenchstream" -> "⚠️ French-Stream ne répond plus"
     ep.seriesId == "alerte:lien666" -> "⚠️ Les deux Shield ne se parlent plus depuis 3 jours"
     ep.seriesId.startsWith("alerte:") -> "⚠️ ${ep.seriesName} ne renvoie plus rien"
     ep.seriesId.startsWith("sport:") -> "🥊 ${ep.seriesName} · c'est l'heure du combat"

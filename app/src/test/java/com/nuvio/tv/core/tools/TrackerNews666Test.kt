@@ -1,0 +1,24 @@
+package com.nuvio.tv.core.tools
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TrackerNews666Test {
+    @Test
+    fun `18-12 nouveautes des trackers - film en VF sure 1080p garde, le reste ecarte`() {
+        val sucre = TrackerNews666.parse("Le.Sucre.De.La.Vie.2026.FRENCH.1080p.WEB.H264-XXX")!!
+        assertEquals("Le Sucre De La Vie", sucre.title)
+        assertEquals(2026, sucre.year)
+        assertEquals("Soy", TrackerNews666.parse("Soy (2026) MULTi VFF 2160p WEB-DL")?.title)
+        assertNull(TrackerNews666.parse("Film.2026.VOSTFR.1080p.WEB"))               // VOSTFR seul
+        assertNull(TrackerNews666.parse("Film.2026.FRENCH.720p.WEB"))                // 720p
+        assertNull(TrackerNews666.parse("Film.2026.FRENCH.HDCAM.1080p"))             // version cinéma
+        assertNull(TrackerNews666.parse("Serie.S01E03.FRENCH.1080p.WEB"))            // série
+        assertNull(TrackerNews666.parse("Film.2026.ENGLISH.1080p.WEB"))              // pas de VF
+        assertTrue(TrackerNews666.isNew(sucre, 2026))
+        assertFalse(TrackerNews666.isNew(TrackerNews666.parse("The.Game.1997.FRENCH.2160p.UHD")!!, 2026))
+    }
+}

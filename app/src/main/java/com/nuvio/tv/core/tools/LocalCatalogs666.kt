@@ -127,11 +127,11 @@ object LocalCatalogs666 {
                     "&air_date.lte=$today&without_genres=99%2C10763%2C10764%2C10766%2C10767%2C10762&vote_count.gte=10&sort_by=popularity.desc&page=$page"
             }
         )
-        // 666TVF (11/11) : d'abord les derniers ajouts EN VF de French-Stream (son flux de nouveautés)
-        val news = runCatching { VfCheck666.fsNews() }.getOrDefault(emptyList())
+        // 18/12 : d'abord les derniers films EN VF des trackers (YggReborn, C411) ; French-Stream retiré
+        val news = runCatching { TrackerNews666.latest(25) }.getOrDefault(emptyList())
         for ((type, paths) in sources) {
             val cands = LinkedHashMap<Int, Pair<String, String?>>()
-            for (n in news.filter { it.series == (type == "series") }.take(25)) {
+            for (n in news.filter { type == "movie" }) {
                 val kind = if (type == "series") "tv" else "movie"
                 val res = tmdb("/search/$kind?language=fr-FR&query=${java.net.URLEncoder.encode(n.title, "UTF-8")}", key)?.optJSONArray("results")
                 val id = VfCheck666.pickTmdb(res, n.title, type == "series", today.year - 1, today.toString()) ?: continue

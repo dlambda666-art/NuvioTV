@@ -131,6 +131,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // la Shield du bas était allumée mais ne répondait plus à celle du haut (Enregistrements vides).
         // 18/12 (Super Frank apprend) : le savoir partagé (décalages d'épisode, cavaliers menteurs / faibles…)
         runCatching { com.nuvio.tv.core.tools.Savoir666.init(this) }
+        runCatching { com.nuvio.tv.core.tools.TrackerNews666.init(this) }
         // 18/12 : les épisodes jumeaux (RAW 1751 / 1752) survivent aux redémarrages
         runCatching {
             val jp = getSharedPreferences("666tv_jumeaux", MODE_PRIVATE)

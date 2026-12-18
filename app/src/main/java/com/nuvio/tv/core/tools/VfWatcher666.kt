@@ -51,8 +51,14 @@ class VfWatcher666 @Inject constructor(
             runCatching { cleanCinemaOnly() }
             prefs.edit().putLong("cinema_clean_at", System.currentTimeMillis()).apply()
         }
+        // 18/12 : toutes les heures, les nouveautés VF des trackers ; un film nouveau → passage tout de suite
+        runCatching { trackerTick666() }
         if (System.currentTimeMillis() - prefs.getLong("at", 0L) < INTERVAL_MS) return null
         val names = LinkedHashMap<String, Cand>()
+        // 18/12 : d'abord les films passés en VF sur les trackers (YggReborn, C411), comme ceux que David voit sur Flemmix
+        runCatching { trackerCandidates666() }.getOrDefault(emptyList()).forEach { (id, cand) ->
+            if (id !in names && names.size < MAX_CANDIDATES) names[id] = cand
+        }
         // 666TVF (09/11) : plus de liste de Frank (mis en pause par Hugging Face) : TMDB seulement.
         // 666TVF (03/11) : + les sorties VOD / Blu-ray récentes, sans présélection
         val known = prefs.getStringSet("vf_known", emptySet()).orEmpty()
@@ -353,6 +359,46 @@ class VfWatcher666 @Inject constructor(
     private var lastHorrorIds: Set<String> = emptySet()
 
     /** Sorties VOD / Blu-ray des 75 derniers jours (France puis USA), les plus vues d'abord. */
+    /**
+     * 18/12 (French-Stream retiré) : toutes les heures, Comet666 lit les dernières sorties de films sur YggReborn et
+     * C411 (mode « news666 ») ; TrackerNews666 garde la VF sûre en 1080p / 4K de cette année et de l'an dernier.
+     */
+    private suspend fun trackerTick666() {
+        if (System.currentTimeMillis() - prefs.getLong("tracker_at", 0L) < TRACKER_EVERY_MS) return
+        prefs.edit().putLong("tracker_at", System.currentTimeMillis()).apply()
+        val comet = pluginManager.enabledScrapers.first().firstOrNull { it.id.substringAfterLast(':').lowercase() == "comet666" } ?: return
+        val res = withTimeoutOrNull(90_000) {
+            runCatching { Background666.paced { pluginManager.executeScraper(comet, "news666", "movie", null, null) } }.getOrNull()
+        }.orEmpty()
+        val releases = res.mapNotNull { r -> r.title?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() } }
+        val fresh = TrackerNews666.save(releases)
+        if (fresh.isNotEmpty()) prefs.edit().remove("at").apply()   // nouveau film en VF : on vérifie tout de suite
+    }
+
+    /** Les films VF des trackers → fiche TMDB (titre exact, cette année ou l'an dernier) → IMDb. */
+    private suspend fun trackerCandidates666(): List<Pair<String, Cand>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val key = BuildConfig.TMDB_API_KEY
+        if (key.isBlank()) return@withContext emptyList()
+        val today = LocalDate.now()
+        val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
+        TrackerNews666.latest(MAX_TRACKER).mapNotNull { item ->
+            val q = java.net.URLEncoder.encode(item.title, "UTF-8")
+            val raw = Http666.get("https://api.themoviedb.org/3/search/movie?api_key=$key&language=fr-FR&query=$q" +
+                (item.year?.let { "&year=$it" } ?: ""), 15_000) ?: return@mapNotNull null
+            val results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
+            val tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString()) ?: return@mapNotNull null
+            val o = (0 until (results?.length() ?: 0)).mapNotNull { results?.optJSONObject(it) }.firstOrNull { it.optInt("id") == tmdbId }
+            val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
+            val released = o?.optString("release_date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val imdb = idCache.getString(tmdbId.toString(), null) ?: Http666.get(
+                "https://api.themoviedb.org/3/movie/$tmdbId/external_ids?api_key=$key", 15_000
+            )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
+                ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(tmdbId.toString(), it).apply() }
+            val name = o?.optString("title")?.takeIf { it.isNotBlank() } ?: item.title
+            imdb?.let { it to Cand(name + (item.year?.let { y -> " ($y)" } ?: ""), poster, released, tmdbId) }
+        }
+    }
+
     private suspend fun recentReleases(): List<Pair<String, Cand>> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val key = BuildConfig.TMDB_API_KEY
         if (key.isBlank()) return@withContext emptyList()
@@ -459,7 +505,9 @@ class VfWatcher666 @Inject constructor(
 
     companion object {
         const val INTERVAL_MS = 12L * 3600 * 1000
-        const val MAX_CANDIDATES = 140   // 11/12 : + la liste horreur
+        const val MAX_CANDIDATES = 170   // 11/12 : + la liste horreur ; 18/12 : + les nouveautés des trackers
+        const val MAX_TRACKER = 30
+        const val TRACKER_EVERY_MS = 3_600_000L
         const val MAX_TMDB = 40
         const val MAX_CINEMA = 20
         const val MAX_HORROR = 80

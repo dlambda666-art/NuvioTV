@@ -25,13 +25,6 @@ class Lien666Test {
         assertEquals(m, Groups666.merged(m, b))
     }
 
-    @Test fun `moteur VF - orange apres 2 jours sans nouveaute`() {
-        val h = 3600_000L
-        assertFalse(VfCheck666.newsStale(0L, 100 * h))
-        assertFalse(VfCheck666.newsStale(10 * h, 40 * h))
-        assertTrue(VfCheck666.newsStale(10 * h, 60 * h))
-    }
-
     @Test fun `Shield muettes - cloche apres 3 jours sans echange, une fois`() {
         val d = 24 * 3600_000L
         assertFalse(Lien666.silentTooLong(0L, false, 10 * d))        // jamais échangé : pas d'alerte

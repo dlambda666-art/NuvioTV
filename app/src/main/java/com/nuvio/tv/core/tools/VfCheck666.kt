@@ -9,16 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 import java.text.Normalizer
 import java.time.LocalDate
 
@@ -29,8 +23,7 @@ import java.time.LocalDate
  *  2. en abonnement / gratuit sur une grande plateforme FR ou BE qui double (Netflix, Prime, Disney+,
  *     Canal+, Max, Apple TV, Paramount+, TF1, M6, France TV, Arte, Auvio…) → VF ; les chaînes de
  *     niche (Shadowz, Insomnia…, souvent VOSTFR) ne comptent pas, la location / l'achat non plus ;
- *  3. sinon la fiche French-Stream : VF / VOSTFR, et un film récent en version cinéma (CAM, TS, MD…)
- *     ne compte pas ;
+ *  3. sinon les nouveautés VF des trackers (18/12, à la place de French-Stream, retiré) ;
  *  4. une piste française entendue à la lecture, ou une VF trouvée par le guetteur → VF.
  * Les listes « VF » n'affichent que ce qui est confirmé. Verdicts gardés sur la Shield.
  */
@@ -47,75 +40,6 @@ object VfCheck666 {
 
     private const val TAG = "VfCheck666"
     private const val PREFS = "666tv_vfcheck"
-    /**
-     * Adresses de French-Stream (le site en change souvent). La 1re qui répond est retenue ;
-     * si elle tombe, on essaie les autres. Nouvelle adresse = l'ajouter ici (09/11 : fs23.lol).
-     */
-    val FS_HOSTS = listOf("https://fs23.lol", "https://maj.french-stream.pink", "https://french-stream.pink")
-    @Volatile private var fsIndex = 0
-    private val FS: String get() = fsHosts().let { it[fsIndex % it.size] }
-
-    // ---------- French-Stream qui déménage (15/11) ----------
-    /** Pages où French-Stream annonce son adresse du moment (et ses miroirs). */
-    private val FS_PORTALS = listOf("https://french-stream.net", "https://french-stream.club", "https://maj.french-stream.pink")
-
-    /** Les adresses à essayer : celles retrouvées toutes seules d'abord (la dernière qui marche), puis celles écrites ici. */
-    fun fsHosts(): List<String> =
-        (prefs()?.getString("fs_learned", null).orEmpty().split(' ').filter { it.startsWith("https://") } + FS_HOSTS).distinct()
-
-    /**
-     * Règle pure (testée) : les adresses de French-Stream citées dans une page (liens, redirections).
-     * Garde « french-stream.* », « *.french-stream.* » et « fsNN.* » ; écarte les sites frères
-     * (french-manga…) et ce qu'on connaît déjà.
-     */
-    fun fsCandidates(html: String, known: Collection<String>): List<String> =
-        Regex("""https?://((?:[a-z0-9-]+\.)*(?:french-stream|fs\d{1,3})\.[a-z]{2,10})""", RegexOption.IGNORE_CASE)
-            .findAll(html).map { "https://" + it.groupValues[1].lowercase() }
-            .filter { it !in known }
-            .distinct().toList()
-
-    /** Vrai si la page d'accueil est bien French-Stream (et pas une page de pub ou un parking). */
-    fun looksLikeFs(html: String?): Boolean =
-        html != null && Regex("<title>[^<]*french[ -]?stream", RegexOption.IGNORE_CASE).containsMatchIn(html) &&
-            html.contains("engine/", ignoreCase = true).or(html.contains("Films avec VF", ignoreCase = true))
-
-    private fun fetchPage(url: String): Pair<String, String?>? = runCatching {
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 10_000; c.readTimeout = 15_000; c.instanceFollowRedirects = true
-        c.setRequestProperty("User-Agent", "Mozilla/5.0")
-        try {
-            val body = if (c.responseCode in 200..299) c.inputStream.bufferedReader().readText() else null
-            (c.url.protocol + "://" + c.url.host) to body   // c.url = adresse finale après redirection
-        } finally { c.disconnect() }
-    }.getOrNull()
-
-    /**
-     * Toutes les adresses connues sont mortes : on va lire les pages d'annonce de French-Stream, on
-     * suit les redirections, on vérifie chaque nouvelle adresse et on retient celle qui marche
-     * (au plus une recherche toutes les 6 h). Vrai si une nouvelle adresse a été trouvée.
-     */
-    private fun rediscoverFs(): Boolean {
-        val p = prefs() ?: return false
-        val now = System.currentTimeMillis()
-        if (now - p.getLong("fs_rediscover_at", 0L) < 6 * 3_600_000L) return false
-        p.edit().putLong("fs_rediscover_at", now).apply()
-        val known = fsHosts()
-        val candidates = LinkedHashSet<String>()
-        (FS_PORTALS + known).distinct().forEach { u ->
-            val page = fetchPage(u) ?: return@forEach
-            if (page.first !in known && page.first.startsWith("https://")) candidates += page.first
-            page.second?.let { candidates += fsCandidates(it, known) }
-        }
-        val found = candidates.firstOrNull { looksLikeFs(fetchPage(it)?.second) } ?: return false
-        val learned = (listOf(found) + p.getString("fs_learned", null).orEmpty().split(' ').filter { it.startsWith("https://") })
-            .distinct().take(3)
-        p.edit().putString("fs_learned", learned.joinToString(" ")).apply()
-        fsIndex = 0
-        Log.i(TAG, "French-Stream a déménagé : nouvelle adresse retenue")
-        ctx?.let { runCatching { Announce666.log(it, "🏠 French-Stream a déménagé : Frank a retrouvé sa nouvelle adresse (${found.removePrefix("https://")})", "moteur VF") } }
-        return true
-    }
-
     enum class Tag { DUB, DUB_SUB, SUB, NONE }
     fun isVf(t: Tag?) = t == Tag.DUB || t == Tag.DUB_SUB
 
@@ -126,9 +50,6 @@ object VfCheck666 {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val running = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Tag?>>()
     private val gate = Semaphore(4)
-    private val fsPace = Mutex()
-    @Volatile private var fsNextAt = 0L
-    @Volatile private var fsBlockedUntil = 0L
 
     // ---------- règles pures (testées) ----------
 
@@ -161,31 +82,7 @@ object VfCheck666 {
 
     fun norm(s: String?): String = Normalizer.normalize(s.orEmpty(), Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
-    private fun canon(s: String?) = norm(s).split(' ').filter { it.isNotBlank() && it != "1" }.joinToString(" ")
-
-    data class FsItem(val title: String, val href: String, val series: Boolean, val tag: Tag, val year: Int?)
-
-    /** Résultats de la recherche French-Stream (HTML de search.php), règle pure testée. */
-    fun parseSearch(html: String): List<FsItem> {
-        val out = ArrayList<FsItem>()
-        val blocks = html.split(Regex("""<div class=['"]search-item""")).drop(1)
-        for (b in blocks) {
-            val series = b.startsWith(" search-series")
-            val rawTitle = Regex("""class=['"]search-title['"]>([^<]*)<""").find(b)?.groupValues?.get(1)?.trim().orEmpty()
-                .replace("&amp;", "&").replace("&#039;", "'").replace("&quot;", "\"")
-            if (rawTitle.isBlank()) continue
-            val href = Regex("""location\.href=['"]([^'"]+)['"]""").find(b)?.groupValues?.get(1)
-                ?: Regex("""&quot;l&quot;:&quot;(.*?)&quot;""").find(b)?.groupValues?.get(1)?.replace("\\/", "/")
-                ?: continue
-            val year = Regex("""\((19|20)\d{2}\)""").find(rawTitle)?.value?.substring(1, 5)?.toIntOrNull()
-            val title = rawTitle.replace(Regex("""\s*-\s*s[ée]rie\s*$""", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("""\(?\d{4}\)?"""), "").replace(Regex("""[\s\-–]+(Saison|S|Season)\s*\d+""", RegexOption.IGNORE_CASE), "").trim()
-            val page = href.substringBefore('?').substringAfterLast('/').removeSuffix(".html")
-            val isSeries = series || Regex("saison|season|/s-tv/", RegexOption.IGNORE_CASE).containsMatchIn("$rawTitle $href")
-            out += FsItem(title, href, isSeries, languageTag("$rawTitle $page"), year)
-        }
-        return out
-    }
+    fun canon(s: String?) = norm(s).split(' ').filter { it.isNotBlank() && it != "1" }.joinToString(" ")
 
     /** Fusion des étiquettes de plusieurs fiches du même titre (comme Frank). */
     fun merge(tags: List<Tag>): Tag {
@@ -341,67 +238,14 @@ object VfCheck666 {
             if (provisional && imdb.startsWith("tt")) enqueueStreamCheck(imdb, if (series) "series" else "movie")
             return Tag.DUB
         }
-        // 3. French-Stream
+        // 3. 18/12 : les nouveautés VF des trackers (YggReborn, C411), à la place de French-Stream (retiré)
         val titles = listOf(d.optString("title").ifBlank { d.optString("name") }, d.optString("original_title").ifBlank { d.optString("original_name") })
             .filter { it.isNotBlank() }.distinctBy { canon(it) }
-        val tag = frenchStream(titles, series, year, recent) ?: return null
+        val tag = if (!series && titles.any { TrackerNews666.hasVf(canon(it), year) }) Tag.DUB else Tag.NONE
         store(ids, tag, recent)
         // 4. dernier recours de Frank : tes sources de liens, en douce (le 1er cavalier, quand tu ne regardes rien)
         if (!isVf(tag) && imdb.startsWith("tt")) enqueueStreamCheck(imdb, if (series) "series" else "movie")
         return tag
-    }
-
-    /** [path] commence par « / ». Essaie l'adresse retenue, puis les autres. */
-    private suspend fun fsRequest(path: String, body: String?): String? {
-        if (System.currentTimeMillis() < fsBlockedUntil) return null
-        var rediscovered = false
-        var tries = fsHosts().size
-        while (tries-- > 0) {
-            val base = FS
-            fsPace.withLock {
-                val wait = fsNextAt - System.currentTimeMillis()
-                if (wait > 0) delay(wait)
-                fsNextAt = System.currentTimeMillis() + 1_200
-            }
-            val text = runCatching {
-                val c = URL(base + path).openConnection() as HttpURLConnection
-                c.connectTimeout = 10_000; c.readTimeout = 15_000
-                c.setRequestProperty("User-Agent", "Mozilla/5.0")
-                c.setRequestProperty("Referer", "$base/")
-                if (body != null) {
-                    c.requestMethod = "POST"; c.doOutput = true
-                    c.setRequestProperty("Origin", base)
-                    c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                    c.outputStream.use { it.write(body.toByteArray()) }
-                }
-                try {
-                    if (c.responseCode !in 200..299) null else c.inputStream.bufferedReader().readText()
-                } finally { c.disconnect() }
-            }.getOrNull()
-            if (text != null) {
-                // French-Stream bloque : on ne prend pas un blocage pour un « pas de VF », on attend
-                if (Regex("just a moment|cf-chl|captcha|too many requests", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
-                    fsBlockedUntil = System.currentTimeMillis() + 15 * 60_000L
-                    return null
-                }
-                fsUp()
-                return text
-            }
-            fsIndex++   // cette adresse ne répond pas : la suivante
-            // 16/11 : c'est peut-être la Shield qui n'a plus internet (câble, box qui redémarre) :
-            // alors ni « French-Stream ne répond pas », ni recherche d'une nouvelle adresse.
-            if (tries == 0 && !Net666.shouldBlameService(serviceAnswered = false, shieldOnline = Net666.internetUp())) {
-                fsBlockedUntil = System.currentTimeMillis() + 5 * 60_000L
-                return null
-            }
-            // 15/11 : plus aucune adresse connue ne répond → Frank cherche la nouvelle, puis réessaie une fois
-            if (tries == 0 && !rediscovered) {
-                rediscovered = true
-                if (rediscoverFs()) tries = 1
-            }
-        }
-        fsAllDown()
-        return null
     }
 
     // ---------- Mémoire partagée (11/11) ----------
@@ -431,34 +275,8 @@ object VfCheck666 {
         return n
     }
 
-    /** Ligne « Moteur VF » : jours depuis la dernière nouveauté lue (règle pure testée : orange à 2 jours). */
-    fun newsStale(lastNewsAt: Long, now: Long): Boolean = lastNewsAt > 0 && now - lastNewsAt > 2 * 24 * 3600_000L
-
-    // ---------- Nouveautés French-Stream (11/11) ----------
-
-    data class FsNews(val title: String, val series: Boolean, val vf: Boolean)
-
-    /** Flux RSS des nouveautés French-Stream, règle pure testée : « Film en VF » / « Serie Episode VF ». */
-    fun parseRss(xml: String): List<FsNews> =
-        xml.split("<item").drop(1).mapNotNull { item ->
-            val raw = Regex("""<title>(?:<!\[CDATA\[)?(.*?)(?:]]>)?</title>""", RegexOption.DOT_MATCHES_ALL).find(item)?.groupValues?.get(1)
-                ?.replace("&amp;", "&")?.replace("&#039;", "'")?.replace("&quot;", "\"")?.trim().orEmpty()
-            if (raw.isBlank()) return@mapNotNull null
-            val cats = Regex("""<category>(?:<!\[CDATA\[)?(.*?)(?:]]>)?</category>""", RegexOption.DOT_MATCHES_ALL).find(item)?.groupValues?.get(1).orEmpty()
-            val series = Regex("""(?i)saison\s*\d+|s[ée]rie""").containsMatchIn("$raw $cats")
-            val title = raw.replace(Regex("""(?i)\s*[-–]\s*saison\s*\d+.*$"""), "").trim()
-            val vf = Regex("""(?i)\bFilm en VF\b|\bEpisode VF\b""").containsMatchIn(cats)
-            FsNews(title, series, vf)
-        }
-
-    /** Les derniers ajouts EN VF de French-Stream (films puis séries). Vide si le site se tait. */
-    suspend fun fsNews(): List<FsNews> =
-        listOf("films", "s-tv").flatMap { cat ->
-            fsRequest("/engine/rss.php?do=cat&category=$cat", null)?.let { parseRss(it) }.orEmpty()
-        }.filter { it.vf }.distinct().also { if (it.isNotEmpty()) prefs()?.edit()?.putLong("fs_news_at", System.currentTimeMillis())?.apply() }
-
     /**
-     * Règle pure (testée) : le bon titre TMDB pour un nom vu sur French-Stream (titre exact, français ou
+     * Règle pure (testée) : le bon titre TMDB pour un nom vu dans les nouveautés des trackers (titre exact, français ou
      * original). Films : sortis depuis [minYear] (des nouveautés, pas un vieux film du même nom).
      */
     fun pickTmdb(results: org.json.JSONArray?, title: String, series: Boolean, minYear: Int, today: String): Int? {
@@ -478,74 +296,16 @@ object VfCheck666 {
     }
 
     /**
-     * 11/11 : la ligne « Moteur VF » d'Outils 666. Interroge French-Stream (son flux de nouveautés) et
-     * résume ce que la Shield sait. (texte, état : vrai = ok, null = à surveiller, faux = en panne)
+     * La ligne « Moteur VF » d'Outils 666. 18/12 : French-Stream retiré (David) ; les nouveautés VF viennent
+     * des trackers (TrackerNews666, lues par le guetteur des sorties). (texte, état : vrai = ok, null = à surveiller)
      */
     suspend fun engineStatus(): Pair<String, Boolean?> {
-        val news = runCatching { fsNews() }.getOrDefault(emptyList())
         val all = prefs()?.all.orEmpty()
         val vf = all.count { (k, v) -> (k.startsWith("tt") || k.startsWith("tmdb:")) && (v as? String)?.startsWith("DUB") == true }
         val queue = prefs()?.getStringSet("stream_queue", emptySet()).orEmpty().size
-        val host = FS.removePrefix("https://")
         val known = "$vf titres VF connus · $queue en attente des cavaliers"
-        return when {
-            System.currentTimeMillis() < fsBlockedUntil -> "French-Stream ($host) bloque pour l'instant (15 min) · $known" to null
-            news.isNotEmpty() -> "French-Stream ($host) · ${news.size} nouveautés VF · $known" to true
-            newsStale(prefs()?.getLong("fs_news_at", 0L) ?: 0L, System.currentTimeMillis()) ->
-                "French-Stream répond mais n'annonce plus aucune nouveauté depuis 2 jours (page changée ?) · $known" to null
-            else -> "French-Stream ne répond pas (${fsHosts().joinToString { it.removePrefix("https://") }}) · Frank cherche sa nouvelle adresse toutes les 6 h · $known" to false
-        }
-    }
-
-    // ---------- French-Stream muet : la cloche (11/11) ----------
-
-    private fun fsAllDown(now: Long = System.currentTimeMillis()) {
-        val p = prefs() ?: return
-        if (p.getLong("fs_down_since", 0L) == 0L) p.edit().putLong("fs_down_since", now).apply()
-    }
-
-    private fun fsUp() {
-        val p = prefs() ?: return
-        if (p.getLong("fs_down_since", 0L) != 0L || p.getBoolean("fs_down_alerted", false))
-            p.edit().remove("fs_down_since").remove("fs_down_alerted").apply()
-    }
-
-    /** Règle pure (testée) : aucune adresse ne répond depuis 3 h → on sonne, une fois par panne. */
-    fun fsDownShouldAlert(since: Long, alerted: Boolean, now: Long): Boolean =
-        since > 0 && !alerted && now - since >= 3 * 3600_000L
-
-    /** Vrai une seule fois par panne : toutes les adresses French-Stream se taisent. */
-    fun takeFsDownAlert(now: Long = System.currentTimeMillis()): Boolean {
-        val p = prefs() ?: return false
-        if (!fsDownShouldAlert(p.getLong("fs_down_since", 0L), p.getBoolean("fs_down_alerted", false), now)) return false
-        // 16/11 : pas d'alerte si c'est la Shield qui est coupée d'internet en ce moment
-        if (!Net666.internetUp()) return false
-        p.edit().putBoolean("fs_down_alerted", true).apply()
-        return true
-    }
-
-    private suspend fun frenchStream(titles: List<String>, series: Boolean, year: Int?, recent: Boolean): Tag? {
-        for (title in titles) {
-            val html = fsRequest("/engine/ajax/search.php", "query=${URLEncoder.encode(title, "UTF-8")}&page=1") ?: return null
-            val matches = parseSearch(html).filter { it.series == series && canon(it.title) == canon(title) &&
-                (series || year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1) }
-            if (matches.isEmpty()) continue
-            var tag = merge(matches.map { it.tag })
-            if (tag == Tag.NONE) {
-                val page = fsRequest(matches.first().href.let { if (it.startsWith("/")) it else "/$it" }, null) ?: return null
-                val field = Regex("""id=["']film_lang["'][^>]*>([\s\S]*?)</span>""", RegexOption.IGNORE_CASE).find(page)?.groupValues?.get(1)
-                tag = if (field == null) Tag.NONE else languageTag(field.replace(Regex("<[^>]+>"), " "))
-            }
-            // film récent en VF : pas une version cinéma (CAM, TS, MD…)
-            if (isVf(tag) && !series && recent) {
-                val page = fsRequest(matches.first().href.let { if (it.startsWith("/")) it else "/$it" }, null)
-                val quality = page?.let { Regex("""id=["']film_quality["'][^>]*>([\s\S]*?)</span>""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) }
-                    ?.replace(Regex("<[^>]+>"), " ")?.trim().orEmpty()
-                if (CAM_RELEASE.containsMatchIn(quality)) return if (tag == Tag.DUB_SUB) Tag.SUB else Tag.NONE
-            }
-            return tag
-        }
-        return Tag.NONE
+        val news = TrackerNews666.status()
+        return "$news · $known" to (if (TrackerNews666.fresh()) true else null)
     }
 
     /**
