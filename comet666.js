@@ -968,11 +968,43 @@ function investigation(why, ygg) {
 
 // 666TVF (07/11) : trace envoyée à Frank pour l'enquête (titres et compteurs seulement :
 // jamais de clé, de passkey ni d'adresse de source).
-var COMET_VERSION = '1.1.47';
+var COMET_VERSION = '1.1.48';
 async function trace(data) { }   // 666TVF (09/11) : Frank en pause chez Hugging Face — plus de traces
 
 // --- Point d'entrée appelé par 666TV --------------------------------------
+// 666TVF (18/12, David : French-Stream retiré) : « news666 » = les dernières sorties de FILMS sur tes trackers
+// (YggReborn, C411), sans recherche : le guetteur des sorties de Frank les lit toutes les heures et ne garde que la
+// VF sûre en 1080p / 4K. Une ligne par release (titre = nom de la release), aucun lien de lecture.
+async function trackerNews() {
+    var out = [], seen = {};
+    function keep(xml, label) {
+        parseTorznab(xml, false, 0, 0, label).forEach(function (t) {
+            if (seen[t.hash]) return;
+            seen[t.hash] = 1;
+            out.push({ name: 'Comet666 nouveautés · ' + label, title: t.release, url: 'https://news666.invalid/' + t.hash,
+                provider: 'Comet666', type: 'direct' });
+        });
+    }
+    var ygg = setting('yggreborn');
+    var tasks = [];
+    if (ygg) {
+        tasks.push(getText(YGGREBORN_URL + '?t=movie&limit=100&apikey=' + encodeURIComponent(ygg)).then(function (x) { keep(x, 'YggReborn'); }));
+        tasks.push(getText(YGGREBORN_URL + '?t=search&cat=2000&limit=100&apikey=' + encodeURIComponent(ygg)).then(function (x) { keep(x, 'YggReborn'); }));
+    }
+    TRACKERS.forEach(function (t) {
+        var k = setting(t.key);
+        if (!k) return;
+        tasks.push(getText(t.base + '?t=movie&limit=100&apikey=' + encodeURIComponent(k)).then(function (x) { keep(x, t.label); }));
+        tasks.push(getText(t.base + '?t=search&cat=2000&limit=100&apikey=' + encodeURIComponent(k)).then(function (x) { keep(x, t.label); }));
+    });
+    await Promise.all(tasks.map(function (p) { return p.catch(function () { }); }));
+    return out;
+}
+
 async function getStreams(tmdbId, mediaType, season, episode) {
+    if (String(tmdbId) === 'news666') {
+        try { return await trackerNews(); } catch (e) { return []; }
+    }
     var t0 = Date.now();
     var probe = String(tmdbId).replace(/^tmdb:/i, '') !== '603' && !(typeof SCRAPER_SETTINGS !== 'undefined' && SCRAPER_SETTINGS && SCRAPER_SETTINGS.__health);
     if (probe) await trace({ phase: 'start', id: String(tmdbId), type: mediaType, s: season, e: episode });
@@ -1187,4 +1219,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _trackerNews: trackerNews, _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor };
