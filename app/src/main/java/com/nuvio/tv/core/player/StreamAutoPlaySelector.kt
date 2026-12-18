@@ -36,11 +36,11 @@ object StreamAutoPlaySelector {
             it.streams.any { stream -> stream.isDirectDebrid() }
         }
         if (installedOrder.isEmpty()) {
-            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
+            return (directDebridEntries + remainingEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::learnedLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
         }
         val (addonEntries, pluginEntries) = remainingEntries.partition { it.addonName in addonRankByName }
         val orderedAddons = addonEntries.sortedBy { addonRankByName.getValue(it.addonName) }
-        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
+        return (directDebridEntries + orderedAddons + pluginEntries).sortedBy { plugin666Rank(it.addonName) }.map(::dvOnlyLast666).map(::learnedLast666).map(::otherFilmLast666).map(::otherEpisodeLast666)
     }
 
     /**
@@ -200,6 +200,8 @@ object StreamAutoPlaySelector {
      */
     fun episodeRank(stream: Stream, season: Int?, episode: Int?): Int {
         if (season == null || episode == null) return 0
+        // 18/12 (Super Frank apprend) : lien d'un épisode voisin chez un cavalier qui numérote décalé → le bon
+        if (isLearned666(stream)) return 0
         val text = listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename)
             .joinToString(" ")
         val found = ArrayList<Triple<Int, Int, Int>>()
@@ -323,13 +325,33 @@ object StreamAutoPlaySelector {
      */
     fun otherEpisode666(stream: Stream, season: Int?, episode: Int?, dated: Boolean, airDate: String?): Boolean {
         if (!dated && airDate == null) return false
+        if (isLearned666(stream)) return false
         val text = textOf(stream)
+        // 18/12 (Super Frank apprend) : ⚠ déjà accepté (regardé ≥ 10 min) chez ce cavalier pour cette série
+        if (!hasDate(text) && com.nuvio.tv.core.tools.Savoir666.trustedNow(seriesHint666, cavalier666(stream))) return false
         if (twinMismatch666(text, season, episode)) return true
         if (airDate != null && dateMismatch(text, airDate)) return true
         return !hasDate(text) && (season == null || episode == null || episodeRank(stream, season, episode) != 0)
     }
 
     @Volatile var episodeHint666: Pair<Int, Int>? = null
+
+    /** 18/12 : la série affichée (id IMDb), pour ce que Frank a appris d'elle (Savoir666). */
+    @Volatile var seriesHint666: String? = null
+
+    const val LEARNED_666 = "↔ Appris · "
+    fun isLearned666(stream: Stream): Boolean = stream.name?.startsWith(LEARNED_666) == true
+
+    /** 18/12 : dans un groupe, les cavaliers menteurs (VF) ou faibles à cette heure passent après les autres. */
+    private fun learnedLast666(group: AddonStreams): AddonStreams {
+        val series = seriesHint666
+        val ranked = group.streams.withIndex().sortedWith(
+            compareBy<IndexedValue<Stream>> { if (isLearned666(it.value)) 0 else 1 }
+                .thenBy { com.nuvio.tv.core.tools.Savoir666.rankNow(series, cavalier666(it.value)) }
+                .thenBy { it.index }
+        ).map { it.value }
+        return if (ranked == group.streams) group else group.copy(streams = ranked)
+    }
 
     /**
      * 17/12 : deux épisodes datés le même jour dans la fiche (RAW 1751 du lundi 14, RAW 1752 du mardi 15, tous
@@ -607,6 +629,8 @@ object StreamAutoPlaySelector {
                         .thenBy { com.nuvio.tv.core.tools.Proven666.activeRank(it) }
                         // 6/12 (cerveau) : un cavalier qui rate souvent chez toi passe après les autres
                         .thenBy { com.nuvio.tv.core.tools.Cerveau666.cavalierRank(cavalier666(it)) }
+                        // 18/12 (Super Frank apprend) : menteur sur la VF de cette série, ou faible à cette heure
+                        .thenBy { com.nuvio.tv.core.tools.Savoir666.rankNow(seriesHint666, cavalier666(it)) }
                         // 666TVF (11/11) : un 1080p prêt passe avant un 4K à télécharger
                         .thenBy { cacheRank(it) }
                         .thenByDescending { it.qualityValue }

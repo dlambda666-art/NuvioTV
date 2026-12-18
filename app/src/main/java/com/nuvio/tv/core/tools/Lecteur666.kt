@@ -30,6 +30,7 @@ object Lecteur666 {
         firstImageSeen = true
         val ms = if (startedAt > 0) android.os.SystemClock.elapsedRealtime() - startedAt else 0L
         Cerveau666.sourceOk(context, cavalier, ms)
+        Savoir666.firstImage()
         Cerveau666.playStarted(context)
     }
 

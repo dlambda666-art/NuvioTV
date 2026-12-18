@@ -268,6 +268,8 @@ object Cerveau666 {
         val cav = org.json.JSONObject()
         cavaliers(context).forEach { (n, t) -> cav.put(n, org.json.JSONArray(listOf(t.first, t.second, t.third, p.getLong("src_ms_$n", 0L)))) }
         o.put("cavaliers", cav)
+        // 18/12 : ce que Frank a appris de l'usage (Savoir666) voyage aussi
+        o.put("savoir", Savoir666.exportJson(context))
         o
     }.getOrDefault(org.json.JSONObject())
 
@@ -308,6 +310,7 @@ object Cerveau666 {
         }
         ed.apply()
         refreshBad(context)
+        o.optJSONObject("savoir")?.let { runCatching { Savoir666.importJson(context, it) } }
         if (newSeries > 0) Announce666.log(context, "🧠 Un seul cerveau : Frank connaît maintenant le générique de $newSeries série(s) apprise(s) sur l'autre Shield", "cerveau")
         newSeries
     }.getOrDefault(0)

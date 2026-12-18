@@ -723,6 +723,7 @@ class PlayerRuntimeController(
     }
 
     fun onCleared() {
+        runCatching { com.nuvio.tv.core.tools.Savoir666.linkEnd(context) }
         releasePlayer()
         stopTorrentStream()
         startupLoadingReportJob?.cancel()

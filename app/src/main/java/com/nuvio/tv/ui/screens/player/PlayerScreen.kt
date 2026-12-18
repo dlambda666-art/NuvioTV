@@ -1600,6 +1600,9 @@ fun PlayerScreen(
                     onAddonFilterSelected = { viewModel.onEvent(PlayerEvent.OnSourceAddonFilterSelected(it)) },
                     onStreamSelected = { viewModel.onEvent(PlayerEvent.OnSourceStreamSelected(it)) },
                     onExpandStreams = { viewModel.controller.expandSourceFilteredStreamsIfNeeded() },
+                    onWrongEpisode = if (uiState.currentSeason != null && uiState.currentEpisode != null) {
+                        { viewModel.controller.wrongEpisode666() }
+                    } else null,
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }

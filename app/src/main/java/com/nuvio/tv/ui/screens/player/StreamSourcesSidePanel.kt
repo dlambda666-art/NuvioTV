@@ -67,6 +67,8 @@ internal fun StreamSourcesSidePanel(
     onAddonFilterSelected: (String?) -> Unit,
     onStreamSelected: (Stream) -> Unit,
     onExpandStreams: () -> Unit = {},
+    /** 18/12 : « ✗ Pas le bon épisode » (séries seulement). */
+    onWrongEpisode: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -225,6 +227,18 @@ internal fun StreamSourcesSidePanel(
                     style = MaterialTheme.typography.headlineSmall,
                     color = NuvioTheme.colors.TextPrimary
                 )
+
+                if (onWrongEpisode != null) {
+                    DialogButton(
+                        text = "✗ Pas le bon épisode",
+                        onClick = {
+                            userMovedFromFirstResult = false
+                            firstResultFocusAssigned = false
+                            onWrongEpisode()
+                        },
+                        isPrimary = false
+                    )
+                }
 
                 DialogButton(
                     text = stringResource(R.string.sources_close),

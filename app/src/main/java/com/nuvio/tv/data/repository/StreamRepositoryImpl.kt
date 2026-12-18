@@ -340,6 +340,11 @@ class StreamRepositoryImpl @Inject constructor(
                         if (hiddenUncached) continue
                         // 666TVF : fichier annoncé VF mais sans piste française (déjà essayé) → plus jamais proposé
                         if (com.nuvio.tv.core.tools.NoFrench666.isLiar(context, stream.getEffectiveInfoHash())) continue
+                        // 18/12 : lien écarté par « Pas le bon épisode » pour CET épisode (30 jours)
+                        if (season != null && episode != null && com.nuvio.tv.core.tools.Savoir666.wrongNow(
+                                videoId.substringBefore(':'), season, episode,
+                                stream.behaviorHints?.filename ?: stream.title?.lineSequence()?.firstOrNull()
+                            )) continue
                         // 18/11 (piège Raw) : émission datée → un fichier daté d'un autre jour (vieux Raw) n'est pas proposé
                         if (com.nuvio.tv.core.player.StreamAutoPlaySelector.dateMismatch(
                                 listOfNotNull(stream.name, stream.title, stream.description, stream.behaviorHints?.filename).joinToString(" "),

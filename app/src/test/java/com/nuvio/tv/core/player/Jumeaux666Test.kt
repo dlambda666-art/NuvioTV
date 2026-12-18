@@ -63,4 +63,15 @@ class Jumeaux666Test {
         } finally { StreamAutoPlaySelector.datedShow666 = false }
         assertTrue(StreamAutoPlaySelector.cachedLinkOk666(lumio, 34, 51))   // pas une émission datée : inchangé
     }
+
+    @Test
+    fun `18-12 lien appris (episode voisin) compte comme le bon episode`() {
+        val st = com.nuvio.tv.domain.model.Stream(
+            name = StreamAutoPlaySelector.LEARNED_666 + "ép. 50 · Lumio", title = "Wwe Raw S34E50", description = null,
+            url = "https://x/l", ytId = null, infoHash = null, fileIdx = null, externalUrl = null, behaviorHints = null,
+            addonName = "Les 4 cavaliers", addonLogo = null
+        )
+        assertEquals(0, StreamAutoPlaySelector.episodeRank(st, 34, 51))
+        assertFalse(StreamAutoPlaySelector.otherEpisode666(st, 34, 51, true, "2026-12-14"))
+    }
 }

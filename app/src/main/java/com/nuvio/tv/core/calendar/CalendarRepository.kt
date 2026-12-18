@@ -19,6 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -95,6 +96,14 @@ class CalendarRepository @Inject constructor(
     private val debridSettingsDataStore: com.nuvio.tv.data.local.DebridSettingsDataStore,
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context
 ) {
+    init {
+        // 18/12 (Super Frank apprend) : « Pas le bon épisode » dans le lecteur → la VF de cet épisode est oubliée
+        // (plus de « VF dispo », le guetteur recommence ; le mauvais lien est écarté pour lui)
+        com.nuvio.tv.core.tools.Savoir666.forgetVf = { sid, s, e ->
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { forget666(setOf("$sid:$s:$e")) } }
+        }
+    }
+
     private data class SeriesSeed(val id: String, val name: String, val poster: String?, val addonBaseUrl: String?)
 
     private data class CachedEpisodes(val at: Long, val episodes: List<CalendarEpisode>)
@@ -437,6 +446,8 @@ class CalendarRepository @Inject constructor(
                             // 666TVF : un « MULTi (VF ?) » ne prouve rien (AHS S13 : c'était du polonais).
                             // Le calendrier n'annonce que de la VF sûre.
                             result.title.contains("VF ?") || result.title.contains("VF?") -> "VF pas sûre"
+                            // 18/12 : écarté par « Pas le bon épisode »
+                            com.nuvio.tv.core.tools.Savoir666.wrongNow(episode.seriesId, ps, pe, result.title.lineSequence().firstOrNull()) -> "pas le bon épisode (dit par David)"
                             // 666TVF (07/11) : bon épisode, bonne date, pas de VOSTFR, pas de 720p
                             else -> CalendarVfRule666.rejectReason(text666, result.quality, ps, pe, airDates666)
                         }

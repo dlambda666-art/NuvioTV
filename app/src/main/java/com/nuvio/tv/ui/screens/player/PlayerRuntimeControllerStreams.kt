@@ -2037,3 +2037,47 @@ private fun PlayerRuntimeController.playNextCloudLibraryFile(
         }
     }
 }
+
+/**
+ * 18/12 (David : John Cena Classic rangé par Lumio sous l'épisode 50) — « ✗ Pas le bon épisode » dans la liste des
+ * liens du lecteur : ce lien est écarté pour cet épisode (30 jours), la VF de l'épisode est oubliée (le guetteur
+ * recommence), et Frank va chercher les liens des épisodes voisins (un avant, un après), en tête : « ↔ Ép. N ? ».
+ * Un lien voisin regardé ≥ 10 min apprend le décalage de ce cavalier pour cette série (Savoir666).
+ */
+internal fun PlayerRuntimeController.wrongEpisode666() {
+    val series = contentId?.substringBefore(':') ?: return
+    val s = currentSeason ?: return
+    val e = currentEpisode ?: return
+    val key = com.nuvio.tv.core.tools.Savoir666.lastKey
+        ?: com.nuvio.tv.core.tools.Savoir666.linkKey(null, currentRelease666 ?: _uiState.value.currentStreamName)
+    com.nuvio.tv.core.tools.Savoir666.markWrong(context, series, s, e, key)
+    runCatching { com.nuvio.tv.core.tools.Savoir666.forgetVf?.invoke(series, s, e) }
+    com.nuvio.tv.core.tools.Lecteur666.note(context, "✗ Pas le bon épisode (S${s}E$e) → épisodes voisins cherchés")
+    val type = contentType ?: "series"
+    _uiState.update {
+        val kept = it.sourceAllStreams.filterNot { st ->
+            com.nuvio.tv.core.tools.Savoir666.linkKey(null, st.behaviorHints?.filename ?: st.title?.lineSequence()?.firstOrNull()) == key
+        }
+        it.copy(isLoadingSourceStreams = true, sourceAllStreams = kept, sourceSelectedAddonFilter = null,
+            sourceFilteredStreams = kept.take(SOURCE_FILTER_PAGE_SIZE))
+    }
+    scope.launch {
+        val extra = mutableListOf<Stream>()
+        for (ne in listOf(e - 1, e + 1).filter { it > 0 }) {
+            var got: List<Stream> = emptyList()
+            withTimeoutOrNull(60_000) {
+                streamRepository.getStreamsFromAllAddons(type, "$series:$s:$ne", s, ne).collect { r ->
+                    if (r is NetworkResult.Success) got = r.data.flatMap { it.streams }
+                }
+            }
+            extra += got.filterNot { StreamAutoPlaySelector.isDiag666(it) }
+                .map { it.copy(name = "↔ Ép. $ne ? · " + it.name.orEmpty()) }
+        }
+        _uiState.update {
+            val all = extra + it.sourceAllStreams
+            sourceFilterFullList = all
+            it.copy(isLoadingSourceStreams = false, sourceAllStreams = all, sourceSelectedAddonFilter = null,
+                sourceFilteredStreams = all.take(SOURCE_FILTER_PAGE_SIZE))
+        }
+    }
+}

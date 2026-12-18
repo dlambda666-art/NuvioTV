@@ -225,6 +225,12 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
     }
     // 666TV : un lien qui charge sans jamais démarrer (titre qui pulse sans fin)
     // passe au lien suivant au bout de 25 s, au lieu de rester bloqué.
+    // 18/12 (Super Frank apprend) : le lecteur qui recharge pendant la lecture (libmpv) → noté pour ce cavalier
+    scope.launch {
+        _uiState.map { it.isBuffering }.distinctUntilChanged().collect { buffering ->
+            if (buffering && _playbackTimeline.value.currentPosition > 60_000L) runCatching { com.nuvio.tv.core.tools.Savoir666.stall(context) }
+        }
+    }
     scope.launch {
         var watchdog: kotlinx.coroutines.Job? = null
         _uiState.map { it.currentStreamUrl }.distinctUntilChanged().collect { url ->
@@ -236,6 +242,12 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 com.nuvio.tv.core.tools.Lecteur666.start(context,
                     "${st.contentName ?: st.title} · lien « ${(st.currentStreamName ?: st.currentStreamAddonName).orEmpty().lines().firstOrNull().orEmpty().take(50)} » ($host) · départ à ${_playbackTimeline.value.currentPosition / 1000} s",
                     com.nuvio.tv.core.player.StreamAutoPlaySelector.cavalierFromBinge666(currentStreamBingeGroup) ?: st.currentStreamAddonName)
+                // 18/12 (Super Frank apprend) : une note au début du lien, une à la fin
+                runCatching {
+                    com.nuvio.tv.core.tools.Savoir666.linkStart(context, contentId, currentSeason, currentEpisode,
+                        com.nuvio.tv.core.player.StreamAutoPlaySelector.cavalierFromBinge666(currentStreamBingeGroup) ?: st.currentStreamAddonName,
+                        st.currentStreamName, currentRelease666)
+                }
             }
             watchdog = scope.launch {
                 // 6/12 (David : « Reprendre depuis la morgue reste sur l'écran noir ») : le Rapport montrait une
@@ -314,6 +326,9 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 Log.i(PlayerRuntimeController.TAG, "No French audio track (${tracks.joinToString { it.language.orEmpty() }}) → next link")
                 // fichier menteur : plus jamais proposé (liste, lecture auto, guetteur, cloche)
                 com.nuvio.tv.core.tools.NoFrench666.remember(context, _uiState.value.currentStreamInfoHash)
+                // 18/12 : deux fois pour une même série → ce cavalier ment sur la VF de cette série
+                runCatching { com.nuvio.tv.core.tools.Savoir666.noFrench(context, contentId,
+                    com.nuvio.tv.core.player.StreamAutoPlaySelector.cavalierFromBinge666(currentStreamBingeGroup) ?: _uiState.value.currentStreamAddonName) }
                 _uiState.update { it.copy(error = NO_FRENCH_AUDIO_666) }
             }
         }

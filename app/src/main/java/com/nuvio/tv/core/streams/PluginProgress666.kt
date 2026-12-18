@@ -37,6 +37,10 @@ object PluginProgress666 {
     /** Fin de la recherche : ceux qui n'ont rien rendu sont « en veille » (hibernation) ou sans réponse. */
     @Synchronized fun finish(key: String, asleep: Set<String>) {
         val s = _search.value?.takeIf { it.key == key } ?: return
+        // 18/12 (Super Frank apprend) : un cavalier qui ne répond pas → noté (heures de faiblesse)
+        s.plugins.filter { it.state == State.RUNNING && it.name !in asleep }.forEach { p ->
+            runCatching { com.nuvio.tv.core.tools.Savoir666.app?.let { com.nuvio.tv.core.tools.Savoir666.trouble(it, p.name) } }
+        }
         _search.value = s.copy(plugins = s.plugins.map {
             if (it.state != State.RUNNING) it
             else if (it.name in asleep) it.copy(state = State.ASLEEP)

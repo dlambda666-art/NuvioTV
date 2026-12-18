@@ -700,6 +700,20 @@ class StreamScreenViewModel @Inject constructor(
                     if (air != null) StreamAutoPlaySelector.airDateHint666 = Triple(season, episode, air)
                 }
             }
+            // 18/12 (Super Frank apprend) : un cavalier qui numérote décalé pour cette série (Lumio : son épisode 50 =
+            // notre 51) → ses liens de l'épisode voisin, demandés en parallèle et proposés en tête « ↔ Appris »
+            var learned666: List<AddonStreams> = emptyList()
+            var lastRaw666: List<AddonStreams>? = null
+            launch {
+                val found = runCatching { fetchLearned666() }.getOrDefault(emptyList())
+                if (found.isEmpty()) return@launch
+                learned666 = found
+                lastRaw666?.let { raw ->
+                    val merged = mergeLearned666(raw, found)
+                    lastSuccessData = merged
+                    applySuccess(merged, isAllLoaded = false)
+                }
+            }
             val streamLoadInner = launch {
                 streamRepository.getStreamsFromAllAddons(
                     type = contentType,
@@ -707,7 +721,9 @@ class StreamScreenViewModel @Inject constructor(
                     season = season,
                     episode = episode,
                     forceRefresh = forceRefresh
-                ).collect { result ->
+                ).map { r ->
+                    if (r is NetworkResult.Success) { lastRaw666 = r.data; NetworkResult.Success(mergeLearned666(r.data, learned666)) } else r
+                }.collect { result ->
                     when (result) {
                         is NetworkResult.Success -> {
                             lastSuccessData = result.data
@@ -951,6 +967,42 @@ class StreamScreenViewModel @Inject constructor(
     }
 
     /** 666TVF : date de diffusion de l'épisode (fiche), pour écarter un vieux WWE Raw. */
+    /** 18/12 : les liens « appris » (épisode voisin chez un cavalier décalé), en tête de leur groupe. */
+    private fun mergeLearned666(raw: List<AddonStreams>, learned: List<AddonStreams>): List<AddonStreams> {
+        if (learned.isEmpty()) return raw
+        val byName = learned.groupBy { it.addonName }
+        val out = raw.map { g -> byName[g.addonName]?.let { l -> g.copy(streams = l.flatMap { it.streams } + g.streams) } ?: g }
+        return out + learned.filter { l -> raw.none { it.addonName == l.addonName } }
+    }
+
+    private suspend fun fetchLearned666(): List<AddonStreams> {
+        val s = season ?: return emptyList()
+        val e = episode ?: return emptyList()
+        if (contentType == "movie") return emptyList()
+        val series = (contentId?.takeIf { it.isNotBlank() } ?: videoId).substringBefore(":")
+        val offsets = com.nuvio.tv.core.tools.Savoir666.offsetsFor(context, series)
+        if (offsets.isEmpty()) return emptyList()
+        val out = mutableListOf<AddonStreams>()
+        for ((delta, cavs) in offsets.entries.groupBy({ it.value }, { it.key })) {
+            val ne = e + delta
+            if (ne <= 0) continue
+            var got: List<AddonStreams> = emptyList()
+            kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                streamRepository.getStreamsFromAllAddons(contentType, "$series:$s:$ne", s, ne).collect { r ->
+                    if (r is NetworkResult.Success) got = r.data
+                }
+            }
+            got.forEach { g ->
+                val keep = g.streams.filter { st ->
+                    com.nuvio.tv.core.tools.Savoir666.cavKey(StreamAutoPlaySelector.cavalier666(st) ?: g.addonName) in cavs &&
+                        !StreamAutoPlaySelector.isDiag666(st)
+                }.map { st -> st.copy(name = StreamAutoPlaySelector.LEARNED_666 + "ép. $ne · " + st.name.orEmpty()) }
+                if (keep.isNotEmpty()) out += g.copy(streams = keep)
+            }
+        }
+        return out
+    }
+
     private fun setAirDateHint666() {
         // 14/12 : titre du film, pour repérer un autre film au titre proche (« The Runner » au lieu de « Runner »)
         com.nuvio.tv.core.player.StreamAutoPlaySelector.filmTitleHint666 =
@@ -959,6 +1011,7 @@ class StreamScreenViewModel @Inject constructor(
         StreamAutoPlaySelector.datedShow666 = contentType != "movie" &&
             (com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(title) || com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(contentName))
         StreamAutoPlaySelector.episodeHint666 = if (season != null && episode != null) season to episode else null
+        StreamAutoPlaySelector.seriesHint666 = (contentId?.takeIf { it.isNotBlank() } ?: videoId).substringBefore(":")
         if (season == null || episode == null) return
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {
