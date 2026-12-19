@@ -383,22 +383,29 @@ class VfWatcher666 @Inject constructor(
         val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
         TrackerNews666.latest(MAX_TRACKER).mapNotNull { item ->
             val q = java.net.URLEncoder.encode(item.title, "UTF-8")
-            val raw = Http666.get("https://api.themoviedb.org/3/search/movie?api_key=$key&language=fr-FR&query=$q" +
-                (item.year?.let { "&year=$it" } ?: ""), 15_000) ?: return@mapNotNull null
-            val results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
-            val tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString()) ?: return@mapNotNull null
-            val o = (0 until (results?.length() ?: 0)).mapNotNull { results?.optJSONObject(it) }.firstOrNull { it.optInt("id") == tmdbId }
+            // 19/12 (Cat Cam : « 2025 » dans le nom de la release, sortie 2026 chez TMDB) : avec l'année, puis sans
+            var results: JSONArray? = null
+            var tmdbId: Int? = null
+            for (yearPart in listOfNotNull(item.year?.let { "&year=$it" }, "").distinct()) {
+                val raw = Http666.get("https://api.themoviedb.org/3/search/movie?api_key=$key&language=fr-FR&query=$q$yearPart", 15_000) ?: continue
+                results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
+                tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString())
+                if (tmdbId != null) break
+            }
+            val tid: Int = tmdbId ?: return@mapNotNull null
+            val found = results
+            val o = (0 until (found?.length() ?: 0)).mapNotNull { found?.optJSONObject(it) }.firstOrNull { it.optInt("id") == tid }
             // 19/12 : mêmes exclusions que les listes TMDB du guetteur : zéro romance (26/11), ni documentaire,
             // ni téléfilm, ni animation
             if (excludedGenres666(o?.optJSONArray("genre_ids"))) return@mapNotNull null
             val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
             val released = o?.optString("release_date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val imdb = idCache.getString(tmdbId.toString(), null) ?: Http666.get(
-                "https://api.themoviedb.org/3/movie/$tmdbId/external_ids?api_key=$key", 15_000
+            val imdb = idCache.getString(tid.toString(), null) ?: Http666.get(
+                "https://api.themoviedb.org/3/movie/$tid/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
-                ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(tmdbId.toString(), it).apply() }
+                ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(tid.toString(), it).apply() }
             val name = o?.optString("title")?.takeIf { it.isNotBlank() } ?: item.title
-            imdb?.let { it to Cand(name + (item.year?.let { y -> " ($y)" } ?: ""), poster, released, tmdbId) }
+            imdb?.let { it to Cand(name + (item.year?.let { y -> " ($y)" } ?: ""), poster, released, tid) }
         }
     }
 
