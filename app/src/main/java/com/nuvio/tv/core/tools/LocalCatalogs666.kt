@@ -136,6 +136,7 @@ object LocalCatalogs666 {
                 val res = tmdb("/search/$kind?language=fr-FR&query=${java.net.URLEncoder.encode(n.title, "UTF-8")}", key)?.optJSONArray("results")
                 val id = VfCheck666.pickTmdb(res, n.title, type == "series", today.year - 1, today.toString()) ?: continue
                 val o = (0 until (res?.length() ?: 0)).mapNotNull { res?.optJSONObject(it) }.firstOrNull { it.optInt("id") == id }
+                if (VfWatcher666.excludedGenres666(o?.optJSONArray("genre_ids"))) continue   // 19/12 : zéro romance
                 val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
                 cands.putIfAbsent(id, n.title to poster)
             }

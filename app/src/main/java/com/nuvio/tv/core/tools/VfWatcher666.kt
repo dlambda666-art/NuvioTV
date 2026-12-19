@@ -388,6 +388,9 @@ class VfWatcher666 @Inject constructor(
             val results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
             val tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString()) ?: return@mapNotNull null
             val o = (0 until (results?.length() ?: 0)).mapNotNull { results?.optJSONObject(it) }.firstOrNull { it.optInt("id") == tmdbId }
+            // 19/12 : mêmes exclusions que les listes TMDB du guetteur : zéro romance (26/11), ni documentaire,
+            // ni téléfilm, ni animation
+            if (excludedGenres666(o?.optJSONArray("genre_ids"))) return@mapNotNull null
             val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
             val released = o?.optString("release_date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             val imdb = idCache.getString(tmdbId.toString(), null) ?: Http666.get(
@@ -504,6 +507,13 @@ class VfWatcher666 @Inject constructor(
     data class TmdbRelease(val tmdbId: Int, val title: String, val year: String?, val poster: String?, val released: LocalDate? = null)
 
     companion object {
+        /** Règle pure (testée) — 19/12 : romance, documentaire, téléfilm ou animation → jamais de cri. */
+        fun excludedGenres666(genreIds: JSONArray?): Boolean {
+            if (genreIds == null) return false
+            val banned = setOf(10749, 99, 10770, 16)
+            return (0 until genreIds.length()).any { genreIds.optInt(it) in banned }
+        }
+
         const val INTERVAL_MS = 12L * 3600 * 1000
         const val MAX_CANDIDATES = 170   // 11/12 : + la liste horreur ; 18/12 : + les nouveautés des trackers
         const val MAX_TRACKER = 30

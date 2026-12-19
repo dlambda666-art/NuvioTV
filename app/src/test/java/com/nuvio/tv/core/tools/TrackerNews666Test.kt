@@ -21,4 +21,12 @@ class TrackerNews666Test {
         assertTrue(TrackerNews666.isNew(sucre, 2026))
         assertFalse(TrackerNews666.isNew(TrackerNews666.parse("The.Game.1997.FRENCH.2160p.UHD")!!, 2026))
     }
+
+    @Test
+    fun `19-12 nouveautes des trackers - zero romance, ni documentaire, teléfilm ou animation`() {
+        assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[18,10749]")))
+        assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[16,35]")))
+        assertFalse(VfWatcher666.excludedGenres666(org.json.JSONArray("[27,53]")))
+        assertFalse(VfWatcher666.excludedGenres666(null))
+    }
 }
