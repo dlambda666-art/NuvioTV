@@ -75,13 +75,15 @@ class AutoRecord666 @Inject constructor(
         val nextAt: Long,
         /** 11/11 : jour de diffusion (retrouver le bon numéro si la source a numéroté autrement). */
         val air: Long = 0L,
-        val why: String? = null
+        val why: String? = null,
+        /** 20/12 : abandonné après 8 essais (gardé visible, « OK : relancer »), 0 sinon. */
+        val gaveUp: Long = 0L
     ) {
         val key get() = "$seriesId:$season:$episode"
     }
 
     /** Pour l'écran Enregistrements : ce qui attend un lien (films et épisodes). */
-    data class Waiting(val label: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String?, val filmId: String? = null, val epKey: String? = null)
+    data class Waiting(val label: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String?, val filmId: String? = null, val epKey: String? = null, val gaveUp: Long = 0L)
 
     var enabled: Boolean
         get() = prefs.getBoolean("on", true)
@@ -129,7 +131,7 @@ class AutoRecord666 @Inject constructor(
             Pending(
                 o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null },
                 o.getInt("s"), o.getInt("e"), o.optString("title").ifBlank { null },
-                o.optInt("tries"), o.optLong("next"), o.optLong("air"), o.optString("why").ifBlank { null }
+                o.optInt("tries"), o.optLong("next"), o.optLong("air"), o.optString("why").ifBlank { null }, o.optLong("gave")
             )
         }
     }.getOrDefault(emptyList())
@@ -139,14 +141,14 @@ class AutoRecord666 @Inject constructor(
         list.forEach { p ->
             arr.put(JSONObject().put("id", p.seriesId).put("name", p.seriesName).put("poster", p.poster ?: "")
                 .put("s", p.season).put("e", p.episode).put("title", p.title ?: "")
-                .put("tries", p.tries).put("next", p.nextAt).put("air", p.air).put("why", p.why ?: ""))
+                .put("tries", p.tries).put("next", p.nextAt).put("air", p.air).put("why", p.why ?: "").put("gave", p.gaveUp))
         }
         prefs.edit().putString("pending", arr.toString()).apply()
     }
 
     // ---------- Films trouvés en VF par le guetteur (04/11) ----------
 
-    data class FilmPending(val imdbId: String, val name: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String? = null)
+    data class FilmPending(val imdbId: String, val name: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String? = null, val gaveUp: Long = 0L)
 
     /** Le guetteur vient de crier pour ces films : on les enregistre aussi (Shield du bas). */
     fun offerFilms(films: List<VfWatcher666.Found>) {
@@ -193,14 +195,14 @@ class AutoRecord666 @Inject constructor(
         val arr = JSONArray(prefs.getString("films", "[]"))
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            FilmPending(o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null })
+            FilmPending(o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null }, o.optLong("gave"))
         }
     }.getOrDefault(emptyList())
 
     private fun saveFilms(list: List<FilmPending>) {
         val arr = JSONArray()
         list.forEach { f ->
-            arr.put(JSONObject().put("id", f.imdbId).put("name", f.name).put("poster", f.poster ?: "").put("tries", f.tries).put("next", f.nextAt).put("why", f.why ?: ""))
+            arr.put(JSONObject().put("id", f.imdbId).put("name", f.name).put("poster", f.poster ?: "").put("tries", f.tries).put("next", f.nextAt).put("why", f.why ?: "").put("gave", f.gaveUp))
         }
         prefs.edit().putString("films", arr.toString()).apply()
     }
@@ -209,6 +211,8 @@ class AutoRecord666 @Inject constructor(
         val now = System.currentTimeMillis()
         for (f in filmsPending()) {
             if (busy()) return
+            // 20/12 : un abandonné attend « Relancer » (14 jours, puis il s'efface)
+            if (f.gaveUp > 0) { if (now - f.gaveUp > GAVE_UP_KEEP_MS) dropFilm(f); continue }
             if (f.nextAt > now) continue
             val id = Record666.idFor(f.imdbId, null, null, null)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { dropFilm(f); continue }
@@ -218,8 +222,8 @@ class AutoRecord666 @Inject constructor(
                 dropFilm(f)
                 Announce666.log(context, "⬇ Enregistrement auto lancé : ${f.name}", "enregistrement")
             } else if (f.tries + 1 >= MAX_TRIES) {
-                dropFilm(f)
-                Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"}", "enregistrement")
+                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK) else it })
+                Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
             } else {
                 saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = it.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK) else it })
             }
@@ -270,6 +274,7 @@ class AutoRecord666 @Inject constructor(
         val now = System.currentTimeMillis()
         for (p0 in pending()) {
             if (busy()) return
+            if (p0.gaveUp > 0) { if (now - p0.gaveUp > GAVE_UP_KEEP_MS) drop(p0); continue }
             if (p0.nextAt > now) continue
             // 11/11 : numéroté par TMDB (Cinemeta en panne) → le vrai numéro, retrouvé par le jour de diffusion
             val p = runCatching { renumbered(p0, recent(p0.seriesId)) }.getOrNull()?.also { replace(p0, it) } ?: p0
@@ -281,8 +286,8 @@ class AutoRecord666 @Inject constructor(
                 drop(p)
                 Announce666.log(context, "⬇ Enregistrement auto lancé : ${p.seriesName} S${p.season}E${p.episode}", "enregistrement")
             } else if (p.tries + 1 >= MAX_TRIES) {
-                drop(p)
-                Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"}", "enregistrement")
+                replace(p, p.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK))
+                Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
             } else {
                 replace(p, p.copy(tries = p.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK))
             }
@@ -371,6 +376,23 @@ class AutoRecord666 @Inject constructor(
             }
         }
 
+        /**
+         * 20/12 (David : « bouton Relancer ») : un enregistrement abandonné repart pour 8 essais
+         * (film par son identifiant IMDb, épisode par « série:saison:épisode »).
+         */
+        fun relaunch(context: Context, filmId: String?, epKey: String?) {
+            val prefs = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
+            fun redo(key: String, match: (JSONObject) -> Boolean) = runCatching {
+                val arr = JSONArray(prefs.getString(key, "[]"))
+                for (i in 0 until arr.length()) arr.getJSONObject(i).let {
+                    if (match(it)) it.put("tries", 0).put("next", 0L).put("gave", 0L).put("why", "")
+                }
+                prefs.edit().putString(key, arr.toString()).apply()
+            }
+            filmId?.let { id -> redo("films") { it.optString("id") == id } }
+            epKey?.let { k -> redo("pending") { "${it.optString("id")}:${it.optInt("s")}:${it.optInt("e")}" == k } }
+        }
+
         /** Retirer un épisode de la file (appui long dans l'écran). */
         fun removeEpisode(context: Context, key: String) {
             val prefs = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
@@ -405,7 +427,7 @@ class AutoRecord666 @Inject constructor(
             val films = runCatching {
                 val arr = JSONArray(prefs.getString("films", "[]"))
                 (0 until arr.length()).map { i -> arr.getJSONObject(i) }.map { o ->
-                    Waiting(o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null }, filmId = o.optString("id"))
+                    Waiting(o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null }, filmId = o.optString("id"), gaveUp = o.optLong("gave"))
                 }
             }.getOrDefault(emptyList())
             val eps = runCatching {
@@ -413,13 +435,15 @@ class AutoRecord666 @Inject constructor(
                 (0 until arr.length()).map { i -> arr.getJSONObject(i) }.map { o ->
                     Waiting("${o.optString("name")} · S${o.optInt("s")}E${o.optInt("e")}", o.optString("poster").ifBlank { null },
                         o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null },
-                        epKey = "${o.optString("id")}:${o.optInt("s")}:${o.optInt("e")}")
+                        epKey = "${o.optString("id")}:${o.optInt("s")}:${o.optInt("e")}", gaveUp = o.optLong("gave"))
                 }
             }.getOrDefault(emptyList())
             return films + eps
         }
 
         const val MAX_TRIES = 8
+        /** 20/12 : un abandonné reste 14 jours à l'écran (le temps de le relancer), puis s'efface. */
+        const val GAVE_UP_KEEP_MS = 14L * 24 * 3600 * 1000
         const val RETRY_MS = 3L * 3600 * 1000
 
         private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b""")

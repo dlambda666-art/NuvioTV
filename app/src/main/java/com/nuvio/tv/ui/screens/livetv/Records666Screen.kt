@@ -194,6 +194,11 @@ fun Records666Screen(
                             WaitingCard666(
                                 w,
                                 modifier = if (ongoing.isEmpty() && ready.isEmpty() && i == 0 && w == rowsW[0].first()) Modifier.focusRequester(first) else Modifier,
+                                onRelaunch = {
+                                    com.nuvio.tv.core.tools.AutoRecord666.relaunch(context, w.filmId, w.epKey)
+                                    removed666 = removed666 + w.label
+                                    android.widget.Toast.makeText(context, "${w.label} : relancé (8 nouveaux essais)", android.widget.Toast.LENGTH_SHORT).show()
+                                },
                                 onRemove = {
                                     w.filmId?.let { com.nuvio.tv.core.tools.AutoRecord666.removeFilm(context, it) }
                                     w.epKey?.let { com.nuvio.tv.core.tools.AutoRecord666.removeEpisode(context, it) }
@@ -221,7 +226,7 @@ fun Records666Screen(
 }
 
 @Composable
-private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, modifier: Modifier = Modifier, onRemove: () -> Unit = {}) {
+private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, modifier: Modifier = Modifier, onRelaunch: () -> Unit = {}, onRemove: () -> Unit = {}) {
     val now = System.currentTimeMillis()
     val context = LocalContext.current
     var focused by remember { mutableStateOf(false) }
@@ -229,7 +234,11 @@ private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, mod
         // sélectionnable (rien ne se passe au clic) : sinon la liste ne peut pas défiler jusqu'ici
         Surface(
             // 12/11 : appui long = retirer de la file
-            onClick = { android.widget.Toast.makeText(context, "Appui long sur OK : retirer de la file", android.widget.Toast.LENGTH_SHORT).show() },
+            // 20/12 : abandonné → OK = relancer
+            onClick = {
+                if (w.gaveUp > 0) onRelaunch()
+                else android.widget.Toast.makeText(context, "Appui long sur OK : retirer de la file", android.widget.Toast.LENGTH_SHORT).show()
+            },
             onLongClick = onRemove,
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(40.dp)),
             border = ClickableSurfaceDefaults.border(focusedBorder = androidx.tv.material3.Border.None),
@@ -241,12 +250,13 @@ private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, mod
         }
         Text(w.label, color = Phosphore666.copy(alpha = if (focused) 1f else 0.65f), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         val (line, color) = when {
+            w.gaveUp > 0 -> "Abandonné · OK : relancer" to Color(0xFFE05A5A)
             w.nextAt <= now -> "Recherche au prochain passage" to RGreen
             else -> ("Essai ${w.tries}/${com.nuvio.tv.core.tools.AutoRecord666.MAX_TRIES} · prochain à " +
                 java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(w.nextAt))) to Color(0xFFE8B04A)
         }
         Text(line, color = color, fontSize = 12.sp)
-        if (w.why != null && w.nextAt > now) Text(w.why, color = RDim, fontSize = 12.sp, maxLines = 2)
+        if (w.why != null && (w.nextAt > now || w.gaveUp > 0)) Text(w.why, color = RDim, fontSize = 12.sp, maxLines = 3)
     }
 }
 
