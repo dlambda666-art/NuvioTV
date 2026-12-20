@@ -257,6 +257,14 @@ object NuvioExoPlayerPerformanceHelper {
     fun bits32Cap666(limitMb: Int, is64Bit: Boolean): Int = if (is64Bit) limitMb else limitMb.coerceAtMost(150)
 
     /**
+     * 20/12 (r-20261220-1820) : depuis le 14/12 il n'y a plus que libmpv, qui gardait 64 Mo devant + 64 Mo derrière
+     * sur toutes les Shield ; la limite ci-dessus (32 bits, cerveau) ne servait plus. Règle pure (testée) :
+     * devant = 40 % de la réserve, derrière = 20 %, jamais plus de 64 Mo chacun, ni moins de 16 / 8 Mo.
+     */
+    fun mpvCacheMb666(limitMb: Int): Pair<Int, Int> =
+        (limitMb * 2 / 5).coerceIn(16, 64) to (limitMb / 5).coerceIn(8, 64)
+
+    /**
      * 01/12 (David : réserve du lecteur selon la Shield, tube 2 Go / Pro 3 Go) : la réserve suit déjà la
      * mémoire de l'appareil (≈ 250 Mo sur la tube, 500 Mo sur la Pro), mais elle vit dans la mémoire de
      * Frank lui-même (tas Java), plus petite que celle de la Shield. Règle pure (testée) : jamais plus de

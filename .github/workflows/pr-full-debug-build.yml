@@ -102,6 +102,7 @@ jobs:
           ./gradlew \
             :app:testFullDebugUnitTest \
             --tests 'com.nuvio.tv.updater.*' \
+            --tests 'com.nuvio.tv.ui.screens.player.MpvCache666Test' \
             :app:assembleFullDebug \
             --stacktrace
 
@@ -133,6 +134,7 @@ jobs:
             :app:testFullReleaseUnitTest \
             --tests 'com.nuvio.tv.updater.*' \
             --tests 'com.nuvio.tv.ui.screens.player.PlayerNextEpisodeRulesTest' \
+            --tests 'com.nuvio.tv.ui.screens.player.MpvCache666Test' \
             --tests 'com.nuvio.tv.ui.components.Synopsis666Test' \
             --tests 'com.nuvio.tv.LaunchIntentReplayTest' \
             --tests 'com.nuvio.tv.ui.screens.player.PlayerStreamRouteStateTest' \

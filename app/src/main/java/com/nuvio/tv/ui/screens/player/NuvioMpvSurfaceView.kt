@@ -693,6 +693,7 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         appliedHi10pGnextSoftwareFallback = null
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun initOptions() {
         mpv.setOptionString("profile", "fast")
         mpv.setOptionString("msg-level", "ffmpeg=warn,vd=warn,ad=warn,vo=warn,ao=warn,demux=warn,lavf=warn,cplayer=warn,autoconvert=warn,hwupload=warn")
@@ -717,8 +718,14 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         mpv.setOptionString("tls-verify", "yes")
         mpv.setOptionString("tls-ca-file", "${context.filesDir.path}/cacert.pem")
         mpv.setOptionString("input-default-bindings", "yes")
-        mpv.setOptionString("demuxer-max-bytes", "${64 * 1024 * 1024}")
-        mpv.setOptionString("demuxer-max-back-bytes", "${64 * 1024 * 1024}")
+        // 20/12 (r-20261220-1820 : Frank fermé en plein film, « pthread_create failed », 121 fils) : la réserve de
+        // mpv suit enfin la même limite que l'ancien lecteur (150 Mo max en 32 bits, un cran plus bas après une
+        // mort par manque de mémoire, cf. Cerveau666) au lieu de 128 Mo fixes pour toutes les Shield.
+        val (aheadMb666, backMb666) = runCatching {
+            NuvioExoPlayerPerformanceHelper.mpvCacheMb666(NuvioExoPlayerPerformanceHelper.getSafeNativeMemoryLimitMb(context))
+        }.getOrDefault(64 to 64)
+        mpv.setOptionString("demuxer-max-bytes", "${aheadMb666 * 1024 * 1024}")
+        mpv.setOptionString("demuxer-max-back-bytes", "${backMb666 * 1024 * 1024}")
         mpv.setOptionString("keep-open", "yes")
         mpv.setOptionString("softvol", "yes")
         mpv.setOptionString("volume-max", MPV_MAX_VOLUME_PERCENT.toInt().toString())

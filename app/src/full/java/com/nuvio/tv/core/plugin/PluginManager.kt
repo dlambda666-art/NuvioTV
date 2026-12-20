@@ -214,14 +214,19 @@ class PluginManager @Inject constructor(
     
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pluginDispatcher: CoroutineDispatcher =
-        Executors.newFixedThreadPool(MAX_CONCURRENT_SCRAPERS) { runnable ->
+        // 20/12 (r-20261220-1820) : les 10 fils des cavaliers restaient ouverts pour toujours (10 sur 121 au
+        // moment du plantage, en plein film) ; ils se ferment maintenant après 30 s sans travail.
+        java.util.concurrent.ThreadPoolExecutor(
+            MAX_CONCURRENT_SCRAPERS, MAX_CONCURRENT_SCRAPERS, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue()
+        ) { runnable ->
             Thread({
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 runnable.run()
             }, "plugin-worker").apply {
                 isDaemon = true
             }
-        }.asCoroutineDispatcher()
+        }.apply { allowCoreThreadTimeOut(true) }.asCoroutineDispatcher()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val scraperOrchestrationDispatcher: CoroutineDispatcher =
