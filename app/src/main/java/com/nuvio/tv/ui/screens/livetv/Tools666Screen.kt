@@ -307,6 +307,16 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     }
                     .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(PageDark, PageDark, PageEdge)), RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp))
             ) {
+        // 20/12 (David) : Frank sur la table d'opération, en fond du chapitre du Docteur
+        if (chapter == "docteur") {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.bg_docteur_666),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.30f,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp))
+            )
+        }
         androidx.compose.runtime.key(chapter) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 20.dp),
@@ -941,13 +951,14 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
             Image(
                 painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.necronomicon_666),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                // 20/12 : nouveau Necronomicon de David (livre penché sur fond noir) : en entier, au centre
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     rotationY = coverAngle
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                     cameraDistance = 16f * density
                     alpha = if (coverAngle < -90f) 0f else 1f
-                }
+                }.background(Color.Black)
             )
         }
         if (showRapport) Rapport666Overlay(onClose = { showRapport = false })
@@ -980,7 +991,8 @@ private fun Rapport666Overlay(onClose: () -> Unit) {
                 if (qr != null) Image(
                     bitmap = qr,
                     contentDescription = "QR code du rapport",
-                    modifier = Modifier.offset(w * 0.503f - side / 2, h * 0.853f - side / 2).size(side)
+                    // 20/12 : nouveau Frank (crâne bombé, sans frange) : feuille plus haute, QR au milieu du bas de la feuille
+                    modifier = Modifier.offset(w * 0.504f - side / 2, h * 0.80f - side / 2).size(side)
                 )
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
