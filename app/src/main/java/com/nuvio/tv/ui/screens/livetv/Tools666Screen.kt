@@ -76,6 +76,8 @@ import java.util.Date
 import java.util.Locale
 
 private val Blood = Color(0xFF9B30D9)
+/** 20/12 (David : « transparence comme dans le calendrier ») : lignes du Necronomicon en voile, le fond se voit au travers. */
+private val BloodVeil = Color(0x809B30D9)
 /** 666TVF : rouge gardé pour les pannes seulement ; le reste est mauve (28/10). */
 private val Red666 = Color(0xFFC3121F)
 private val Green666 = Color(0xFF4CC36B)
@@ -821,8 +823,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                             },
                         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
                         colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Color(0x33000000),
-                            focusedContainerColor = if (moving) Color(0xFF1F6F2E) else Blood,
+                            containerColor = Color(0x4D000000),
+                            focusedContainerColor = if (moving) Color(0xFF1F6F2E) else BloodVeil,
                             contentColor = com.nuvio.tv.ui.components.Font666.Green,
                             focusedContentColor = Color.White
                         ),
@@ -876,8 +878,8 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                             },
                         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
                         colors = ClickableSurfaceDefaults.colors(
-                            containerColor = Color(0x33000000),
-                            focusedContainerColor = if (moving) Color(0xFF1F6F2E) else Blood,
+                            containerColor = Color(0x4D000000),
+                            focusedContainerColor = if (moving) Color(0xFF1F6F2E) else BloodVeil,
                             contentColor = com.nuvio.tv.ui.components.Font666.Green,
                             focusedContentColor = Color.White
                         ),
@@ -1072,8 +1074,8 @@ private fun ActionRow(title: String, subtitle: String?, modifier: Modifier = Mod
         modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color(0x33000000),
-            focusedContainerColor = Blood,
+            containerColor = Color(0x4D000000),
+            focusedContainerColor = BloodVeil,
             contentColor = com.nuvio.tv.ui.components.Font666.Green,
             focusedContentColor = Color.White
         ),
