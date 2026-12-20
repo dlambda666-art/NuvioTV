@@ -227,10 +227,13 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                 // tiroirs ») : on avance dans l'embrasure jusqu'à la pièce, puis fondu vers les tiroirs ; les battants
                 // ne se referment qu'une fois tout l'écran effacé
                 zoom = true
-                delay(600L)
+                // 20/12 (David : « un léger à-coup à la toute fin, là où il y a la tête de Frank ») : la morgue (tiroirs,
+                // affiches) se construisait PENDANT le zoom → une image sautée. Maintenant : zoom jusqu'au noir complet,
+                // puis seulement la morgue derrière le noir, puis le fondu.
+                delay(1150L)
                 Morgue666.calmUntilBlur = true
                 Morgue666.open = true
-                delay(500L)
+                delay(250L)
                 shown = false
                 delay(800L)
             } finally {
@@ -313,7 +316,7 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                 )
             }
         }
-        if (dark > 0.001f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f * dark)))
+        if (dark > 0.001f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dark)))
     }
 }
 

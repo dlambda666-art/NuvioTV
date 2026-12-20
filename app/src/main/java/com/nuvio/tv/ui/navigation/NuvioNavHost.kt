@@ -1234,7 +1234,7 @@ private fun PlaybackNavHost(
 
         composable(Screen.MyApps.route) {
             com.nuvio.tv.ui.screens.livetv.MyAppsScreen(
-                onOpenTools = { com.nuvio.tv.ui.components.Sas666.start(); navController.navigate(Screen.Tools666.route) }
+                onOpenTools = { navController.navigate(Screen.Tools666.route) }   // 20/12 (David) : plus de sas devant le livre
             )
         }
         composable(Screen.Tools666.route) {

@@ -96,7 +96,7 @@ fun Synopsis666(data: Synopsis666Data?, modifier: Modifier = Modifier, lines: In
                 Spacer(Modifier.height(4.dp))
                 Text(d.meta, maxLines = 1, style = TextStyle(fontSize = 16.sp, color = textGreen666, shadow = shadow666))
             }
-            d.description?.let {
+            com.nuvio.tv.core.tools.rememberFrench666(d.description)?.let {
                 Spacer(Modifier.height(8.dp))
                 // 02/12 (David : résumés coupés dans le cimetière) : plus de « … » : si le résumé dépasse,
                 // il défile tout doucement dans sa fenêtre de $lines lignes (comme un générique), puis revient au début.

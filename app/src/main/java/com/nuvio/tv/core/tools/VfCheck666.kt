@@ -220,8 +220,10 @@ object VfCheck666 {
             else -> return null
         }
         val d = tmdb("/$kind/$tmdbId?language=fr-FR&append_to_response=external_ids,watch/providers") ?: return null
-        val imdb = d.optJSONObject("external_ids")?.optString("imdb_id").orEmpty().ifBlank { d.optString("imdb_id") }
-        val ids = listOf(id, "tmdb:$tmdbId", imdb).distinct()
+        var imdb = d.optJSONObject("external_ids")?.optString("imdb_id").orEmpty().ifBlank { d.optString("imdb_id") }
+        // 20/12 (Soy ouvrait « Bloodline » de 2018) : fiche TMDB d'un film récent reliée au mauvais IMDb → refusée
+        if (!series && id.startsWith("tmdb:") && imdb.startsWith("tt") && !imdbYearOk(imdb, d.optString("release_date").take(4).toIntOrNull())) imdb = ""
+        val ids = listOf(id, "tmdb:$tmdbId", imdb).filter { it.isNotBlank() }.distinct()
         if (imdb.startsWith("tt")) prefs()?.edit()?.putString("imdb:tmdb:$tmdbId", imdb)?.apply()
         val date = d.optString(if (series) "first_air_date" else "release_date")
         val year = date.take(4).toIntOrNull()
@@ -279,6 +281,40 @@ object VfCheck666 {
      * Règle pure (testée) : le bon titre TMDB pour un nom vu dans les nouveautés des trackers (titre exact, français ou
      * original). Films : sortis depuis [minYear] (des nouveautés, pas un vieux film du même nom).
      */
+    /**
+     * 20/12 (Soy → Bloodline 2018) : l'IMDb relié à une fiche TMDB, vérifié une fois (année de Cinemeta à ±1 an
+     * de celle de TMDB). Faux → null, et retenu (« imdbok:tmdb:N »), même pour une fiche déjà connue avant.
+     */
+    suspend fun imdbForChecked(tmdbKey: String, tmdbYear: Int?): String? {
+        val imdb = imdbFor(tmdbKey) ?: return null
+        return imdb.takeIf { imdbYearOk(it, tmdbYear) }
+    }
+
+    /** Vrai si l'IMDb est bien de l'année attendue (±1 an, Cinemeta), retenu par IMDb ; inconnu → vrai. */
+    suspend fun imdbYearOk(imdb: String, tmdbYear: Int?): Boolean {
+        val p = prefs() ?: return true
+        when (p.getString("imdbok:$imdb", null)) { "1" -> return true; "0" -> return false }
+        if (tmdbYear == null) return true
+        val metaYear = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                Http666.get("https://v3-cinemeta.strem.io/meta/movie/$imdb.json", 10_000)?.let { raw ->
+                    org.json.JSONObject(raw).optJSONObject("meta")?.let { m -> (m.optString("releaseInfo").ifBlank { m.optString("year") }).take(4).toIntOrNull() }
+                }
+            }.getOrNull()
+        } ?: return true
+        val ok = !imdbYearClash(tmdbYear, metaYear)
+        p.edit().putString("imdbok:$imdb", if (ok) "1" else "0").apply()
+        if (!ok) Log.w(TAG, "$imdb ($metaYear) ne correspond pas à la fiche TMDB ($tmdbYear) : refusé")
+        return ok
+    }
+
+    /** IMDb refusé (autre film que la fiche TMDB) : à retirer aussi des listes gardées 30 jours. */
+    fun imdbRefused(imdb: String): Boolean = prefs()?.getString("imdbok:$imdb", null) == "0"
+
+    /** Règle pure (testée) — 20/12 : les deux fiches d'un même film ne peuvent pas avoir plus d'un an d'écart. */
+    fun imdbYearClash(tmdbYear: Int?, imdbYear: Int?): Boolean =
+        tmdbYear != null && imdbYear != null && kotlin.math.abs(tmdbYear - imdbYear) > 1
+
     fun pickTmdb(results: org.json.JSONArray?, title: String, series: Boolean, minYear: Int, today: String): Int? {
         if (results == null) return null
         val want = canon(title)

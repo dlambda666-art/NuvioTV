@@ -951,16 +951,16 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
         // ---- la couverture, qui s'ouvre comme un livre ----
         if (coverAngle > -175f) {
             Image(
-                painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.necronomicon_666),
+                // 20/12 (David) : comme avant, la couverture en gros plan (redressée, recadrée sur la peau), puis on est dedans
+                painter = androidx.compose.ui.res.painterResource(com.nuvio.tv.R.drawable.necro_couverture_666),
                 contentDescription = null,
-                // 20/12 : nouveau Necronomicon de David (livre penché sur fond noir) : en entier, au centre
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     rotationY = coverAngle
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
                     cameraDistance = 16f * density
                     alpha = if (coverAngle < -90f) 0f else 1f
-                }.background(Color.Black)
+                }
             )
         }
         if (showRapport) Rapport666Overlay(onClose = { showRapport = false })

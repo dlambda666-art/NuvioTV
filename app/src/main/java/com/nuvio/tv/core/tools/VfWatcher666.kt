@@ -91,7 +91,10 @@ class VfWatcher666 @Inject constructor(
                 val res = withTimeoutOrNull(30_000) {
                     runCatching { Background666.paced { pluginManager.executeScraper(scraper, id, "movie", null, null) } }.getOrNull()
                 }.orEmpty()
+                // 20/12 (Breeder 2026 a crié avec les fichiers du Breeder de 2020) : pas les fichiers d'une autre année
+                val year666 = names[id]?.released?.year
                 val texts = res.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
+                    .filterNot { com.nuvio.tv.core.player.StreamAutoPlaySelector.otherYear666(it, year666) }
                 Groups666.observe(texts)
                 if (texts.any { FrankVf666.isSureVfRelease(it) }) sure = true
                 texts.any { isCryRelease(it) }
@@ -404,6 +407,8 @@ class VfWatcher666 @Inject constructor(
                 "https://api.themoviedb.org/3/movie/$tid/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
                 ?.takeIf { it.startsWith("tt") }?.also { idCache.edit().putString(tid.toString(), it).apply() }
+                // 20/12 (Soy → Bloodline 2018) : l'IMDb doit être du même film (même année à ±1)
+                ?.takeIf { VfCheck666.imdbYearOk(it, released?.year) }
             val name = o?.optString("title")?.takeIf { it.isNotBlank() } ?: item.title
             imdb?.let { it to Cand(name + (item.year?.let { y -> " ($y)" } ?: ""), poster, released, tid) }
         }

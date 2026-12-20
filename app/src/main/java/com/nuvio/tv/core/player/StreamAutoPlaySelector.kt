@@ -87,14 +87,31 @@ object StreamAutoPlaySelector {
 
     fun otherFilm666(filename: String, title: String): Boolean = otherFilm666(filename, listOf(title))
 
+    /** 20/12 (Breeder 2026 → fichiers du Breeder de 2020) : l'année du film ouvert. */
+    @Volatile var filmYearHint666: Int? = null
+
+    private val YEAR666 = Regex("""(?<![0-9])(19[2-9][0-9]|20[0-9][0-9])(?![0-9])""")
+
+    /**
+     * Règle pure (testée) — 20/12 : le nom du fichier porte une ou des années, et aucune à ±1 an du film
+     * → un autre film du même nom (Breeder 2020 pour Breeder 2026). Sans année dans le nom : pas jugé.
+     */
+    fun otherYear666(text: String?, year: Int?): Boolean {
+        if (year == null || text.isNullOrBlank()) return false
+        val years = YEAR666.findAll(text).map { it.value.toInt() }.toList()
+        return years.isNotEmpty() && years.none { kotlin.math.abs(it - year) <= 1 }
+    }
+
     fun streamText666(s: Stream): String = s.behaviorHints?.filename?.takeIf { it.isNotBlank() }
         ?: listOfNotNull(s.title, s.description, s.name).joinToString(" ")
 
     /** Les fichiers d'un autre film au titre proche passent en bas, marqués « ⚠ Autre film ? ». */
     private fun otherFilmLast666(group: AddonStreams): AddonStreams {
         val titles = filmTitleHint666.takeIf { it.isNotEmpty() } ?: return group
-        if (group.streams.none { otherFilm666(streamText666(it), titles) }) return group
-        val (bad, good) = group.streams.partition { otherFilm666(streamText666(it), titles) }
+        val year = filmYearHint666
+        fun bad666(s: Stream) = otherFilm666(streamText666(s), titles) || otherYear666(streamText666(s), year)
+        if (group.streams.none { bad666(it) }) return group
+        val (bad, good) = group.streams.partition { bad666(it) }
         return group.copy(streams = good + bad.map { st ->
             if (st.name?.startsWith("⚠") == true) st else st.copy(name = "⚠ Autre film ? · " + (st.name ?: ""))
         })

@@ -412,6 +412,8 @@ dependencies {
     baselineProfile(project(":baselineprofile"))
     implementation(libs.androidx.core.ktx)
     implementation("androidx.core:core-splashscreen:1.0.1")
+    // 20/12 (David) : résumés traduits en français sur la Shield, hors ligne
+    implementation("com.google.mlkit:translate:17.0.3")
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.profileinstaller)
     implementation("androidx.recyclerview:recyclerview:1.4.0")

@@ -131,6 +131,7 @@ object LocalCatalogs666 {
         val news = runCatching { TrackerNews666.latest(25) }.getOrDefault(emptyList())
         for ((type, paths) in sources) {
             val cands = LinkedHashMap<Int, Pair<String, String?>>()
+            val years = HashMap<Int, Int?>()   // 20/12 : pour vérifier l'IMDb relié (Soy → Bloodline 2018)
             for (n in news.filter { type == "movie" }) {
                 val kind = if (type == "series") "tv" else "movie"
                 val res = tmdb("/search/$kind?language=fr-FR&query=${java.net.URLEncoder.encode(n.title, "UTF-8")}", key)?.optJSONArray("results")
@@ -139,6 +140,7 @@ object LocalCatalogs666 {
                 if (VfWatcher666.excludedGenres666(o?.optJSONArray("genre_ids"))) continue   // 19/12 : zéro romance
                 val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
                 cands.putIfAbsent(id, n.title to poster)
+                years.putIfAbsent(id, o?.optString("release_date")?.take(4)?.toIntOrNull())
             }
             for (path in paths) {
                 val arr = tmdb(path, key)?.optJSONArray("results") ?: continue
@@ -147,7 +149,10 @@ object LocalCatalogs666 {
                     val name = o.optString("title").ifBlank { o.optString("name") }
                     if (SPORT.containsMatchIn(name)) continue
                     val poster = o.optString("poster_path").takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
-                    o.optInt("id").takeIf { it > 0 }?.let { cands.putIfAbsent(it, name to poster) }
+                    o.optInt("id").takeIf { it > 0 }?.let {
+                        cands.putIfAbsent(it, name to poster)
+                        years.putIfAbsent(it, o.optString("release_date").ifBlank { o.optString("first_air_date") }.take(4).toIntOrNull())
+                    }
                 }
             }
             val now = System.currentTimeMillis()
@@ -155,12 +160,13 @@ object LocalCatalogs666 {
             for ((id, np) in cands.entries.take(55)) {
                 val tag = withTimeoutOrNull(60_000) { VfCheck666.check("tmdb:$id", type) } ?: continue
                 if (!VfCheck666.isVf(tag)) continue
-                val imdb = VfCheck666.imdbFor("tmdb:$id") ?: continue
+                val imdb = (if (type == "movie") VfCheck666.imdbForChecked("tmdb:$id", years[id]) else VfCheck666.imdbFor("tmdb:$id")) ?: continue
                 kept += Entry(imdb, type, np.first, np.second, now)
             }
             // 11/11 : on garde aussi ce qui avait été trouvé avant (30 jours) — Malfaisante sortait du
             // flux de French-Stream et disparaissait de la tuile au passage suivant
             val merged = mergeSeed(readEntries(prefs()?.getString("vfweek_seed_$type", null)), kept, now)
+                .filterNot { VfCheck666.imdbRefused(it.id) }   // 20/12 : plus de Soy → Bloodline gardé 30 jours
             prefs()?.edit()?.putString("vfweek_seed_$type", writeEntries(merged))?.apply()
             Log.i(TAG, "vf semaine $type : ${kept.size} / ${cands.size}")
         }

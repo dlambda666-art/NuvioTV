@@ -2352,7 +2352,7 @@ private fun MetaDetailsContent(
             )
         }
 
-        meta.description?.takeIf { showSynopsisOverlay && it.isNotBlank() }?.let { synopsis ->
+        com.nuvio.tv.core.tools.rememberFrench666(meta.description)?.takeIf { showSynopsisOverlay && it.isNotBlank() }?.let { synopsis ->
             SynopsisOverlay(
                 title = meta.name,
                 description = synopsis,

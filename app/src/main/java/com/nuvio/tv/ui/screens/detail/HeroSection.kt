@@ -331,7 +331,7 @@ fun HeroContentSection(
                         Spacer(modifier = Modifier.height(14.dp))
                     }
 
-                    meta.description?.let { description ->
+                    com.nuvio.tv.core.tools.rememberFrench666(meta.description)?.let { description ->
                         SynopsisDescription(
                             description = description,
                             onShowFullDescription = onShowFullDescription,
