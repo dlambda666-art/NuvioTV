@@ -105,6 +105,23 @@ class AutoRecord666 @Inject constructor(
         save(list)
     }
 
+    /**
+     * 20/12 (David : « j'en suis à S5E29 et il m'enregistre l'épisode 26 ») : un épisode resté en attente
+     * (souvent des jours, faute de lien) est oublié dès qu'on a regardé plus loin dans la série ; un
+     * enregistrement pas encore fini derrière l'épisode suivant est retiré aussi.
+     */
+    fun pruneBehind(seriesId: String, season: Int, episode: Int) {
+        val keep = pending().filterNot { it.seriesId == seriesId && isBehind(it.season, it.episode, season, episode) }
+        if (keep.size != pending().size) save(keep)
+        Record666.items.value.filter { r ->
+            r.contentId?.substringBefore(':') == seriesId && r.status != Record666.Status.DONE &&
+                r.season != null && r.episode != null && isBehind(r.season, r.episode, season, episode)
+        }.forEach { r ->
+            Record666.delete(context, r.id)
+            Announce666.log(context, "🗑 Retiré (déjà vu plus loin) : ${r.label}", "enregistrement")
+        }
+    }
+
     fun pending(): List<Pending> = runCatching {
         val arr = JSONArray(prefs.getString("pending", "[]"))
         (0 until arr.length()).map { i ->
@@ -454,6 +471,9 @@ class AutoRecord666 @Inject constructor(
          * Règle pure (testée) — 20/12 (David : « tous les films en attente ne se sont pas enregistrés ») :
          * pourquoi aucun lien ne passe, en clair (« 14 liens : 9 en 4K, 3 sans VF sûre »).
          */
+        /** Règle pure (testée) : S·E est avant l'épisode suivant à regarder (donc déjà vu). */
+        fun isBehind(s: Int, e: Int, nextS: Int, nextE: Int): Boolean = s < nextS || (s == nextS && e < nextE)
+
         fun whyNone(streams: List<Stream>, roomBytes: Long, film: Boolean, year: Int? = null, titles: Collection<String> = emptyList(),
                     season: Int? = null, episode: Int? = null): String {
             if (streams.isEmpty()) return "aucun lien trouvé"

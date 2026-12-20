@@ -183,6 +183,11 @@ class HomeViewModel @Inject constructor(
             while (true) {
                 runCatching {
                     if (!com.nuvio.tv.core.tools.Record666.enabledHere()) return@runCatching
+                    // 20/12 : à toute heure, ce qui attend derrière l'épisode suivant (déjà vu) est oublié
+                    _uiState.value.continueWatchingItems.filterIsInstance<ContinueWatchingItem.NextUp>().forEach { n ->
+                        val i = n.info
+                        if (i.contentId.startsWith("tt") && i.season > 0 && i.episode > 0) rec.pruneBehind(i.contentId, i.season, i.episode)
+                    }
                     val hour = java.time.LocalTime.now().hour
                     if (hour !in 1..5) return@runCatching
                     val hidden = noVfYet666.value

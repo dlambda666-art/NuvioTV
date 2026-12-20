@@ -128,4 +128,11 @@ class AutoRecord666Test {
             AutoRecord666.whyNone(list, 3000 * GB, true, 2026, listOf("Ray Gunn")))
         assertEquals("aucun lien trouvé", AutoRecord666.whyNone(emptyList(), 3000 * GB, true, 2026))
     }
+
+    @Test fun `20-12 - un episode derriere l'episode suivant est deja vu`() {
+        assertTrue(AutoRecord666.isBehind(5, 26, 5, 30))
+        assertTrue(AutoRecord666.isBehind(4, 36, 5, 1))
+        assertFalse(AutoRecord666.isBehind(5, 30, 5, 30))
+        assertFalse(AutoRecord666.isBehind(6, 1, 5, 30))
+    }
 }
