@@ -33,11 +33,10 @@ class AutoRecord666Test {
         assertEquals(listOf("Monstre.S04E05.MULTi.1080p.WEB.x265 🇫🇷"), picked.map { it.name })
     }
 
-    @Test fun `auto - jamais un autre episode ni un VF incertain ni une taille inconnue`() {
+    @Test fun `auto - jamais un autre episode ni un VF incertain ni pas en cache`() {
         val list = listOf(
             s("Monstre.S04E04.MULTi.1080p 🇫🇷", 2 * GB),
             s("Monstre.S04E05.1080p VF ?", 2 * GB),
-            s("Monstre.S04E05.MULTi.1080p 🇫🇷", null),
             s("Monstre.S04E05.MULTi.1080p.WEB 🇫🇷", 2 * GB, cache = StreamDebridCacheState.NOT_CACHED)
         )
         assertTrue(AutoRecord666.pickAll(list, 4, 5, 20 * GB).isEmpty())
@@ -107,5 +106,26 @@ class AutoRecord666Test {
         org.junit.Assert.assertFalse(AutoRecord666.yearOk("Film FRENCH 1080p 2160p", 2026))
         // année inconnue : pas de filtre
         org.junit.Assert.assertTrue(AutoRecord666.yearOk("Film FRENCH 1080p", null))
+    }
+
+    @Test fun `20-12 - taille inconnue acceptee mais en dernier`() {
+        val list = listOf(
+            s("Breeder.2026.FRENCH.1080p.WEB", null, addon = "Lumio666"),
+            s("Breeder.2026.FRENCH.1080p.HDLight", 4 * GB, addon = "Comet666")
+        )
+        assertEquals(listOf("Comet666", "Lumio666"), AutoRecord666.pickFilm(list, 3000 * GB, 2026).map { it.addonName })
+        assertEquals(listOf("Lumio666"), AutoRecord666.pickFilm(list.take(1), 3000 * GB, 2026).map { it.addonName })
+    }
+
+    @Test fun `20-12 - la raison en clair quand aucun lien ne passe`() {
+        val list = listOf(
+            s("Ray.Gunn.2026.MULTi.2160p.WEB", 20 * GB),
+            s("Ray.Gunn.2026.MULTi.2160p.WEB.DV", 22 * GB),
+            s("Ray.Gunn.2026.VOSTFR.1080p.WEB", 5 * GB),
+            s("Ray.Gunn.FRENCH.1080p.WEB", 5 * GB)
+        )
+        assertEquals("4 lien(s) : 2 en 4K, 1 sans VF sûre, 1 sans la bonne année",
+            AutoRecord666.whyNone(list, 3000 * GB, true, 2026, listOf("Ray Gunn")))
+        assertEquals("aucun lien trouvé", AutoRecord666.whyNone(emptyList(), 3000 * GB, true, 2026))
     }
 }

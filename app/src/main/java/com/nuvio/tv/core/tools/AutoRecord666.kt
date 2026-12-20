@@ -34,6 +34,9 @@ class AutoRecord666 @Inject constructor(
 ) {
     private val prefs by lazy { context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE) }
 
+    /** 20/12 : la raison du dernier essai raté (affichée dans Enregistrements et dans l'annonce d'abandon). */
+    @Volatile private var lastWhy: String? = null
+
     // 666TVF (14/11) : un enregistrement dont le lien est mort va chercher tout seul un lien neuf
     init { Record666.relinker = { r -> freshLink(r) } }
 
@@ -192,15 +195,16 @@ class AutoRecord666 @Inject constructor(
             if (f.nextAt > now) continue
             val id = Record666.idFor(f.imdbId, null, null, null)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { dropFilm(f); continue }
+            lastWhy = null
             val msg = runCatching { tryRecordFilm(f) }.getOrElse { Log.w(TAG, "auto film ${f.imdbId}", it); null }
             if (msg != null) {
                 dropFilm(f)
                 Announce666.log(context, "⬇ Enregistrement auto lancé : ${f.name}", "enregistrement")
             } else if (f.tries + 1 >= MAX_TRIES) {
                 dropFilm(f)
-                Announce666.log(context, "Enregistrement auto : pas de lien 1080p VF qui tient sur le disque pour ${f.name}", "enregistrement")
+                Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"}", "enregistrement")
             } else {
-                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = it.tries + 1, nextAt = now + RETRY_MS, why = NO_LINK) else it })
+                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = it.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK) else it })
             }
         }
     }
@@ -218,7 +222,9 @@ class AutoRecord666 @Inject constructor(
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         val title = f.name.replace(Regex("""\s*\((\d{4})\)\s*$"""), "")
         val year = Regex("""\((\d{4})\)\s*$""").find(f.name)?.groupValues?.get(1)
-        for (s in pickFilm(last, room, year?.toIntOrNull(), setOf(title) + Titres666.of(f.imdbId)).take(5)) {
+        val titles = setOf(title) + Titres666.of(f.imdbId)
+        lastWhy = whyNone(last, room, true, year?.toIntOrNull(), titles)
+        for (s in pickFilm(last, room, year?.toIntOrNull(), titles).take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 (directDebridResolver.resolve(s, null, null) as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
@@ -252,15 +258,16 @@ class AutoRecord666 @Inject constructor(
             val p = runCatching { renumbered(p0, recent(p0.seriesId)) }.getOrNull()?.also { replace(p0, it) } ?: p0
             val id = Record666.idFor(p.seriesId, null, p.season, p.episode)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { drop(p); continue }
+            lastWhy = null
             val msg = runCatching { tryRecord(p) }.getOrElse { Log.w(TAG, "auto ${p.key}", it); null }
             if (msg != null) {
                 drop(p)
                 Announce666.log(context, "⬇ Enregistrement auto lancé : ${p.seriesName} S${p.season}E${p.episode}", "enregistrement")
             } else if (p.tries + 1 >= MAX_TRIES) {
                 drop(p)
-                Announce666.log(context, "Enregistrement auto : pas de lien 1080p VF qui tient sur la clé pour ${p.seriesName} S${p.season}E${p.episode}", "enregistrement")
+                Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"}", "enregistrement")
             } else {
-                replace(p, p.copy(tries = p.tries + 1, nextAt = now + RETRY_MS, why = NO_LINK))
+                replace(p, p.copy(tries = p.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK))
             }
         }
     }
@@ -279,6 +286,7 @@ class AutoRecord666 @Inject constructor(
             }
         }
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
+        lastWhy = whyNone(last, room, false, season = p.season, episode = p.episode)
         val candidates = pickAll(last, p.season, p.episode, room)
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
@@ -417,12 +425,15 @@ class AutoRecord666 @Inject constructor(
                     (s.getStreamUrl() != null || s.isTorrent() || s.isDirectDebrid()) &&
                     !t.contains("VF ?") &&
                     "1080" in t && !UHD.containsMatchIn(t) && !LOW.containsMatchIn(t) &&
-                    size in 300L * 1024 * 1024..roomBytes &&
+                    // 20/12 (5 films perdus la nuit) : taille inconnue acceptée, en dernier ; la place est
+                    // revérifiée au téléchargement (Record666 s'arrête proprement si ça ne rentre pas)
+                    (size <= 0L || size in 300L * 1024 * 1024..roomBytes) &&
                     !StreamAutoPlaySelector.autoPlayBlocked(s, season, episode)
             }.sortedWith(
                 compareBy<IndexedValue<Stream>> { StreamAutoPlaySelector.episodeRank(it.value, season, episode) }
                     // 26/11 (David) : pas de REMUX enregistré s'il y a autre chose (buffering, fichier énorme)
                     .thenBy { if (StreamAutoPlaySelector.isRemux(it.value)) 1 else 0 }
+                    .thenBy { if ((it.value.behaviorHints?.videoSize ?: 0L) <= 0L) 1 else 0 }
                     .thenBy { it.index }
             ).map { it.value }
 
@@ -438,6 +449,36 @@ class AutoRecord666 @Inject constructor(
                 if (com.nuvio.tv.core.player.StreamAutoPlaySelector.knownTitle666(
                         com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), titles)) 0 else 1
             }
+
+        /**
+         * Règle pure (testée) — 20/12 (David : « tous les films en attente ne se sont pas enregistrés ») :
+         * pourquoi aucun lien ne passe, en clair (« 14 liens : 9 en 4K, 3 sans VF sûre »).
+         */
+        fun whyNone(streams: List<Stream>, roomBytes: Long, film: Boolean, year: Int? = null, titles: Collection<String> = emptyList(),
+                    season: Int? = null, episode: Int? = null): String {
+            if (streams.isEmpty()) return "aucun lien trouvé"
+            val counts = LinkedHashMap<String, Int>()
+            for (s in streams) {
+                val t = textOf(s)
+                val size = s.behaviorHints?.videoSize ?: 0L
+                val why = when {
+                    s.isExternal() || !(s.getStreamUrl() != null || s.isTorrent() || s.isDirectDebrid()) -> "sans lien direct"
+                    s.debridCacheStatus?.state.let { it != null && it != StreamDebridCacheState.CACHED } -> "pas en cache"
+                    UHD.containsMatchIn(t) -> "en 4K"
+                    LOW.containsMatchIn(t) -> "en 720p ou moins"
+                    "1080" !in t -> "pas en 1080p"
+                    t.contains("VF ?") || (film && !FrankVf666.isSureVfRelease(t)) -> "sans VF sûre"
+                    size > 0L && size < 300L * 1024 * 1024 -> "trop petits"
+                    size > roomBytes -> "trop gros pour la place"
+                    StreamAutoPlaySelector.autoPlayBlocked(s, season, episode) -> "autre épisode"
+                    film && !yearOk(t, year) -> "sans la bonne année"
+                    film && StreamAutoPlaySelector.otherFilm666(StreamAutoPlaySelector.streamText666(s), titles) -> "autre film"
+                    else -> "bons mais refusés au lancement"
+                }
+                counts[why] = (counts[why] ?: 0) + 1
+            }
+            return "${streams.size} lien(s) : " + counts.entries.sortedByDescending { it.value }.joinToString(", ") { "${it.value} ${it.key}" }
+        }
 
         private val YEAR = Regex("""(?<![0-9])(19[2-9][0-9]|20[0-9][0-9])(?![0-9])""")
 
