@@ -53,7 +53,7 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     Canvas(modifier) {
         val w = size.width; val h = size.height
         val illum = com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase)
-        val mx = w * (1144f / 1920f); val my = h * (161f / 1072f); val r = w * (50f / 1920f)
+        val mx = w * (MOON_CX_666 / 1920f); val my = h * (MOON_CY_666 / 1072f); val r = w * (50f / 1920f)
         drawCircle(
             Brush.radialGradient(0f to Color(0x78FF6E50), 0.82f to Color(0x64F02819), 1f to Color.Transparent,
                 center = Offset(mx, my), radius = r * 1.1f),
@@ -64,7 +64,9 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
                 center = Offset(mx, my), radius = r * 3.6f),
             radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
         )
-        drawMoonPhase666(Offset(w * (1145f / 1920f), h * (162f / 1072f)), w * (50f / 1920f), moonPhase, alpha)
+        // 22/12 (David : « un bout de lune qui dépasse du noir ») : l'ombre était 3 px trop à gauche et trop petite
+        // (rayon 50 pour un disque de 54 + son liseré blanc) : recalée sur le vrai disque du décor, rayon 58.
+        drawMoonPhase666(Offset(w * (MOON_CX_666 / 1920f), h * (MOON_CY_666 / 1072f)), w * (MOON_R_666 / 1920f), moonPhase, alpha)
         // la lueur verte de la lanterne sur la neige, puis la lanterne et le corbeau
         // 13/12 (David : « plus éclairée, la lanterne ») : grand halo plus fort + cœur lumineux sur le verre
         val lc = Offset(w * LANTERNE_666[0], h * (LANTERNE_666[1] - LANTERNE_666[2] * 0.5f))
@@ -83,6 +85,11 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         epLines?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
     }
 }
+
+/** 22/12 : centre et rayon mesurés sur bg_cimetiere_666 (1920×1072), liseré lumineux compris. */
+const val MOON_CX_666 = 1148.5f
+const val MOON_CY_666 = 160.5f
+const val MOON_R_666 = 58f
 
 /**
  * 5/12 : l'ombre de la lune pour une phase donnée (hémisphère nord : la lune croissante est éclairée à
