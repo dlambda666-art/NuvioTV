@@ -357,7 +357,17 @@ object StreamAutoPlaySelector {
     @Volatile var seriesHint666: String? = null
 
     const val LEARNED_666 = "↔ Appris · "
-    fun isLearned666(stream: Stream): Boolean = stream.name?.startsWith(LEARNED_666) == true
+    /** 23/12 : lien de l'épisode voisin (autre numérotation) qui porte la date du jour de l'émission. */
+    const val RIGHT_DAY_666 = "📅 Bon jour · "
+    fun isLearned666(stream: Stream): Boolean =
+        stream.name?.let { it.startsWith(LEARNED_666) || it.startsWith(RIGHT_DAY_666) } == true
+
+    /**
+     * Règle pure (testée) — 23/12 (Raw : la fiche dit E51, Lumio et le calendrier disent E52 pour le même soir) :
+     * le texte porte une date, et c'est celle de l'émission (± 2 jours).
+     */
+    fun rightDay666(text: String, airDate: String?): Boolean =
+        airDate != null && hasDate(text) && !dateMismatch(text, airDate)
 
     /** 18/12 : dans un groupe, les cavaliers menteurs (VF) ou faibles à cette heure passent après les autres. */
     private fun learnedLast666(group: AddonStreams): AddonStreams {

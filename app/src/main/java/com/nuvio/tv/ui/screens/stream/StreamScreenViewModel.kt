@@ -981,8 +981,31 @@ class StreamScreenViewModel @Inject constructor(
         if (contentType == "movie") return emptyList()
         val series = (contentId?.takeIf { it.isNotBlank() } ?: videoId).substringBefore(":")
         val offsets = com.nuvio.tv.core.tools.Savoir666.offsetsFor(context, series)
-        if (offsets.isEmpty()) return emptyList()
         val out = mutableListOf<AddonStreams>()
+        // 23/12 (David : la fiche dit E51 pour le Raw d'hier, Lumio et le calendrier disent E52) : émission datée
+        // → on demande aussi l'épisode d'avant et d'après, et on ne garde que les fichiers datés du bon jour.
+        val air = StreamAutoPlaySelector.airDateFor(s, e)
+        if (StreamAutoPlaySelector.datedShow666 && air != null) {
+            for (delta in listOf(1, -1)) {
+                if (offsets.values.contains(delta)) continue
+                val ne = e + delta
+                if (ne <= 0) continue
+                var got: List<AddonStreams> = emptyList()
+                kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                    streamRepository.getStreamsFromAllAddons(contentType, "$series:$s:$ne", s, ne).collect { r ->
+                        if (r is NetworkResult.Success) got = r.data
+                    }
+                }
+                got.forEach { g ->
+                    val keep = g.streams.filter { st ->
+                        !StreamAutoPlaySelector.isDiag666(st) && !StreamAutoPlaySelector.isLearned666(st) &&
+                            StreamAutoPlaySelector.rightDay666(StreamAutoPlaySelector.streamText666(st), air)
+                    }.map { st -> st.copy(name = StreamAutoPlaySelector.RIGHT_DAY_666 + "ép. $ne · " + st.name.orEmpty()) }
+                    if (keep.isNotEmpty()) out += g.copy(streams = keep)
+                }
+            }
+        }
+        if (offsets.isEmpty()) return out
         for ((delta, cavs) in offsets.entries.groupBy({ it.value }, { it.key })) {
             val ne = e + delta
             if (ne <= 0) continue
