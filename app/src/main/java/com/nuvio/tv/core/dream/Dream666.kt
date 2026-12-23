@@ -87,6 +87,13 @@ private class Dream666View(context: Context) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
     private val opts = BitmapFactory.Options().apply { inScaled = false; inPreferredConfig = Bitmap.Config.RGB_565 }
     private val bg: Bitmap? = runCatching { BitmapFactory.decodeResource(resources, R.drawable.bg_cimetiere_666, opts) }.getOrNull()
+    // 23/12 : la lune n'est plus peinte dans le décor : vraie phase dans le ciel étoilé (Lune666)
+    private val lune: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.lune_666, BitmapFactory.Options().apply { inScaled = false })
+    }.getOrNull()
+    private val branches: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.branches_lune_666, BitmapFactory.Options().apply { inScaled = false })
+    }.getOrNull()
     private val programme = Dream666Data.programme(context)
     private val plaque: Bitmap? = if (programme.isEmpty()) null else runCatching {
         BitmapFactory.decodeResource(resources, R.drawable.frame_plaque_666, BitmapFactory.Options().apply { inScaled = false })
@@ -156,7 +163,13 @@ private class Dream666View(context: Context) : View(context) {
         canvas.drawColor(Color.BLACK)
         bg?.let { b ->
             val dst = RectF(-w * 0.012f + dx, -h * 0.012f + dy, w * 1.012f + dx, h * 1.012f + dy)
-            canvas.drawBitmap(b, centerCrop(b, dst), dst, paint)
+            val src = centerCrop(b, dst)
+            canvas.drawBitmap(b, src, dst, paint)
+            val sx = dst.width() / src.width(); val sy = dst.height() / src.height()
+            com.nuvio.tv.ui.screens.home.Lune666.draw(
+                canvas, lune, branches, com.nuvio.tv.core.horreur.Moon666.phase(),
+                sx * b.width / 1920f, sy * b.height / 1072f, dst.left - src.left * sx, dst.top - src.top * sy
+            )
         }
         canvas.drawRect(0f, 0f, w, h, veil)   // la veille : le cimetière plus sombre que l'accueil
         corbeau?.let { b ->

@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.imageResource
 
@@ -47,26 +49,17 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
     val crane666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.crane_trophee_666)
     val corbeau666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.corbeau_666)
     val lanterne666: ImageBitmap = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.lanterne_666)
+    val lune666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.lune_666).asAndroidBitmap()
+    val branches666 = ImageBitmap.imageResource(com.nuvio.tv.R.drawable.branches_lune_666).asAndroidBitmap()
     val moonPhase = remember { com.nuvio.tv.core.horreur.Moon666.phase() }
     val epCur = com.nuvio.tv.core.horreur.Epitaphe666.current
     val epLines = remember(epCur) { com.nuvio.tv.core.horreur.Epitaphe666.lines(epCur) }
     Canvas(modifier) {
         val w = size.width; val h = size.height
-        val illum = com.nuvio.tv.core.horreur.Moon666.illumination(moonPhase)
-        val mx = w * (MOON_CX_666 / 1920f); val my = h * (MOON_CY_666 / 1072f); val r = w * (50f / 1920f)
-        drawCircle(
-            Brush.radialGradient(0f to Color(0x78FF6E50), 0.82f to Color(0x64F02819), 1f to Color.Transparent,
-                center = Offset(mx, my), radius = r * 1.1f),
-            radius = r * 1.1f, center = Offset(mx, my), alpha = alpha * (0.15f + 0.85f * illum), blendMode = BlendMode.Plus
-        )
-        drawCircle(
-            Brush.radialGradient(0.3f to Color(0xA0FF3C28), 0.6f to Color(0x3CD21414), 1f to Color.Transparent,
-                center = Offset(mx, my), radius = r * 3.6f),
-            radius = r * 3.6f, center = Offset(mx, my), alpha = alpha * (0.1f + 0.9f * illum), blendMode = BlendMode.Plus
-        )
-        // 22/12 (David : « un bout de lune qui dépasse du noir ») : l'ombre était 3 px trop à gauche et trop petite
-        // (rayon 50 pour un disque de 54 + son liseré blanc) : recalée sur le vrai disque du décor, rayon 58.
-        drawMoonPhase666(Offset(w * (MOON_CX_666 / 1920f), h * (MOON_CY_666 / 1072f)), w * (MOON_R_666 / 1920f), moonPhase, alpha)
+        // 23/12 : la vraie lune dans le ciel étoilé, derrière les branches (Lune666)
+        drawIntoCanvas { cv ->
+            Lune666.draw(cv.nativeCanvas, lune666, branches666, moonPhase, w / 1920f, h / 1072f, alpha = alpha)
+        }
         // la lueur verte de la lanterne sur la neige, puis la lanterne et le corbeau
         // 13/12 (David : « plus éclairée, la lanterne ») : grand halo plus fort + cœur lumineux sur le verre
         val lc = Offset(w * LANTERNE_666[0], h * (LANTERNE_666[1] - LANTERNE_666[2] * 0.5f))
@@ -84,19 +77,6 @@ fun Entree666Layer(modifier: Modifier = Modifier, alpha: Float = 1f) {
         drawStanding666(corbeau666, CORBEAU_666, alpha)
         epLines?.let { drawEpitaph666(it, alpha, plaque666, crane666) }
     }
-}
-
-/** 22/12 : centre et rayon mesurés sur bg_cimetiere_666 (1920×1072), liseré lumineux compris. */
-const val MOON_CX_666 = 1148.5f
-const val MOON_CY_666 = 160.5f
-const val MOON_R_666 = 58f
-
-/**
- * 5/12 : l'ombre de la lune pour une phase donnée (hémisphère nord : la lune croissante est éclairée à
- * droite). Une ombre presque noire, un peu rougeâtre, qui laisse deviner le disque (lumière cendrée).
- */
-fun DrawScope.drawMoonPhase666(c: Offset, r: Float, phase: Float, alpha: Float = 1f) {
-    drawPath(moonShadowPath666(c, r, phase), Color(0xFF140A0C), alpha = 0.86f * alpha)
 }
 
 /**
@@ -195,7 +175,3 @@ private fun wrap(s: String, p: android.graphics.Paint, maxW: Float): List<String
     return out.mapIndexed { i, l -> if (i == 2 && out.size > 3) ellipsize("$l…", p, maxW) else ellipsize(l, p, maxW) }
 }
 
-/** Pour les autres écrans (cimetière derrière la pierre) : l'ombre de la lune selon la vraie phase. */
-object MoonPhaseDraw666 {
-    fun DrawScope.draw(c: Offset, r: Float, phase: Float) = drawMoonPhase666(c, r, phase)
-}
