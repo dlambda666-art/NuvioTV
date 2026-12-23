@@ -466,6 +466,9 @@ class CalendarRepository @Inject constructor(
                     }
                     if (proof != null) {
                         trace666(episode, scraper.id, listOfNotNull(proof.name, proof.title).joinToString(" "), "lien prêt")
+                        // 23/12 : le lien qui a prouvé la VF est gardé pour l'enregistrement auto (Lumio dort le matin)
+                        com.nuvio.tv.core.tools.CryLink666.save(appContext, episode.key, proof.url, proof.headers,
+                            listOfNotNull(proof.name, proof.title, proof.quality).joinToString(" "))
                         why666 += VfWhy666.scraperLine(label666, results.size, rejected666, "✓ lien prêt qui nomme l'épisode", listOfNotNull(proof.name, proof.title).joinToString(" "))
                         true
                     } else {

@@ -301,6 +301,22 @@ class AutoRecord666 @Inject constructor(
     private suspend fun tryRecord(p: Pending): String? {
         val place = Record666.place(context) ?: return null
         val videoId = "${p.seriesId}:${p.season}:${p.episode}"
+        // 23/12 : d'abord le lien exact qui a fait crier (bon épisode, bonne date, VF sûre), tout de suite
+        CryLink666.get(context, p.key)?.takeIf { CryLink666.recordable(it.text) }?.let { c ->
+            val msg = Record666.enqueue(
+                context,
+                Record666.Request666(
+                    title = p.seriesName, contentName = p.seriesName, contentId = p.seriesId, contentType = "series",
+                    videoId = videoId, season = p.season, episode = p.episode, episodeTitle = p.title, year = null,
+                    quality = Record666.qualityOf(c.text), url = c.url, headers = c.headers,
+                    filename = null, size = null,
+                    poster = p.poster, backdrop = null, logo = null
+                ),
+                auto = true
+            )
+            if (msg.startsWith("⬇") || msg.startsWith("Déjà")) { CryLink666.remove(context, p.key); return msg }
+            lastWhy = "lien du cri refusé : $msg"
+        }
         var last: List<Stream> = emptyList()
         withTimeoutOrNull(180_000) {
             streamRepository.getStreamsFromAllAddons("series", videoId, p.season, p.episode).collect { r ->
