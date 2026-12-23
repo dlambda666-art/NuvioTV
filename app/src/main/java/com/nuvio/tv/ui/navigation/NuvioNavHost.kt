@@ -377,6 +377,7 @@ private fun PlaybackNavHost(
             val heroBackdropUrl = detailArgs?.getString("heroBackdropUrl")?.takeIf { it.isNotBlank() }
             val playOnLoad = detailArgs?.getString("playOnLoad")?.toBooleanStrictOrNull() == true
             val manualSelection = detailArgs?.getString("manualSelection")?.toBooleanStrictOrNull() == true
+            val detailScope666 = androidx.compose.runtime.rememberCoroutineScope()
             MetaDetailsScreen(
                 returnFocusSeason = returnFocusSeason,
                 returnFocusEpisode = returnFocusEpisode,
@@ -417,6 +418,21 @@ private fun PlaybackNavHost(
                     navController.navigate(Screen.Detail.createRoute(itemId, itemType, addonBaseUrl))
                 },
                 onPlayClick = { videoId, contentType, contentId, title, poster, backdrop, logo, season, episode, episodeName, genres, year, runtime, contentLanguage ->
+                  // 23/12 (David : « Lecture ⚡ Prêt » sur la fiche a lancé un lien anglais alors que The Whisper Man
+                  // était enregistré en VF) : s'il est sur le disque (ou sur celui de la Shield du bas), on le lit d'abord
+                  detailScope666.launch {
+                    val local = if (com.nuvio.tv.core.tools.Record666.enabledHere()) kotlinx.coroutines.withTimeoutOrNull(4_000) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { record666ForContent(context, contentId, season, episode) }
+                    } else null
+                    if (local != null) {
+                        com.nuvio.tv.core.tools.Lecteur666.note(context, "Lecture depuis la fiche : enregistrement sur le disque")
+                        playRecord666(navController, local, false); return@launch
+                    }
+                    val far = if (!com.nuvio.tv.core.tools.Record666.enabledHere()) remoteRecord666ForContent(contentId, season, episode) else null
+                    if (far != null) {
+                        com.nuvio.tv.core.tools.Lecteur666.note(context, "Lecture depuis la fiche : enregistrement de la Shield du bas")
+                        playRecord666(navController, far.first, false, remoteUrl = far.second); return@launch
+                    }
                     navController.navigate(
                         Screen.Stream.createRoute(
                             videoId = videoId,
@@ -437,6 +453,7 @@ private fun PlaybackNavHost(
                             contentLanguage = contentLanguage
                         )
                     )
+                  }
                 },
                 onPlayManuallyClick = { videoId, contentType, contentId, title, poster, backdrop, logo, season, episode, episodeName, genres, year, runtime, contentLanguage ->
                     navController.navigate(
@@ -1658,6 +1675,26 @@ internal suspend fun remoteRecord666For(item: com.nuvio.tv.ui.screens.home.Conti
         is com.nuvio.tv.ui.screens.home.ContinueWatchingItem.NextUp -> Triple(item.info.contentId, item.info.season, item.info.episode)
     }
     val id = com.nuvio.tv.core.tools.Record666.idFor(cid, null, season, episode)
+    val list = kotlinx.coroutines.withTimeoutOrNull(3_000) { com.nuvio.tv.core.tools.Lien666.remoteRecs() } ?: return null
+    val r = list.firstOrNull { it.id == id && it.status == com.nuvio.tv.core.tools.Record666.Status.DONE } ?: return null
+    val url = com.nuvio.tv.core.tools.Lien666.recUrl(r.id) ?: return null
+    return r to url
+}
+
+/** 23/12 : l'enregistrement terminé de ce film / cet épisode (fiche → Lecture), s'il est sur le disque. */
+internal fun record666ForContent(context: android.content.Context, contentId: String?, season: Int?, episode: Int?): com.nuvio.tv.core.tools.Record666.Rec? {
+    if (contentId.isNullOrBlank() || !com.nuvio.tv.core.tools.Record666.enabledHere()) return null
+    com.nuvio.tv.core.tools.Record666.init(context)
+    val id = com.nuvio.tv.core.tools.Record666.idFor(contentId, null, season, episode)
+    return com.nuvio.tv.core.tools.Record666.items.value.firstOrNull {
+        it.id == id && it.status == com.nuvio.tv.core.tools.Record666.Status.DONE && it.file.exists()
+    }
+}
+
+/** 23/12 : pareil, depuis la Shield du haut (disque de la Shield du bas, par le réseau de la maison). */
+internal suspend fun remoteRecord666ForContent(contentId: String?, season: Int?, episode: Int?): Pair<com.nuvio.tv.core.tools.Record666.Rec, String>? {
+    if (contentId.isNullOrBlank() || com.nuvio.tv.core.tools.Record666.enabledHere()) return null
+    val id = com.nuvio.tv.core.tools.Record666.idFor(contentId, null, season, episode)
     val list = kotlinx.coroutines.withTimeoutOrNull(3_000) { com.nuvio.tv.core.tools.Lien666.remoteRecs() } ?: return null
     val r = list.firstOrNull { it.id == id && it.status == com.nuvio.tv.core.tools.Record666.Status.DONE } ?: return null
     val url = com.nuvio.tv.core.tools.Lien666.recUrl(r.id) ?: return null
