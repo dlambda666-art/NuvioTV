@@ -656,6 +656,18 @@ const cases = [
         if (n.C411 !== 'sans clé' || n.YggReborn !== 'pas interrogé') { fails++; console.log('✗ santé sans clé : ' + JSON.stringify(n)); }
         console.log('✓ Santé des sources : panne / vide / ok / sans clé');
     }
+    {
+        // 23/12 : Raw du 21/12 revenu chez HEEL sans « Monday Night » : trouvé avec le nom court, les vieux écartés
+        const comet = require(path.join(__dirname, '..', 'comet666.js'));
+        comet._setAirDate('2026-12-22');
+        const t = ['WWE Monday Night RAW'];
+        const ok = 'WWE.RAW.2026.12.21.NF.DEF.1080p.WEB.h265-HEEL';
+        const q = comet._yggQueries([], t, 1993, true, 34, 52, '2026-12-22');
+        if (!comet._releaseMatches(ok, t, 1993, true) || comet._dateMismatch(ok, '2026-12-22') || q.indexOf('WWE RAW 2026.12.21') < 0) { fails++; console.log('✗ Raw HEEL du 21/12 : ' + JSON.stringify(q)); }
+        if (!comet._dateMismatch('WWE.RAW.2025.12.22.NF.DEF.1080p.WEB.h265-HEEL', '2026-12-22')) { fails++; console.log('✗ Raw HEEL de 2025 pas écarté'); }
+        if (comet._showAliases(['WWE Smackdown!']).length) { fails++; console.log('✗ alias SmackDown inventé'); }
+        console.log('✓ Raw HEEL : « WWE RAW » cherché et reconnu, l\'ancien écarté');
+    }
     console.log(fails ? `\n${fails} cas piège(s) cassé(s)` : '\nTous les cas pièges passent');
     process.exit(fails ? 1 : 0);
 })();

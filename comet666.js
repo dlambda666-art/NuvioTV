@@ -389,7 +389,18 @@ function pleMatches(release, titles, year) {
         return words.length >= 1 && core.length >= 4 && r.indexOf(' ' + core + ' ') >= 0;
     });
 }
+// 23/12 (David : le Raw du 21/12 est revenu chez HEEL, « WWE.RAW.2026.12.21.NF.DEF…-HEEL », sans « Monday Night ») :
+// TMDB dit « WWE Monday Night RAW » ; YGG ne trouve « WWE.RAW… » qu'avec le nom court. Pur, testé.
+function showAliases(titles) {
+    var out = [];
+    (titles || []).forEach(function (t) {
+        var m = String(t || '').replace(/!+/g, '').match(/^\s*WWE\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+Night\s+(.+?)\s*$/i);
+        if (m) { var a = 'WWE ' + m[1]; if (out.indexOf(a) < 0 && titles.indexOf(a) < 0) out.push(a); }
+    });
+    return out;
+}
 function releaseMatches(release, titles, year, isTv) {
+    if (isTv) titles = (titles || []).concat(showAliases(titles));
     if (!isTv && pleMatches(release, titles, year)) return true;
     var r = ' ' + normTitle(release) + ' ';
     var named = titles.some(function (t) { var n = normTitle(t); return n.length >= 2 && r.indexOf(' ' + n + ' ') >= 0; });
@@ -517,12 +528,14 @@ function yggQueries(frankQueries, titles, year, isTv, season, episode, airDate) 
         exact.slice(0, 1).forEach(variants);
         // 26/11 : et à la française (« WWE Raw 24.11.2026 »)
         var dmy = airDate.slice(8, 10) + '.' + airDate.slice(5, 7) + '.' + airDate.slice(0, 4);
-        var dated = titles.map(stripAccents).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+        var dated = showAliases(titles).concat(titles).map(stripAccents).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
         dated.slice(0, 2).forEach(function (t) { add(t + ' ' + dot); });
         // 26/11 (Raw du 24/11 rangé « WWE.RAW.2026.11.23 » sur YGG : jour américain) : la veille aussi,
         // puis le titre seul (les plus récents remontent ; le bon jour est choisi ensuite par la date)
         var prev = new Date(Date.parse(airDate + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10).replace(/-/g, '.');
         dated.slice(0, 1).forEach(function (t) { add(t + ' ' + prev); add(t); add(t + ' ' + dmy); });
+        // 23/12 : nom long aussi (« WWE.Monday.Night.Raw.2026.12.07…-SkY »)
+        if (dated.length > 1 && showAliases(titles).length) { add(dated[1] + ' ' + prev); add(dated[1]); }
     }
     exact.forEach(variants);
     // 666TVF (08/11) : films — Frank ne donnait souvent qu'UNE recherche (titre français) : le guetteur
@@ -968,7 +981,7 @@ function investigation(why, ygg) {
 
 // 666TVF (07/11) : trace envoyée à Frank pour l'enquête (titres et compteurs seulement :
 // jamais de clé, de passkey ni d'adresse de source).
-var COMET_VERSION = '1.1.48';
+var COMET_VERSION = '1.1.49';
 async function trace(data) { }   // 666TVF (09/11) : Frank en pause chez Hugging Face — plus de traces
 
 // --- Point d'entrée appelé par 666TV --------------------------------------
@@ -1219,4 +1232,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _trackerNews: trackerNews, _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _trackerNews: trackerNews, _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor, _showAliases: showAliases };
