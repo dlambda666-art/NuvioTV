@@ -83,8 +83,12 @@ class VfWatcherCri666Test {
         assertFalse(VfWatcher666.isCinemaOnly("en", clayface, LocalDate.of(2026, 12, 8)))
         // L'Odyssée : VOD USA déjà sortie, le HDLight VF crie avant la VOD française
         assertFalse(VfWatcher666.isCinemaOnly("en", listOf(d("FR", 3, "2026-07-16"), d("US", 4, "2026-10-20"), d("FR", 4, "2026-11-17")), today))
-        // film français : ses propres règles (pas touché ici)
-        assertFalse(VfWatcher666.isCinemaOnly("fr", listOf(d("FR", 3, "2026-10-21")), today))
+        // 23/12 (Kraken) : film français en salle depuis moins de 4 mois → encore au cinéma
+        assertTrue(VfWatcher666.isCinemaOnly("fr", listOf(d("FR", 3, "2026-09-30")), LocalDate.of(2026, 12, 23)))
+        // 4 mois passés (fenêtre VOD) : de nouveau normal, même sans date VOD connue
+        assertFalse(VfWatcher666.isCinemaOnly("fr", listOf(d("FR", 3, "2026-09-30")), LocalDate.of(2027, 2, 1)))
+        // VOD française connue : normal
+        assertFalse(VfWatcher666.isCinemaOnly("fr", listOf(d("FR", 3, "2026-09-30"), d("FR", 4, "2026-12-01")), LocalDate.of(2026, 12, 23)))
         // aucune date connue : on ne bloque pas
         assertFalse(VfWatcher666.isCinemaOnly("en", emptyList(), today))
     }

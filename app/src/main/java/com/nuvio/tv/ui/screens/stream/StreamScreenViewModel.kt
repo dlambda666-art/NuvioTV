@@ -683,6 +683,13 @@ class StreamScreenViewModel @Inject constructor(
             // 26/11 (NXT cherché au 28/10) : fiche pas en cache (lancé depuis l'accueil, une annonce…) → on la
             // demande (5 s max) pour connaître la vraie date de diffusion avant de lancer les cavaliers
             // 17/12 : émission datée → la fiche aussi pour repérer deux épisodes le même jour (RAW 1751 / 1752)
+            // 23/12 (Kraken) : film français encore au cinéma → ses liens sont des homonymes (⚠ Autre film ?)
+            if (contentType == "movie") {
+                val imdb666 = (contentId?.takeIf { it.isNotBlank() } ?: videoId).substringBefore(":")
+                StreamAutoPlaySelector.filmInCinema666 = runCatching {
+                    kotlinx.coroutines.withTimeoutOrNull(6_000) { com.nuvio.tv.core.tools.VfWatcher666.stillInCinemaImdb(imdb666) }
+                }.getOrNull() == true
+            }
             if (season != null && episode != null && (StreamAutoPlaySelector.airDateFor(season, episode) == null || StreamAutoPlaySelector.datedShow666)) {
                 runCatching {
                     val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
@@ -1033,6 +1040,7 @@ class StreamScreenViewModel @Inject constructor(
         com.nuvio.tv.core.player.StreamAutoPlaySelector.filmYearHint666 =
             if (contentType == "movie") year?.take(4)?.toIntOrNull() else null
         // 16/12 : émission datée (WWE Raw…) : un lien sans date passe en bas et n'est jamais lancé tout seul
+        StreamAutoPlaySelector.filmInCinema666 = false
         StreamAutoPlaySelector.datedShow666 = contentType != "movie" &&
             (com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(title) || com.nuvio.tv.core.calendar.CalendarVfRule666.isDatedShow(contentName))
         StreamAutoPlaySelector.episodeHint666 = if (season != null && episode != null) season to episode else null

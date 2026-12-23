@@ -90,6 +90,9 @@ object StreamAutoPlaySelector {
     /** 20/12 (Breeder 2026 → fichiers du Breeder de 2020) : l'année du film ouvert. */
     @Volatile var filmYearHint666: Int? = null
 
+    /** 23/12 : le film ouvert est un film français encore au cinéma (VfWatcher666.frenchStillInCinema). */
+    @Volatile var filmInCinema666: Boolean = false
+
     private val YEAR666 = Regex("""(?<![0-9])(19[2-9][0-9]|20[0-9][0-9])(?![0-9])""")
 
     /**
@@ -107,6 +110,10 @@ object StreamAutoPlaySelector {
 
     /** Les fichiers d'un autre film au titre proche passent en bas, marqués « ⚠ Autre film ? ». */
     private fun otherFilmLast666(group: AddonStreams): AddonStreams {
+        // 23/12 (Kraken) : film français encore au cinéma → aucun fichier ne peut être le bon
+        if (filmInCinema666) return group.copy(streams = group.streams.map { st ->
+            if (isDiag666(st) || st.name?.startsWith("⚠") == true) st else st.copy(name = "⚠ Autre film ? · " + (st.name ?: ""))
+        })
         val titles = filmTitleHint666.takeIf { it.isNotEmpty() } ?: return group
         val year = filmYearHint666
         fun bad666(s: Stream) = otherFilm666(streamText666(s), titles) || otherYear666(streamText666(s), year)
@@ -488,7 +495,8 @@ object StreamAutoPlaySelector {
 
     /** Ce que la lecture auto et le lien suivant ne lancent jamais (s'il existe autre chose). */
     fun autoPlayBlocked(stream: Stream, season: Int?, episode: Int?): Boolean =
-        episodeRank(stream, season, episode) >= 2 || isDvOnly(stream) || (noAv1666 && isAv1(stream))
+        episodeRank(stream, season, episode) >= 2 || isDvOnly(stream) || (noAv1666 && isAv1(stream)) ||
+            (season == null && filmInCinema666)
 
     /**
      * 12/12 (Rapport du haut : La Quatrième Dimension ne passe pas, « Libgav1VideoRenderer error » sur chaque lien) :

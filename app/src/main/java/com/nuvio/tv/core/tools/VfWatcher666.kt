@@ -577,10 +577,47 @@ class VfWatcher666 @Inject constructor(
          * impossible (son de salle ou faux) : pas de cri. Les films français gardent leurs propres règles.
          */
         fun isCinemaOnly(originalLanguage: String?, dates: List<RelDate>, today: LocalDate): Boolean {
-            if (originalLanguage.equals("fr", ignoreCase = true)) return false
+            if (originalLanguage.equals("fr", ignoreCase = true)) return frenchStillInCinema(dates, today)
             val here = dates.filter { it.region.uppercase() in CINEMA_REGIONS && !it.date.isAfter(today) }
             if (here.any { it.type == 4 || it.type == 5 }) return false
             return here.any { it.type == 2 || it.type == 3 }
+        }
+
+        /**
+         * Règle pure (testée) — 23/12 (Kraken : le film français de Chabane est en salle depuis le 30/09, le
+         * guetteur a crié et enregistré le Kraken russe de 2026 doublé) : un film français sorti en salle en
+         * France ou en Belgique depuis moins de 4 mois (fenêtre légale avant la VOD), sans sortie VOD /
+         * Blu-ray connue, n'a pas encore de vrai fichier : une « VF » trouvée est un homonyme.
+         */
+        fun frenchStillInCinema(dates: List<RelDate>, today: LocalDate): Boolean {
+            val here = dates.filter { it.region.uppercase() in setOf("FR", "BE") && !it.date.isAfter(today) }
+            if (here.any { it.type == 4 || it.type == 5 }) return false
+            return here.any { (it.type == 2 || it.type == 3) && !it.date.isBefore(today.minusMonths(4)) }
+        }
+
+        /** 23/12 : le film (id IMDb) est-il encore seulement au cinéma ? Pour l'écran des liens (⚠ Autre film ?). */
+        suspend fun stillInCinemaImdb(imdb: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val key = BuildConfig.TMDB_API_KEY
+            if (!imdb.startsWith("tt") || key.isBlank()) return@withContext false
+            runCatching {
+                val find = Http666.get("https://api.themoviedb.org/3/find/$imdb?external_source=imdb_id&api_key=$key", 8_000) ?: return@withContext false
+                val id = JSONObject(find).optJSONArray("movie_results")?.optJSONObject(0)?.optInt("id") ?: 0
+                if (id <= 0) return@withContext false
+                val raw = Http666.get("https://api.themoviedb.org/3/movie/$id?api_key=$key&append_to_response=release_dates", 8_000) ?: return@withContext false
+                val o = JSONObject(raw)
+                val dates = mutableListOf<RelDate>()
+                val arr = o.optJSONObject("release_dates")?.optJSONArray("results") ?: JSONArray()
+                for (i in 0 until arr.length()) {
+                    val c = arr.optJSONObject(i) ?: continue
+                    val list = c.optJSONArray("release_dates") ?: continue
+                    for (j in 0 until list.length()) {
+                        val d = list.optJSONObject(j) ?: continue
+                        val day = runCatching { LocalDate.parse(d.optString("release_date").take(10)) }.getOrNull() ?: continue
+                        dates += RelDate(c.optString("iso_3166_1"), d.optInt("type"), day)
+                    }
+                }
+                isCinemaOnly(o.optString("original_language"), dates, LocalDate.now())
+            }.getOrDefault(false)
         }
 
         const val SERIES_WINDOW_DAYS = 45L
