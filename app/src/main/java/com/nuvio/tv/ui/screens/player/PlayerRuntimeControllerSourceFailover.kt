@@ -322,7 +322,13 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
             }
             // 666TVF (09/11) : piste française entendue → ce titre est confirmé en VF (listes VF)
             if (hasFrench666) com.nuvio.tv.core.tools.VfCheck666.confirm(contentId)
-            if (tracks.none { it.isFrench666() } && tracks.all { it.knownOtherLanguage666() }) {
+            // 23/12 (The Whisper Man : lien « VF ? » de Comet cru VF par le Juge, en anglais) : un lien dont le nom
+            // ne garantit pas la VF, avec plusieurs pistes et aucune française, est un menteur aussi
+            val releaseNow666 = releaseNameForVerdict666(currentRelease666, currentStreamDescription, _uiState.value.currentStreamName)
+            val unsureNoFrench666 = tracks.size >= 2 && tracks.none { it.isFrench666() } &&
+                !com.nuvio.tv.core.tools.FrankVf666.isSureVfRelease(releaseNow666)
+            if (unsureNoFrench666 && !surelyNoFrench666 && releaseNow666.isNotBlank()) reportReleaseVerdict666(releaseNow666, false)
+            if (tracks.none { it.isFrench666() } && (tracks.all { it.knownOtherLanguage666() } || unsureNoFrench666)) {
                 Log.i(PlayerRuntimeController.TAG, "No French audio track (${tracks.joinToString { it.language.orEmpty() }}) → next link")
                 // fichier menteur : plus jamais proposé (liste, lecture auto, guetteur, cloche)
                 com.nuvio.tv.core.tools.NoFrench666.remember(context, _uiState.value.currentStreamInfoHash)
