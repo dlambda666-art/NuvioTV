@@ -27,6 +27,11 @@ class TrackerNews666Test {
         assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[18,10749]")))
         assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[16,35]")))
         assertFalse(VfWatcher666.excludedGenres666(org.json.JSONArray("[27,53]")))
+        // 23/12 : drame pur (Le Sucre de la vie) écarté, drame d'horreur ou thriller gardé
+        assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[18]")))
+        assertTrue(VfWatcher666.excludedGenres666(org.json.JSONArray("[18,35]")))
+        assertFalse(VfWatcher666.excludedGenres666(org.json.JSONArray("[18,27]")))
+        assertFalse(VfWatcher666.excludedGenres666(org.json.JSONArray("[18,53,80]")))
         assertFalse(VfWatcher666.excludedGenres666(null))
     }
 }

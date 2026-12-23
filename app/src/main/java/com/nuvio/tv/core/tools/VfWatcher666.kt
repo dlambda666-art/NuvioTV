@@ -523,8 +523,13 @@ class VfWatcher666 @Inject constructor(
         fun excludedGenres666(genreIds: JSONArray?): Boolean {
             if (genreIds == null) return false
             val banned = setOf(10749, 99, 10770, 16)
-            return (0 until genreIds.length()).any { genreIds.optInt(it) in banned }
+            val ids = (0 until genreIds.length()).map { genreIds.optInt(it) }
+            if (ids.any { it in banned }) return true
+            // 23/12 (David : « pas de drame », Le Sucre de la vie) : drame pur écarté ; un drame qui est aussi
+            // horreur, thriller, crime, SF, fantastique, mystère, action, aventure ou guerre reste
+            return 18 in ids && ids.none { it in DRAMA_KEEP }
         }
+        private val DRAMA_KEEP = setOf(27, 53, 80, 878, 14, 9648, 28, 12, 10752)
 
         const val INTERVAL_MS = 12L * 3600 * 1000
         const val MAX_CANDIDATES = 170   // 11/12 : + la liste horreur ; 18/12 : + les nouveautés des trackers
@@ -551,6 +556,7 @@ class VfWatcher666 @Inject constructor(
             val arr = JSONObject(raw).optJSONArray("results") ?: return emptyList()
             (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                if (excludedGenres666(o.optJSONArray("genre_ids"))) return@mapNotNull null   // 23/12 : drame pur
                 val title = o.optString("title").ifBlank { return@mapNotNull null }
                 TmdbRelease(
                     o.optInt("id").takeIf { it > 0 } ?: return@mapNotNull null,
