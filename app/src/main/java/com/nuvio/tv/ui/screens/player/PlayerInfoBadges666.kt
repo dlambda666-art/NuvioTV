@@ -54,6 +54,30 @@ object PlayerInfoBadges666 {
     fun withCavalier(badges: List<Badge>, cavalier: String?): List<Badge> =
         if (cavalier.isNullOrBlank()) badges else listOf(Badge("🐎 $cavalier", cavalier = true)) + badges
 
+    /**
+     * 27/12 (David) : quel débrideur sert le lien en lecture. Lu dans l'adresse du fichier
+     * (serveurs TorBox / AllDebrid) puis dans le nom du lien. Rien si on ne sait pas.
+     */
+    fun debrid666(url: String?, vararg texts: String?): String? {
+        val u = url.orEmpty().lowercase()
+        val t = texts.filterNotNull().joinToString(" ")
+        return when {
+            "debrid.it" in u || "alldebrid" in u -> "AllDebrid"
+            "torbox" in u || "tb-cdn" in u -> "TorBox"
+            "real-debrid" in u -> "Real-Debrid"
+            has(t, """alldebrid|\[AD[+⚡\]]""") -> "AllDebrid"
+            has(t, """torbox|\[TB[+⚡\]]""") -> "TorBox"
+            else -> null
+        }
+    }
+
+    /** Badge du débrideur, juste après le cavalier. */
+    fun withDebrid(badges: List<Badge>, debrid: String?): List<Badge> {
+        if (debrid.isNullOrBlank()) return badges
+        val i = badges.indexOfFirst { it.cavalier } + 1
+        return badges.toMutableList().apply { add(i, Badge("⚡ $debrid")) }
+    }
+
     private fun has(text: String, re: String) = Regex(re, RegexOption.IGNORE_CASE).containsMatchIn(text)
 
     /** Règle pure (testée). */
@@ -145,8 +169,12 @@ internal fun rememberPlayerBadges666(viewModel: PlayerViewModel, uiState: Player
     }
     val release = viewModel.release666()
     val cavalier = viewModel.cavalier666()
-    return remember(info, release, selectedAudio?.language, cavalier) {
-        PlayerInfoBadges666.withCavalier(PlayerInfoBadges666.badges(info, release, selectedAudio?.language), cavalier)
+    val debrid = PlayerInfoBadges666.debrid666(uiState.currentStreamUrl, uiState.currentStreamName, viewModel.streamDescription666(), release)
+    return remember(info, release, selectedAudio?.language, cavalier, debrid) {
+        PlayerInfoBadges666.withDebrid(
+            PlayerInfoBadges666.withCavalier(PlayerInfoBadges666.badges(info, release, selectedAudio?.language), cavalier),
+            debrid
+        )
     }
 }
 

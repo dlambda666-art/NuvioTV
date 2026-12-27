@@ -309,6 +309,7 @@ class PlayerViewModel @Inject constructor(
 
     /** 16/11 : nom du fichier / de la release en lecture (source WEB-DL, BluRay…). */
     fun release666(): String? = controller.currentRelease666 ?: controller.currentFilename
+    fun streamDescription666(): String? = controller.currentStreamDescription
 
     /** 20/11 : le cavalier qui donne le lien en lecture (Lumio666, Comet666…). */
     fun cavalier666(): String? = PlayerInfoBadges666.cavalierName(

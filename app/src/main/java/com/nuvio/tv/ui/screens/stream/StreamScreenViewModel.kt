@@ -433,6 +433,13 @@ class StreamScreenViewModel @Inject constructor(
                 val cachedOk666 = cached == null || com.nuvio.tv.core.player.StreamAutoPlaySelector.cachedLinkOk666(
                     listOfNotNull(cached.streamName, cached.filename).joinToString(" "), season, episode
                 )
+                // 27/12 (Resident Evil 2 : lien VF de 30 min oublié ?) : le Rapport dit ce qui s'est passé
+                com.nuvio.tv.core.tools.Lecteur666.note(context, when {
+                    cached == null -> "aucun lien gardé pour ce titre → recherche"
+                    cachedRemux666 -> "lien gardé = REMUX → pas relancé tout seul"
+                    !cachedOk666 -> "lien gardé d'un autre jour → recherche"
+                    else -> "lien gardé relancé : ${cached.streamName}"
+                })
                 if (cached != null && !cachedRemux666 && cachedOk666) {
                     autoPlayHandledForSession = true
                     resolvedAutoPlayTarget = true
