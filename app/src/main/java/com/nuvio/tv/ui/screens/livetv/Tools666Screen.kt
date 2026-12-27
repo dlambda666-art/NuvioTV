@@ -994,7 +994,7 @@ private fun Rapport666Overlay(onClose: () -> Unit) {
                     bitmap = qr,
                     contentDescription = "QR code du rapport",
                     // 20/12 : nouveau Frank (crâne bombé, sans frange) : feuille plus haute, QR au milieu du bas de la feuille
-                    modifier = Modifier.offset(w * 0.504f - side / 2, h * 0.80f - side / 2).size(side)
+                    modifier = Modifier.offset(w * 0.506f - side / 2, h * 0.835f - side / 2).size(side)
                 )
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
