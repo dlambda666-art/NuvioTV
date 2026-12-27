@@ -111,7 +111,7 @@ fun StartupSplashScreen(
             val h = maxHeight
             // 04/12 (David) : le nom FrankenStream (Creepster, vert / mauve, comme au cinéma), bien centré, sans Frank
             val lw = w * 0.42f
-            val lh = lw * (404f / 800f)
+            val lh = lw * (450f / 900f)
             Image(
                 painter = painterResource(R.drawable.splash_logo_666),
                 contentDescription = null,
@@ -120,13 +120,13 @@ fun StartupSplashScreen(
                     .offset(x = (w - lw) / 2, y = (h - lh) / 2)
             )
             // 27/12 (David) : le médaillon de Frank (runes vert fluo) dans le creux du nom, sous FRANKEN, devant STREAM
-            val md = lh * 0.50f
+            val md = lh * 0.44f
             Image(
                 painter = painterResource(R.drawable.medaillon_666),
                 contentDescription = null,
                 modifier = Modifier
                     .size(md)
-                    .offset(x = (w - lw) / 2 + lw * 0.175f - md / 2, y = (h - lh) / 2 + lh * 0.74f - md / 2)
+                    .offset(x = (w - lw) / 2 + lw * 0.17f - md / 2, y = (h - lh) / 2 + lh * 0.785f - md / 2)
             )
             // le médaillon de Riho, sous le nom, s'il faut charger
             Image(
@@ -142,7 +142,7 @@ fun StartupSplashScreen(
             val w = size.width
             val h = size.height
             val lw = w * 0.42f
-            val lh = lw * (404f / 800f)
+            val lh = lw * (450f / 900f)
             val lx = (w - lw) / 2; val ly = (h - lh) / 2
             val bottom = ly + lh + h * 0.07f
             val r = w * 0.0051f
@@ -173,6 +173,7 @@ fun StartupSplashScreen(
 
 // 6/12 : gouttes sous le nom (en fraction du nom : x, bas des lettres), mêmes places qu'au cinéma
 private val DRIPS_NOM = listOf(
-    Drip666(0.2395f, 0.475f, true, 0f), Drip666(0.1142f, 0.4606f, true, 0.55f),
-    Drip666(0.6534f, 0.8347f, false, 0.4f), Drip666(0.8903f, 0.8251f, false, 0.75f), Drip666(0.4932f, 0.8178f, false, 0.2f)
+    // 27/12 : nouveau nom GPT, les gouttes repartent du bout des coulures peintes
+    Drip666(0.2683f, 0.547f, true, 0f), Drip666(0.0789f, 0.5355f, true, 0.55f), Drip666(0.6223f, 0.5242f, true, 0.3f),
+    Drip666(0.6900f, 0.958f, false, 0.4f), Drip666(0.8478f, 0.948f, false, 0.75f), Drip666(0.4735f, 0.9414f, false, 0.2f)
 )

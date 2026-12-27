@@ -30,7 +30,7 @@ import androidx.compose.ui.res.imageResource
  */
 // 13/12 (David : « le corbeau est caché derrière la tête de mort, fallait le mettre sur l'obélisque ») : perché sur
 // l'obélisque, à côté du tueur sans arme (plus loin → plus petit)
-internal val CORBEAU_666 = floatArrayOf(0.706f, 0.395f, 0.11f)
+internal val CORBEAU_666 = floatArrayOf(0.7094f, 0.357f, 0.11f)   // 27/12 : sur le sommet de l'obélisque du cimetière GPT
 internal val LANTERNE_666 = floatArrayOf(0.475f, 0.975f, 0.25f)
 
 /** Pose une image par son pied (centre x, pied y, hauteur en fractions de l'écran). */

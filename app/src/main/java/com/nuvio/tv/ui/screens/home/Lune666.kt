@@ -41,7 +41,7 @@ object Lune666 {
         val illum = com.nuvio.tv.core.horreur.Moon666.illumination(phase)
         // le halo, plus faible quand la lune décroît
         val k = (alpha * (0.1f + 0.9f * illum)).coerceIn(0f, 1f)
-        fun c(f: Float) = android.graphics.Color.argb((255 * k * f).toInt(), 115, 65, 55)
+        fun c(f: Float) = android.graphics.Color.argb((255 * k * f).coerceAtMost(255f).toInt(), 165, 95, 80)   // 27/12 : halo plus vif (nouveau décor GPT)
         halo.shader = RadialGradient(
             cx, cy, HALO_R * sx,
             intArrayOf(c(1f), c(1f), c(0.5f), c(0.16f), c(0f)),
