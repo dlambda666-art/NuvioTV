@@ -518,22 +518,6 @@ private fun DrawerDoor666(
                 style = TextStyle(fontSize = 15.sp, color = Color(0xFF281912), fontWeight = FontWeight.SemiBold)
             )
         }
-        // 22/11 : le bouton « Reprendre en VF » (déplacé de l'accueil) sur le tiroir choisi
-        if (glow > 0.01f) {
-            Box(
-                Modifier.align(Alignment.Center)
-                    .graphicsLayer { alpha = glow; val s = 0.85f + 0.15f * glow; scaleX = s; scaleY = s }
-                    .background(Color(0xFF7A3FD9), RoundedCornerShape(50))
-                    .border(2.dp, Color(0xFFB98CFF), RoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    Home666.drawerPlayLabel(drawer.progress),
-                    style = TextStyle(fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.SemiBold),
-                    maxLines = 1, softWrap = false
-                )
-            }
-        }
         // progression
         // 01/12 (David) : le temps qui reste, sous la ligne verte (la ligne remonte un peu pour lui faire de la place)
         val barBottom = if (drawer.left != null) 22.dp else 7.dp
@@ -555,6 +539,22 @@ private fun DrawerDoor666(
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 9.dp, bottom = 3.dp)
             )
         }
+        }
+        // 22/11 : le bouton « Reprendre en VF » sur le tiroir choisi ; 27/12 (David) : au-dessus de l'étiquette, sur le cadre, pour ne plus cacher le titre
+        if (glow > 0.01f) {
+            Box(
+                Modifier.align(Alignment.TopCenter).offset(y = (-4).dp)
+                    .graphicsLayer { alpha = glow; val s = 0.85f + 0.15f * glow; scaleX = s; scaleY = s }
+                    .background(Color(0xFF7A3FD9), RoundedCornerShape(50))
+                    .border(2.dp, Color(0xFFB98CFF), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    Home666.drawerPlayLabel(drawer.progress),
+                    style = TextStyle(fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.SemiBold),
+                    maxLines = 1, softWrap = false
+                )
+            }
         }
         }
     }

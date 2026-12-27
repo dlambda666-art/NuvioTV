@@ -325,7 +325,9 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
             // 23/12 (The Whisper Man : lien « VF ? » de Comet cru VF par le Juge, en anglais) : un lien dont le nom
             // ne garantit pas la VF, avec plusieurs pistes et aucune française, est un menteur aussi
             val releaseNow666 = releaseNameForVerdict666(currentRelease666, currentStreamDescription, _uiState.value.currentStreamName)
-            val unsureNoFrench666 = tracks.size >= 2 && tracks.none { it.isFrench666() } &&
+            // 27/12 (Resident Evil, lien StreamFusion en anglais lancé par la Roulette) : plus besoin de 2 pistes,
+            // un lien « VF ? » sans aucune piste française est refusé (David : « refuser les liens non VF »)
+            val unsureNoFrench666 = tracks.isNotEmpty() && tracks.none { it.isFrench666() } &&
                 !com.nuvio.tv.core.tools.FrankVf666.isSureVfRelease(releaseNow666)
             if (unsureNoFrench666 && !surelyNoFrench666 && releaseNow666.isNotBlank()) reportReleaseVerdict666(releaseNow666, false)
             if (tracks.none { it.isFrench666() } && (tracks.all { it.knownOtherLanguage666() } || unsureNoFrench666)) {
