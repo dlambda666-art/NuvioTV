@@ -1568,9 +1568,9 @@ private fun Record666Dialog(
     val quality = remember(stream) {
         rec.qualityOf(listOfNotNull(stream.name, stream.description, stream.behaviorHints?.filename).joinToString(" "))
     }
-    val green = androidx.compose.ui.graphics.Color(0xFF4CC36B)
-    val mauve = androidx.compose.ui.graphics.Color(0xFF9B30D9)
-    val mauveLight = androidx.compose.ui.graphics.Color(0xFFB57BE0)
+    val green = androidx.compose.ui.graphics.Color(0xFF60C321)
+    val mauve = androidx.compose.ui.graphics.Color(0xFFCC3CF0)
+    val mauveLight = androidx.compose.ui.graphics.Color(0xFFCC3CF0)
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
@@ -1601,7 +1601,7 @@ private fun Record666Dialog(
                     enabled = canRecord,
                     modifier = Modifier.fillMaxWidth().then(if (canRecord) Modifier.focusRequester(first) else Modifier),
                     colors = androidx.tv.material3.ButtonDefaults.colors(
-                        containerColor = androidx.compose.ui.graphics.Color(0xFF5C168C),
+                        containerColor = androidx.compose.ui.graphics.Color(0xFF77238C),
                         contentColor = androidx.compose.ui.graphics.Color(0xFFF2EFE9),
                         focusedContainerColor = mauve,
                         focusedContentColor = androidx.compose.ui.graphics.Color.White

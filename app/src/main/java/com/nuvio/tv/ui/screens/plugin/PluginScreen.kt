@@ -1431,7 +1431,7 @@ private fun ScraperCard(
 @Composable
 private fun TypeBadge(type: String) {
     val color = when (type.lowercase()) {
-        "movie" -> Color(0xFF4CAF50)
+        "movie" -> Color(0xFF56AF1E)
         "series", "show", "tv" -> Color(0xFF2196F3)
         else -> NuvioTheme.colors.TextSecondary
     }
@@ -1488,7 +1488,7 @@ private fun TestResultItem(result: LocalScraperResult) {
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
-                tint = Color(0xFF4CAF50),
+                tint = Color(0xFF56AF1E),
                 modifier = Modifier.size(NuvioTheme.spacing.lg)
             )
         }
@@ -1537,7 +1537,7 @@ private fun MessageOverlay(
                 onClick = { },
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (isSuccess)
-                        Color(0xFF2E7D32).copy(alpha = 0.9f)
+                        Color(0xFF3D7D15).copy(alpha = 0.9f)
                     else
                         Color(0xFFC62828).copy(alpha = 0.9f)
                 ),

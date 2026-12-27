@@ -8,20 +8,20 @@ import androidx.compose.ui.graphics.Color
  */
 object TV666Colors {
     private val tvGreenGradient = listOf(
-        Color(0xFF49DD89),   // haut du TV
-        Color(0xFF19C88E),
-        Color(0xFF10946D)    // bas du TV
+        Color(0xFF78F52A),   // haut du TV
+        Color(0xFF62C822),
+        Color(0xFF489419)    // bas du TV
     )
 
     val Palette = ThemeColorPalette(
-        secondary = Color(0xFF2DD58F),
-        secondaryVariant = Color(0xFF10946D),
+        secondary = Color(0xFF68D525),
+        secondaryVariant = Color(0xFF489419),
         onSecondary = NuvioPrimitives.neutral925,
         onSecondaryVariant = NuvioPrimitives.white,
         accentGradient = tvGreenGradient,
-        focusRing = Color(0xFF49DD89),
+        focusRing = Color(0xFF78F52A),
         focusRingGradient = tvGreenGradient,
-        focusBackground = Color(0xFF12392B),
+        focusBackground = Color(0xFF1B3A10),
         background = Color(0xFF0C0F0E),
         backgroundElevated = Color(0xFF151B18),
         backgroundCard = Color(0xFF18221E),

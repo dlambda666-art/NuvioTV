@@ -67,7 +67,7 @@ fun Sas666Overlay(modifier: Modifier = Modifier) {
         drawImage(door, IntOffset(0, 0), IntSize(sw, door.height), dstOffset = IntOffset(-off, 0), dstSize = IntSize(half, h.toInt()))
         drawImage(door, IntOffset(sw, 0), IntSize(door.width - sw, door.height), dstOffset = IntOffset(half + off, 0), dstSize = IntSize(w.toInt() - half, h.toInt()))
         // la fente verte fluo au bord des battants qui s'écartent
-        val glow = androidx.compose.ui.graphics.Color(0xFF5CFF7A)
+        val glow = androidx.compose.ui.graphics.Color(0xFF78F52A)
         val a = (1f - p).coerceIn(0f, 1f)
         for (x in listOf(half - off, half + off)) {
             drawLine(glow.copy(alpha = 0.25f * a), Offset(x.toFloat(), 0f), Offset(x.toFloat(), h), strokeWidth = 18f)

@@ -73,8 +73,8 @@ private const val SCENE_H = 998f
 private const val SCENE_TOP = 440f
 
 private val Infected = Color(0xFFC3121F)
-private val Human = Color(0xFF4CC36B)
-private val Mauve = Color(0xFF9B30D9)
+private val Human = Color(0xFF60C321)
+private val Mauve = Color(0xFFCC3CF0)
 private val Ink = Color(0xFF1A1414)
 
 @Composable

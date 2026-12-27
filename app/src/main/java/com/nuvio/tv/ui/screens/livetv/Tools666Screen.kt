@@ -75,12 +75,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val Blood = Color(0xFF9B30D9)
+private val Blood = Color(0xFFCC3CF0)
 /** 20/12 (David : « transparence comme dans le calendrier ») : lignes du Necronomicon en voile, le fond se voit au travers. */
-private val BloodVeil = Color(0x809B30D9)
+private val BloodVeil = Color(0x80CC3CF0)
 /** 666TVF : rouge gardé pour les pannes seulement ; le reste est mauve (28/10). */
 private val Red666 = Color(0xFFC3121F)
-private val Green666 = Color(0xFF4CC36B)
+private val Green666 = Color(0xFF60C321)
 private val Orange666 = Color(0xFFE59A2B)
 
 /** Une ligne de l'écran « État 666 ». Les adresses ne sont jamais affichées (elles contiennent tes clés). */
@@ -551,7 +551,7 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                                 },
                                 style = MaterialTheme.typography.titleMedium
                             )
-                            Text(where, modifier = Modifier.padding(start = 12.dp).width(56.dp), color = Color(0xFFC08BFF), fontWeight = FontWeight.Bold)
+                            Text(where, modifier = Modifier.padding(start = 12.dp).width(56.dp), color = Color(0xFFCC3CF0), fontWeight = FontWeight.Bold)
                             Text(com.nuvio.tv.core.tools.Net666.line(e, now), color = Color.White)
                         }
                     } }}
@@ -1042,7 +1042,7 @@ private fun AnnonceRow(a: com.nuvio.tv.core.tools.Announce666.Entry) {
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color(0x667B3FA0),
+            focusedContainerColor = Color(0x668828A0),
             contentColor = Color.White,
             focusedContentColor = Color.White
         ),
@@ -1180,7 +1180,7 @@ private fun ReadRow666(modifier: Modifier = Modifier, content: @Composable () ->
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color(0x557B3FA0),
+            focusedContainerColor = Color(0x558828A0),
             contentColor = Color.White,
             focusedContentColor = Color.White
         ),

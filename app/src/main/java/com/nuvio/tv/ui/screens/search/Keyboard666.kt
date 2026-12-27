@@ -43,7 +43,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.nuvio.tv.ui.components.Font666
 
-private val Blood666K = Color(0xFF7E22B8)
+private val Blood666K = Color(0xFF9C2EB8)
 private val KeyBg = Color(0xEE121416)
 
 /**
@@ -320,7 +320,7 @@ private fun Pumpkin666(focused: Boolean) {
         val w = size.width
         val h = size.height
         // tige
-        drawRect(if (focused) Color.White else Color(0xFF3B7D2A), Offset(w * 0.45f, h * 0.02f), Size(w * 0.1f, h * 0.18f))
+        drawRect(if (focused) Color.White else Color(0xFF3D7D15), Offset(w * 0.45f, h * 0.02f), Size(w * 0.1f, h * 0.18f))
         // trois lobes
         drawOval(body, Offset(w * 0.02f, h * 0.18f), Size(w * 0.5f, h * 0.78f))
         drawOval(body, Offset(w * 0.48f, h * 0.18f), Size(w * 0.5f, h * 0.78f))

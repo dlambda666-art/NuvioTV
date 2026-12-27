@@ -99,7 +99,7 @@ object SearchProgress666 {
     }
 }
 
-private val Mauve666 = Color(0xFFC08BFF)
+private val Mauve666 = Color(0xFFCC3CF0)
 private val Red666 = Color(0xFFFF5A5A)
 
 @Composable

@@ -122,7 +122,7 @@ internal fun isFlatSettingsStyle(): Boolean = NuvioTheme.settingsUiStyle != Sett
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
 // 666TV : le focus des réglages est rouge sang, comme le menu de gauche.
-internal fun settingsFocusFillColor(): Color = androidx.compose.ui.graphics.Color(0xFF7E22B8).copy(alpha = 0.85f)
+internal fun settingsFocusFillColor(): Color = androidx.compose.ui.graphics.Color(0xFF9C2EB8).copy(alpha = 0.85f)
 
 @Composable
 @androidx.compose.runtime.ReadOnlyComposable
@@ -341,11 +341,11 @@ internal fun SettingsRailButton(
         } else {
             CardDefaults.border(
                 border = if (isSelected) Border(
-                    border = androidx.compose.foundation.BorderStroke(NuvioTheme.spacing.hairline, androidx.compose.ui.graphics.Color(0xFF7E22B8)),
+                    border = androidx.compose.foundation.BorderStroke(NuvioTheme.spacing.hairline, androidx.compose.ui.graphics.Color(0xFF9C2EB8)),
                     shape = RoundedCornerShape(SettingsPillRadius)
                 ) else Border.None,
                 focusedBorder = Border(
-                    border = androidx.compose.foundation.BorderStroke(NuvioTheme.spacing.xxs, androidx.compose.ui.graphics.Color(0xFF9B30D9)),
+                    border = androidx.compose.foundation.BorderStroke(NuvioTheme.spacing.xxs, androidx.compose.ui.graphics.Color(0xFFCC3CF0)),
                     shape = RoundedCornerShape(SettingsPillRadius)
                 )
             )
@@ -377,7 +377,7 @@ internal fun SettingsRailButton(
                                 .height(16.dp)
                                 .clip(RoundedCornerShape(SettingsPillRadius))
                                 .background(
-                                    if (isSelected) androidx.compose.ui.graphics.Color(0xFF9B30D9) else Color.Transparent
+                                    if (isSelected) androidx.compose.ui.graphics.Color(0xFFCC3CF0) else Color.Transparent
                                 )
                         )
                         Spacer(modifier = Modifier.width(NuvioTheme.spacing.md))
@@ -389,14 +389,14 @@ internal fun SettingsRailButton(
                             modifier = Modifier.size(18.dp),
                             contentScale = ContentScale.Fit,
                             colorFilter = ColorFilter.tint(
-                                if (isFocused) androidx.compose.ui.graphics.Color.White else if (isSelected) androidx.compose.ui.graphics.Color(0xFF49DD89) else androidx.compose.ui.graphics.Color(0xFF49DD89).copy(alpha = 0.75f)
+                                if (isFocused) androidx.compose.ui.graphics.Color.White else if (isSelected) androidx.compose.ui.graphics.Color(0xFF78F52A) else androidx.compose.ui.graphics.Color(0xFF78F52A).copy(alpha = 0.75f)
                             )
                         )
                     } else if (icon != null) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isFocused) androidx.compose.ui.graphics.Color.White else if (isSelected) androidx.compose.ui.graphics.Color(0xFF49DD89) else androidx.compose.ui.graphics.Color(0xFF49DD89).copy(alpha = 0.75f),
+                            tint = if (isFocused) androidx.compose.ui.graphics.Color.White else if (isSelected) androidx.compose.ui.graphics.Color(0xFF78F52A) else androidx.compose.ui.graphics.Color(0xFF78F52A).copy(alpha = 0.75f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -452,8 +452,8 @@ internal fun SettingsTopBarTab(
         targetValue = when {
             // 666TV : onglets en vert, blanc sur le focus rouge.
             isFocused -> androidx.compose.ui.graphics.Color.White
-            isSelected -> androidx.compose.ui.graphics.Color(0xFF49DD89)
-            else -> androidx.compose.ui.graphics.Color(0xFF49DD89).copy(alpha = 0.75f)
+            isSelected -> androidx.compose.ui.graphics.Color(0xFF78F52A)
+            else -> androidx.compose.ui.graphics.Color(0xFF78F52A).copy(alpha = 0.75f)
         },
         animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "topBarTabContentColor"

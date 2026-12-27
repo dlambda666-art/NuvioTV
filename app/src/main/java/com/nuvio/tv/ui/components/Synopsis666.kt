@@ -74,7 +74,7 @@ data class Synopsis666Data(
 
 private val shadow666 = Shadow(Color(0xE6000000), Offset(0f, 2f), 8f)
 private val textGreen666 = Color(0xFF9BE8A3)
-private val mauve666 = Color(0xFFB98BE0)
+private val mauve666 = Color(0xFFCC3CF0)
 
 @Composable
 fun Synopsis666(data: Synopsis666Data?, modifier: Modifier = Modifier, lines: Int = 3) {
@@ -90,7 +90,7 @@ fun Synopsis666(data: Synopsis666Data?, modifier: Modifier = Modifier, lines: In
                 d.title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = TextStyle(fontFamily = Font666.Creepster, fontSize = 40.sp, color = Font666.Green, shadow = Shadow(Color(0xCC1FAF3A), Offset.Zero, 10f))
+                style = TextStyle(fontFamily = Font666.Creepster, fontSize = 40.sp, color = Font666.Green, shadow = Shadow(Color(0xCC56AF1E), Offset.Zero, 10f))
             )
             if (d.meta.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))

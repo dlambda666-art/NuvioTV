@@ -527,7 +527,7 @@ private fun ActionIconButton(
     onLongPress: (() -> Unit)? = null,
     enabled: Boolean = true,
     selected: Boolean = false,
-    selectedContainerColor: Color = Color(0xFF7CFF9B),
+    selectedContainerColor: Color = Color(0xFF78F52A),
     selectedContentColor: Color = Color.Black,
     onFocused: () -> Unit = {}
 ) {
@@ -802,11 +802,11 @@ private fun MetaInfoRow(
                 }
                 endText666?.let { t ->
                     if (secondaryItems.isNotEmpty()) MetaInfoDivider()
-                    Text(text = t, style = MaterialTheme.typography.labelMedium, color = Color(0xFF8BFF6A))
+                    Text(text = t, style = MaterialTheme.typography.labelMedium, color = Color(0xFF78F52A))
                 }
                 stinger666?.let { k ->
                     MetaInfoDivider()
-                    Text(text = "🎬 " + com.nuvio.tv.core.tools.Stinger666.label(k), style = MaterialTheme.typography.labelMedium, color = Color(0xFFC08BFF))
+                    Text(text = "🎬 " + com.nuvio.tv.core.tools.Stinger666.label(k), style = MaterialTheme.typography.labelMedium, color = Color(0xFFCC3CF0))
                 }
             }
         }

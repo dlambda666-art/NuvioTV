@@ -111,14 +111,14 @@ private class Dream666View(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val veil = Paint().apply { color = Color.argb(115, 0, 0, 0) }
     private val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(91, 227, 107); typeface = creepster ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        textAlign = Paint.Align.CENTER; setShadowLayer(18f, 0f, 0f, Color.rgb(31, 175, 58))
+        color = Color.rgb(120, 245, 42); typeface = creepster ?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER; setShadowLayer(18f, 0f, 0f, Color.rgb(60, 200, 20))
     }
     private val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(205, 205, 205); textAlign = Paint.Align.CENTER; setShadowLayer(10f, 0f, 3f, Color.BLACK)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(91, 227, 107); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        color = Color.rgb(120, 245, 42); typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         textAlign = Paint.Align.CENTER; setShadowLayer(10f, 0f, 3f, Color.BLACK)
     }
     private val plaqueTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

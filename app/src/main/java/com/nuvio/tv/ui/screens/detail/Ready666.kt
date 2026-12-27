@@ -52,7 +52,7 @@ object Ready666 {
     }
 }
 
-private val Mauve666 = Color(0xFFC08BFF)
+private val Mauve666 = Color(0xFFCC3CF0)
 
 @Composable
 internal fun ReadyBadge666(metaId: String, modifier: Modifier = Modifier) {

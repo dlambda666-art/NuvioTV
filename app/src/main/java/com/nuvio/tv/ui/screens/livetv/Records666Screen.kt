@@ -51,9 +51,9 @@ import coil3.compose.AsyncImage
 import com.nuvio.tv.core.tools.Record666
 import kotlinx.coroutines.delay
 
-private val RGreen = Color(0xFF4CC36B)
-private val RMauve = Color(0xFF9B30D9)
-private val RMauveLight = Color(0xFFB57BE0)
+private val RGreen = Color(0xFF60C321)
+private val RMauve = Color(0xFFCC3CF0)
+private val RMauveLight = Color(0xFFCC3CF0)
 private val RGrey = Color(0xFFC8C3BE)
 private val RDim = Color(0xFF8F8A85)
 
@@ -365,7 +365,7 @@ private fun Capsule666(poster: Any?, label: String, focused: Boolean, dim: Strin
     }
 }
 
-private val Phosphore666 = Color(0xFF5CFF9A)
+private val Phosphore666 = Color(0xFF78F52A)
 
 @Composable
 private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit, remote: Boolean = false) {

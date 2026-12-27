@@ -583,7 +583,7 @@ internal fun AddonMessageOverlay(
                     containerColor = if (isError) {
                         Color(0xFFC62828).copy(alpha = 0.92f)
                     } else {
-                        Color(0xFF2E7D32).copy(alpha = 0.92f)
+                        Color(0xFF3D7D15).copy(alpha = 0.92f)
                     }
                 ),
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(NuvioTheme.radii.md))

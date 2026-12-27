@@ -40,8 +40,8 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val MGreen = Color(0xFF4CC36B)
-private val MMauve = Color(0xFF9B30D9)
+private val MGreen = Color(0xFF60C321)
+private val MMauve = Color(0xFFCC3CF0)
 private val MGrey = Color(0xFFC8C3BE)
 
 /** 666TVF : météo façon Kodi — maintenant + 7 jours, pour ta ville (Outils 666). */

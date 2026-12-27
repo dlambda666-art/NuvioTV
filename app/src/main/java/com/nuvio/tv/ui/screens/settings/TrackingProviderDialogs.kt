@@ -808,7 +808,7 @@ private enum class TrackingDialogBrand {
 
 private fun TrackingDialogBrand.cardBrush(): Brush = when (this) {
     TrackingDialogBrand.TRAKT -> Brush.linearGradient(
-        colors = listOf(Color(0xFF7D279B), Color(0xFFD61F56), Color(0xFFF22125))
+        colors = listOf(Color(0xFF84279B), Color(0xFFD61F56), Color(0xFFF22125))
     )
     TrackingDialogBrand.SIMKL -> Brush.linearGradient(
         colors = listOf(Color(0xFF050505), Color(0xFF292929), Color(0xFF111111))

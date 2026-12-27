@@ -1272,7 +1272,7 @@ private fun MorgueTag666(
     height: Dp
 ) {
     val glow by androidx.compose.animation.core.animateFloatAsState(if (isFocused) 1f else 0f, label = "cw666")
-    val mauve = Color(0xFF9B30D9)
+    val mauve = Color(0xFFCC3CF0)
     val posterH = (height - Tomb666.CW_LABEL_HEIGHT).coerceAtLeast(40.dp)
     Column(
         modifier = Modifier.width(width).height(height),
@@ -1290,7 +1290,7 @@ private fun MorgueTag666(
                     if (glow > 0.01f) {
                         drawRoundRect(
                             brush = Brush.radialGradient(
-                                listOf(Color(0xFF8A2BD0).copy(alpha = 0.65f * glow), Color.Transparent),
+                                listOf(Color(0xFFB134D0).copy(alpha = 0.65f * glow), Color.Transparent),
                                 center = Offset(size.width / 2f, size.height / 2f),
                                 radius = size.height * 0.75f
                             ),
@@ -1320,7 +1320,7 @@ private fun MorgueTag666(
                         .height(3.dp)
                         .background(Color(0xCC0A0808))
                 ) {
-                    Box(Modifier.fillMaxWidth(progressFraction.coerceIn(0f, 1f)).height(3.dp).background(Color(0xFF4CC36B)))
+                    Box(Modifier.fillMaxWidth(progressFraction.coerceIn(0f, 1f)).height(3.dp).background(Color(0xFF60C321)))
                 }
             }
         }

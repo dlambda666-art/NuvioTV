@@ -16,8 +16,8 @@ import com.nuvio.tv.R
  */
 object Font666 {
     val Creepster = FontFamily(Font(R.font.creepster_666))
-    val Green = Color(0xFF5BE36B)
-    private val glow = Shadow(color = Color(0xB31FAF3A), offset = Offset.Zero, blurRadius = 8f)
+    val Green = Color(0xFF78F52A)
+    private val glow = Shadow(color = Color(0xB356AF1E), offset = Offset.Zero, blurRadius = 8f)
 
     fun horror(base: TextStyle, boost: Float = 1.1f): TextStyle = base.copy(
         fontFamily = Creepster,

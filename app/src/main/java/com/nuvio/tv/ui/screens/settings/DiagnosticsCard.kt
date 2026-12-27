@@ -194,7 +194,7 @@ internal fun LazyListScope.diagnosticsCardItems(
                 diagnostics.result,
                 valueColor = when {
                     diagnostics.result.startsWith("Error", ignoreCase = true) -> Color(0xFFF44336)
-                    diagnostics.result == "Played" -> Color(0xFF4CAF50)
+                    diagnostics.result == "Played" -> Color(0xFF56AF1E)
                     else -> NuvioTheme.colors.TextPrimary
                 }
             )

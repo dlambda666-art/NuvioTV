@@ -2664,7 +2664,7 @@ private fun ControlButton(
         // au repos, du verre (argent translucide, dédoublé) ; sélectionné : icône verte sur un halo mauve.
         colors = IconButtonDefaults.colors(
             containerColor = Color.Transparent,
-            focusedContainerColor = Color(0xFF9B30D9).copy(alpha = 0.40f),
+            focusedContainerColor = Color(0xFFCC3CF0).copy(alpha = 0.40f),
             contentColor = Color.White,
             focusedContentColor = com.nuvio.tv.ui.components.Font666.Green
         ),
@@ -2824,7 +2824,7 @@ private fun ProgressBar(
             // ne garde que ses traits verts lumineux, le film se voit derrière.
             drawImage(ondeOff, dstSize = dst, colorFilter = glassFilter666)   // 12/12 (allègement) : une seule copie
             if (animatedBufferedProgress > animatedProgress) {
-                drawRect(Color(0xFF66FF66).copy(alpha = 0.06f), Offset(w * animatedProgress, 0f),
+                drawRect(Color(0xFF78F52A).copy(alpha = 0.06f), Offset(w * animatedProgress, 0f),
                     androidx.compose.ui.geometry.Size(w * (animatedBufferedProgress - animatedProgress), h))
             }
             val x = w * animatedProgress.coerceIn(0f, 1f)
@@ -2833,10 +2833,10 @@ private fun ProgressBar(
             }
             if (duration > 0) chapters.forEach { c ->
                 val cx = w * (c.startMs.toFloat() / duration.toFloat())
-                drawLine(Color(0xFF9B30D9).copy(alpha = 0.8f), Offset(cx, h * 0.15f), Offset(cx, h * 0.85f), 2.dp.toPx())
+                drawLine(Color(0xFFCC3CF0).copy(alpha = 0.8f), Offset(cx, h * 0.15f), Offset(cx, h * 0.85f), 2.dp.toPx())
             }
             val glow = if (isFocused) 1f else 0.7f
-            drawLine(Color(0xFF7CFF7C).copy(alpha = 0.35f * glow), Offset(x, 0f), Offset(x, h), 8.dp.toPx())
+            drawLine(Color(0xFF78F52A).copy(alpha = 0.35f * glow), Offset(x, 0f), Offset(x, h), 8.dp.toPx())
             drawLine(Color(0xFFDFFFDF).copy(alpha = glow), Offset(x, 0f), Offset(x, h), 2.dp.toPx())
         }
     }

@@ -75,7 +75,7 @@ fun HomeClock666(modifier: Modifier = Modifier) {
                     fontSize = 38.sp,
                     fontFamily = com.nuvio.tv.ui.components.Font666.Creepster,
                     color = com.nuvio.tv.ui.components.Font666.Green,
-                    shadow = Shadow(Color(0xCC1FAF3A), Offset.Zero, 10f)
+                    shadow = Shadow(Color(0xCC56AF1E), Offset.Zero, 10f)
                 )
             )
         }

@@ -1464,8 +1464,8 @@ private fun Hero666PlayButton(
 ) {
     if (!visible) return
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
-    val blood = androidx.compose.ui.graphics.Color(0xFF9B30D9)
-    val bloodDark = androidx.compose.ui.graphics.Color(0xFF5C168C)
+    val blood = androidx.compose.ui.graphics.Color(0xFFCC3CF0)
+    val bloodDark = androidx.compose.ui.graphics.Color(0xFF77238C)
     androidx.tv.material3.Surface(
         onClick = onClick,
         modifier = modifier
@@ -1486,7 +1486,7 @@ private fun Hero666PlayButton(
         ),
         border = androidx.tv.material3.ClickableSurfaceDefaults.border(
             focusedBorder = androidx.tv.material3.Border(
-                border = androidx.compose.foundation.BorderStroke(2.dp, androidx.compose.ui.graphics.Color(0xFF49DD89)),
+                border = androidx.compose.foundation.BorderStroke(2.dp, androidx.compose.ui.graphics.Color(0xFF78F52A)),
                 shape = shape
             )
         ),

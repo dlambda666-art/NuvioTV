@@ -321,7 +321,7 @@ private fun ServerTrustConfirmationDialog(
             icon = Icons.Default.CheckCircle,
             label = stringResource(R.string.custom_server_verified_label),
             value = server.backendUrl,
-            tint = Color(0xFF7CFF9B)
+            tint = Color(0xFF78F52A)
         )
         ServerDetailRow(
             icon = Icons.Default.Lock,

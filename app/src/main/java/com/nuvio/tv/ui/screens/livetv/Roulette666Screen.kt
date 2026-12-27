@@ -57,8 +57,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
-private val RGreen = Color(0xFF4CC36B)
-private val RMauve = Color(0xFF9B30D9)
+private val RGreen = Color(0xFF60C321)
+private val RMauve = Color(0xFFCC3CF0)
 
 /** Un film de la roulette (sorti en France, donc en VF : classiques de l'horreur TMDB + « Pour toi »). */
 data class RouletteFilm(val id: String, val name: String, val poster: String?, val year: String?, val info: String?)

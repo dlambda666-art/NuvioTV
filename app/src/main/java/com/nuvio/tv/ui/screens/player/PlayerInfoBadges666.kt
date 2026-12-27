@@ -158,7 +158,7 @@ object PlayerInfoBadges666 {
     }
 }
 
-private val Mauve666 = Color(0xFFC08BFF)
+private val Mauve666 = Color(0xFFCC3CF0)
 
 @Composable
 internal fun rememberPlayerBadges666(viewModel: PlayerViewModel, uiState: PlayerUiState): List<PlayerInfoBadges666.Badge> {

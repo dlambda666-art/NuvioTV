@@ -67,7 +67,7 @@ internal fun Stinger666Banner(viewModel: PlayerViewModel, modifier: Modifier = M
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .background(Color(0xE6141018), RoundedCornerShape(14.dp))
-                    .border(2.dp, Color(0xFF9B5CC4), RoundedCornerShape(14.dp))
+                    .border(2.dp, Color(0xFFA731C4), RoundedCornerShape(14.dp))
                     .padding(horizontal = 26.dp, vertical = 14.dp)
             )
         }

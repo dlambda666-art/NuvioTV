@@ -38,8 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val PMauve = Color(0xFF9B30D9)
-private val PGreen = Color(0xFF4CC36B)
+private val PMauve = Color(0xFFCC3CF0)
+private val PGreen = Color(0xFF60C321)
 
 /**
  * 666TVF : ville de la météo (déménagement). On tape le nom, on choisit dans la liste.

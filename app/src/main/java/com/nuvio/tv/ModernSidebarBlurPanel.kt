@@ -268,7 +268,7 @@ private fun SidebarNavigationItem(
     // 666TV : texte vert, blanc sur le rouge du focus ou de l'élément actif.
     val contentColorTarget = when {
         selected || isFocused -> Color.White
-        else -> Color(0xFF49DD89)
+        else -> Color(0xFF78F52A)
     }
     val animatedContentColor by animateColorAsState(
         targetValue = contentColorTarget,
@@ -280,7 +280,7 @@ private fun SidebarNavigationItem(
     val iconBrush: Brush? = null
     val iconTintTarget = when {
         selected || isFocused -> Color.White
-        else -> Color(0xFF49DD89)
+        else -> Color(0xFF78F52A)
     }
     val animatedIconTint by animateColorAsState(
         targetValue = iconTintTarget,

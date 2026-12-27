@@ -284,7 +284,7 @@ private fun EpisodeRow(
 @Composable
 private fun VfChip(state: VfState) {
     val (text, color) = when (state) {
-        VfState.AVAILABLE -> "🇫🇷 VF dispo" to Color(0xFF2E7D32)
+        VfState.AVAILABLE -> "🇫🇷 VF dispo" to Color(0xFF3D7D15)
         VfState.NOT_YET -> "VF pas encore" to Color(0xFF6D4C41)
         VfState.CHECKING -> "VF ? …" to Color(0xFF424242)
         VfState.NO_CHECKER -> "Plugins 666 désactivés" to Color(0xFF424242)
@@ -360,7 +360,7 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
             .width(420.dp)
             .clip(shape)
             .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f))   // 13/12 puis 16/12 : transparent (David), on voit les affiches à travers
-            .border(2.dp, androidx.compose.ui.graphics.Color(0xFF9B30D9), shape)
+            .border(2.dp, androidx.compose.ui.graphics.Color(0xFFCC3CF0), shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -369,7 +369,7 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
             text = com.nuvio.tv.announceTitle666(episodes),
             style = MaterialTheme.typography.titleMedium,
             // 666TVF : « Nouveau en VF » en vert (28/10)
-            color = if (vf) androidx.compose.ui.graphics.Color(0xFF4CC36B) else NuvioTheme.colors.TextPrimary
+            color = if (vf) androidx.compose.ui.graphics.Color(0xFF60C321) else NuvioTheme.colors.TextPrimary
         )
         // 666TVF (04/11) : l'affiche à côté du nom, pour voir tout de suite de quel film / série il s'agit
         episodes.take(4).forEachIndexed { i, ep ->
@@ -386,7 +386,7 @@ private fun CalendarVfBannerBox666(episodes: List<CalendarEpisode>) {
                             .width(40.dp)
                             .height(60.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .border(1.dp, androidx.compose.ui.graphics.Color(0x889B30D9), RoundedCornerShape(4.dp))
+                            .border(1.dp, androidx.compose.ui.graphics.Color(0x88CC3CF0), RoundedCornerShape(4.dp))
                     )
                 }
                 Text(

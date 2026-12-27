@@ -53,7 +53,7 @@ fun TorrentOverlay(
             ) {
                 Text(
                     text = "P2P",
-                    color = Color(0xFF4CAF50),
+                    color = Color(0xFF56AF1E),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )

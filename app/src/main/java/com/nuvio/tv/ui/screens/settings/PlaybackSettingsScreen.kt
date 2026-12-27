@@ -473,7 +473,7 @@ fun PlaybackSettingsContent(
             val usageColor = when (usageStatus) {
                 MemoryUsageStatus.DANGER -> Color(0xFFF44336)
                 MemoryUsageStatus.WARNING -> Color(0xFFFF9800)
-                MemoryUsageStatus.SAFE -> Color(0xFF4CAF50)
+                MemoryUsageStatus.SAFE -> Color(0xFF56AF1E)
             }
             Box(
                 modifier = Modifier

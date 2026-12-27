@@ -288,7 +288,7 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
                         srcSize = IntSize(sw, sh),
                         dstSize = IntSize(size.width.toInt(), size.height.toInt())
                     )
-                    drawRect(Color(0xFF78FF8C).copy(alpha = 0.22f * (1f - p)))
+                    drawRect(Color(0xFF78F52A).copy(alpha = 0.22f * (1f - p)))
                 }
             )
             // les deux battants, ouverts en 3D sur leurs gonds
@@ -449,7 +449,7 @@ private fun DrawerDoor666(
     var focused by remember { mutableStateOf(false) }
     var longFired by remember { mutableStateOf(false) }
     val glow by animateFloatAsState(if (focused) 1f else 0f, tween(250), label = "drawer666")
-    val green = Color(0xFF78E66E)
+    val green = Color(0xFF78F52A)
     val useLogo = !drawer.backdrop.isNullOrBlank() && !drawer.logo.isNullOrBlank()
     // 12/12 (allègement) : la veine verte autour du tiroir choisi ne pulse plus (image fixe)
     val veinClock = 0L
@@ -545,8 +545,8 @@ private fun DrawerDoor666(
             Box(
                 Modifier.align(Alignment.TopCenter).offset(y = (-4).dp)
                     .graphicsLayer { alpha = glow; val s = 0.85f + 0.15f * glow; scaleX = s; scaleY = s }
-                    .background(Color(0xFF7A3FD9), RoundedCornerShape(50))
-                    .border(2.dp, Color(0xFFB98CFF), RoundedCornerShape(50))
+                    .background(Color(0xFFCC3CF0), RoundedCornerShape(50))
+                    .border(2.dp, Color(0xFFCC3CF0), RoundedCornerShape(50))
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -563,7 +563,7 @@ private fun DrawerDoor666(
 /** « Continuer à regarder » en néon vert fluo : halo, tube clair au centre, grésillement de temps en temps. */
 @Composable
 private fun NeonTitle666(modifier: Modifier = Modifier) {
-    val glow = Color(0xFF39FF14)
+    val glow = Color(0xFF78F52A)
     Box(modifier) {
         for ((blur, a) in listOf(46f to 0.9f, 22f to 0.9f)) {
             Text(

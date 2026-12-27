@@ -239,7 +239,7 @@ object Announce666 {
                 }
                 val img = android.widget.ImageView(app).apply {
                     scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                    background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(Color.rgb(42, 38, 38)); setStroke(dp(1), Color.argb(136, 0x9B, 0x30, 0xD9)) }
+                    background = GradientDrawable().apply { cornerRadius = dp(4).toFloat(); setColor(Color.rgb(42, 38, 38)); setStroke(dp(1), Color.argb(136, 0xCC, 0x3C, 0xF0)) }
                     clipToOutline = true
                 }
                 row.addView(img, LinearLayout.LayoutParams(dp(40), dp(60)).apply { rightMargin = dp(10) })

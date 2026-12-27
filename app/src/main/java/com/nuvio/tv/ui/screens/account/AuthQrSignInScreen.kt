@@ -306,7 +306,7 @@ private fun AuthQrBrandPanel(
             Text(
                 text = fullAccount.email,
                 style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFF7CFF9B)
+                color = Color(0xFF78F52A)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(

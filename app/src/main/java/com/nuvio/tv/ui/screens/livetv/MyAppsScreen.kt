@@ -55,7 +55,7 @@ import kotlinx.coroutines.withContext
  * 666TV : « Mes applis » — toutes les applis de la Shield, pour utiliser 666TV comme launcher.
  * Les raccourcis de « TV en direct » (Orange TV, TizenTube, Cache Cleaner) n'y figurent pas.
  */
-private val Green666 = Color(0xFF49DD89)
+private val Green666 = Color(0xFF78F52A)
 
 private data class ShieldApp(val label: String, val launch: Intent, val icon: Drawable?, val banner: Drawable?) {
     val key: String get() = launch.`package` ?: launch.component?.packageName ?: label
@@ -299,7 +299,7 @@ private fun AppTile(app: ShieldApp, moving: Boolean, modifier: Modifier, onLongC
                             .fillMaxHeight(0.62f)
                             .background(
                                 androidx.compose.ui.graphics.Brush.radialGradient(
-                                    listOf(Color(0xFF39FF88).copy(alpha = if (focused) 0.28f else 0.10f), Color.Transparent)
+                                    listOf(Color(0xFF78F52A).copy(alpha = if (focused) 0.28f else 0.10f), Color.Transparent)
                                 ),
                                 RoundedCornerShape(18.dp)
                             )
@@ -333,7 +333,7 @@ private fun AppTile(app: ShieldApp, moving: Boolean, modifier: Modifier, onLongC
                                 text = app.label.split(" ").take(2).joinToString("") { it.take(1) }.uppercase(),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Black,
-                                color = Color(0xFF5CFF9A).copy(alpha = if (focused) 1f else 0.78f)
+                                color = Color(0xFF78F52A).copy(alpha = if (focused) 1f else 0.78f)
                             )
                         }
                     }

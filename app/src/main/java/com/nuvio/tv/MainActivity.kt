@@ -2292,8 +2292,8 @@ private fun LegacySidebarScaffold(
     }
 }
 
-private val Blood666 = Color(0xFF7E22B8)
-private val Blood666Bright = Color(0xFF9B30D9)
+private val Blood666 = Color(0xFF9C2EB8)
+private val Blood666Bright = Color(0xFFCC3CF0)
 
 @Composable
 private fun LegacySidebarButton(
@@ -2323,7 +2323,7 @@ private fun LegacySidebarButton(
         targetValue = when {
             isFocused -> Color.White
             expanded && selected -> Color(0xFFF2EFE9)
-            else -> Color(0xFF49DD89)
+            else -> Color(0xFF78F52A)
         },
         label = "legacySidebarItemContent"
     )
@@ -2332,8 +2332,8 @@ private fun LegacySidebarButton(
             isFocused -> Color.White
             expanded && selected -> Color(0xFFF2EFE9)
             selected -> Blood666Bright
-            !expanded -> Color(0xFF49DD89).copy(alpha = 0.7f)
-            else -> Color(0xFF49DD89)
+            !expanded -> Color(0xFF78F52A).copy(alpha = 0.7f)
+            else -> Color(0xFF78F52A)
         },
         label = "legacySidebarItemIconTint"
     )

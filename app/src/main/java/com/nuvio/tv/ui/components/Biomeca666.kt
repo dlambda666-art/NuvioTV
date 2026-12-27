@@ -19,7 +19,7 @@ import kotlin.math.sin
  * sélectionné du menu, avec des petits éclairs qui partent vers l'extérieur.
  */
 object Biomeca666 {
-    val Vein = Color(0xFF5CFF7A)
+    val Vein = Color(0xFF78F52A)
     val VeinCore = Color(0xFFD8FFE0)
 
     /** Règle pure (testée) : intensité du pouls (0,55 → 1) selon le temps, un battement par seconde. */

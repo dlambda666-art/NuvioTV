@@ -52,9 +52,9 @@ object Splash666 {
     /** À l'arrivée sur l'accueil : le curseur va sur le bouton mauve (une fois par ouverture). */
     @Volatile var focusHeroOnce: Boolean = true
 }
-private val Blood666 = Color(0xFF4E1077)
+private val Blood666 = Color(0xFF651E77)
 
-private val BloodGreen666 = Color(0xFF288C14)
+private val BloodGreen666 = Color(0xFF458C18)
 // Gouttes : (x, haut) en fraction de l'écran, vert sous FRANKEN, mauve sous STREAM, décalage dans la boucle
 private data class Drip666(val fx: Float, val fy: Float, val green: Boolean, val offset: Float)
 

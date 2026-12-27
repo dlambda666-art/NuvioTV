@@ -244,7 +244,7 @@ private fun UpdateBannerIconButton(
 
 /** 24/11 : MOTHER (Alien) pour la bannière de mise à jour. */
 internal object Mother666 {
-    val Green = androidx.compose.ui.graphics.Color(0xFF39FF7A)
+    val Green = androidx.compose.ui.graphics.Color(0xFF78F52A)
     val Black = androidx.compose.ui.graphics.Color(0xFF030A05)
 
     /** Règle pure (testée) : la ligne tapée par MOTHER, en capitales. */
