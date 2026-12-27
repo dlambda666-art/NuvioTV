@@ -989,12 +989,12 @@ private fun Rapport666Overlay(onClose: () -> Unit) {
                 // le QR code, posé sur la feuille que Frank tient
                 // 7/12 : Frank biomécanique de David, la feuille est plus bas et plus grande
                 // 8/12 : nouveau Frank tête de mort ; le QR en bas de la feuille, sous les griffes
-                val side = w * 0.28f
+                val side = w * 0.26f   // 27/12 : Frank viking tient la feuille à deux mains, QR entre les mains
                 if (qr != null) Image(
                     bitmap = qr,
                     contentDescription = "QR code du rapport",
                     // 20/12 : nouveau Frank (crâne bombé, sans frange) : feuille plus haute, QR au milieu du bas de la feuille
-                    modifier = Modifier.offset(w * 0.506f - side / 2, h * 0.835f - side / 2).size(side)
+                    modifier = Modifier.offset(w * 0.51f - side / 2, h * 0.735f - side / 2).size(side)
                 )
             }
             Column(Modifier.weight(1f).padding(start = 40.dp)) {
