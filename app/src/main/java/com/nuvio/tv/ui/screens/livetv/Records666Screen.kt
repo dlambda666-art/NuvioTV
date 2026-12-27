@@ -341,8 +341,8 @@ private fun Capsule666(poster: Any?, label: String, focused: Boolean, dim: Strin
                 val w = maxWidth; val h = maxHeight
                 Box(
                     Modifier
-                        .padding(start = w * 0.324f, top = h * 0.257f)
-                        .size(w * 0.35f, h * 0.41f)
+                        .padding(start = w * 0.304f, top = h * 0.19f)   // 27/12 : capsule GPT, vitre plus grande
+                        .size(w * 0.392f, h * 0.478f)
                         .clip(RoundedCornerShape(percent = 45))
                         .background(Color(0xFF0B120E))
                 ) {
