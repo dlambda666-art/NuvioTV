@@ -128,6 +128,15 @@ fun StartupSplashScreen(
                     .size(md)
                     .offset(x = (w - lw) / 2 + lw * 0.175f - md / 2, y = (h - lh) / 2 + lh * 0.74f - md / 2)
             )
+            // 27/12 (David) : le médaillon de Frank dans le creux du nom, sous FRANKEN, devant STREAM
+            val md = lh * 0.50f
+            Image(
+                painter = painterResource(R.drawable.medaillon_666),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(md)
+                    .offset(x = (w - lw) / 2 + lw * 0.175f - md / 2, y = (h - lh) / 2 + lh * 0.74f - md / 2)
+            )
             // le médaillon de Riho, sous le nom, s'il faut charger
             Image(
                 painter = painterResource(R.drawable.riho_666),
