@@ -304,6 +304,23 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
             }
         }
     }
+    // 27/12 (Resident Evil : Apocalypse relancé, piste « Anglais » choisie alors que le fichier a la VF) :
+    // s'il y a une piste française, c'est elle qui joue, toujours (FrankenStream = 100 % VF)
+    scope.launch {
+        var fixedFor: String? = null
+        var tries = 0
+        _uiState.map { Triple(it.currentStreamUrl, it.audioTracks, it.selectedAudioTrackIndex) }.distinctUntilChanged().collect { (url, tracks, sel) ->
+            if (url.isNullOrBlank() || tracks.isEmpty()) return@collect
+            if (url != fixedFor) { fixedFor = url; tries = 0 }
+            if (tries >= 3) return@collect
+            val french = tracks.firstOrNull { it.isFrench666() } ?: return@collect
+            val current = tracks.firstOrNull { it.isSelected } ?: tracks.getOrNull(sel)
+            if (current != null && current.isFrench666()) return@collect
+            tries++
+            com.nuvio.tv.core.tools.Lecteur666.note(context, "piste « ${current?.language ?: "?"} » choisie alors qu'il y a la VF → piste française")
+            selectAudioTrack(tracks.indexOf(french))
+        }
+    }
     // 666TV : « VF » annoncée mais aucune piste française dans le fichier → lien suivant.
     scope.launch {
         var checkedFor: String? = null
