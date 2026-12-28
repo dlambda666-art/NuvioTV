@@ -248,7 +248,7 @@ private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, mod
         ) {
             Capsule666(w.poster, w.label, focused)
         }
-        Text(w.label, color = Phosphore666.copy(alpha = if (focused) 1f else 0.65f), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        Text(w.label, color = com.nuvio.tv.ui.components.Font666.Mauve.copy(alpha = if (focused) 1f else 0.85f), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 10f)),   /* 28/12 : en attente aussi en mauve */ maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         val (line, color) = when {
             w.gaveUp > 0 -> "Abandonné · OK : relancer" to Color(0xFFE05A5A)
             w.nextAt <= now -> "Recherche au prochain passage" to RGreen
