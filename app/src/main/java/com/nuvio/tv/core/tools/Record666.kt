@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -357,6 +358,13 @@ object Record666 {
                 Status.FAILED to (e.message ?: "erreur")
             }
             if (cancelled.remove(next.id)) continue
+            if (status == Status.QUEUED && error == DEFER_666) {
+                // 28/12 : remis en fin de file (la place est gardée, il reprendra après les autres)
+                update(context) { l -> l.filter { it.id != next.id } + l.filter { it.id == next.id }.map { it.copy(status = Status.QUEUED, error = null) } }
+                _live.value = _live.value + (next.id to Live(0, 0, 0, "Lien mort : on réessaie après les autres"))
+                continue
+            }
+            if (status == Status.DONE || status == Status.FAILED) deferred666.remove(next.id)
             setStatus(context, next.id, status, error)
             _live.value = _live.value - next.id
             if (status == Status.DONE) {
@@ -372,6 +380,10 @@ object Record666 {
      */
     @Volatile var relinker: (suspend (Rec) -> Pair<String, Map<String, String>>?)? = null
     private const val MAX_RELINKS = 3
+    private const val RELINK_TIMEOUT_MS = 240_000L
+    private const val MAX_DEFERS = 3
+    private const val DEFER_666 = "defer666"
+    private val deferred666 = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     /**
      * 16/11 — règle pure (testée) : un enregistrement qui avance (plus de 1 Mo reçu) efface les essais ratés
@@ -460,7 +472,16 @@ object Record666 {
             if ((outcome == null || expired) && shouldRelink(rec.partFile.length(), attempts, expired, relinks)) {
                 relinks++
                 note(rec.id, rec.partFile.length(), total, "Lien mort : recherche d'un lien neuf…")
-                val fresh = runCatching { relinker?.invoke(rec) }.getOrNull()
+                // 28/12 (David : Yellowjackets bloqué 2 jours sur « Lien mort : recherche… », Ghost Soldier coincé
+                // derrière) : la recherche d'un lien neuf ne peut plus durer plus de 4 min
+                val fresh = runCatching { withTimeoutOrNull(RELINK_TIMEOUT_MS) { relinker?.invoke(rec) } }.getOrNull()
+                if (fresh == null && _items.value.any { it.status == Status.QUEUED && it.id != rec.id } &&
+                    (deferred666[rec.id] ?: 0) < MAX_DEFERS) {
+                    // pas de lien neuf tout de suite → il passe derrière les autres, qui ne restent plus bloqués
+                    deferred666[rec.id] = (deferred666[rec.id] ?: 0) + 1
+                    return Status.QUEUED to DEFER_666
+                }
+                if (fresh == null) note(rec.id, rec.partFile.length(), total, "Pas de lien neuf pour l'instant : nouvel essai…")
                 if (fresh != null && fresh.first != rec.url) {
                     val newRec = rec.copy(url = fresh.first, headers = fresh.second)
                     rec = newRec

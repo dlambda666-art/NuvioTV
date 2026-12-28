@@ -55,7 +55,8 @@ class AutoRecord666 @Inject constructor(
         val candidates = if (series) pickAll(last, r.season, r.episode, room) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), setOf(r.contentName) + Titres666.of(r.contentId))
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
-                (directDebridResolver.resolve(s, r.season, r.episode) as? DirectDebridResolveResult.Success)?.url
+                // 28/12 : un débrideur qui ne répond pas ne bloque plus tout (45 s par lien)
+                (kotlinx.coroutines.withTimeoutOrNull(45_000) { directDebridResolver.resolve(s, r.season, r.episode) } as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
             if (url.isNullOrBlank() || !url.startsWith("http") || url == r.url) continue
             Announce666.log(context, "↻ Lien neuf trouvé pour ${r.label}", "enregistrement")
