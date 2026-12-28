@@ -387,9 +387,10 @@ private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit,
         }
         Text(
             r.label,
-            color = if (focused) Phosphore666 else Phosphore666.copy(alpha = 0.72f),
+            // 28/12 : vert sur couloir vert = illisible → mauve fluo, détouré de noir
+            color = if (focused) com.nuvio.tv.ui.components.Font666.Mauve else com.nuvio.tv.ui.components.Font666.Mauve.copy(alpha = 0.85f),
             fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Phosphore666.copy(alpha = if (focused) 0.9f else 0.4f), blurRadius = if (focused) 14f else 6f)),
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 10f)),
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp)
         )
         val now = System.currentTimeMillis()

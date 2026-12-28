@@ -1028,7 +1028,7 @@ private fun toast(context: Context, msg: String) = Toast.makeText(context, msg, 
 @Composable
 private fun Section(title: String, subtitle: String?) {
     Column(Modifier.padding(top = 14.dp)) {
-        Text(title.uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Green666)
+        Text(title.uppercase(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = com.nuvio.tv.ui.components.Font666.Mauve)
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC8C3BE))
     }
 }

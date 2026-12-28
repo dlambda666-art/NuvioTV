@@ -39,7 +39,7 @@ data class MediaInfo666(
 )
 
 object PlayerInfoBadges666 {
-    data class Badge(val text: String, val vf: Boolean = false, val cavalier: Boolean = false)
+    data class Badge(val text: String, val vf: Boolean = false, val cavalier: Boolean = false, val quality: Boolean = false)
 
     /**
      * 20/11 — règle pure (testée) : nom du cavalier à afficher. D'abord celui du lien (bingeGroup « 666|… »),
@@ -95,14 +95,14 @@ object PlayerInfoBadges666 {
             has(r, """\b1080p\b""") -> "1080p"
             else -> null
         }
-        res?.let { out += Badge(it) }
+        res?.let { out += Badge(it, quality = true) }
         // HDR / Dolby Vision
         val hdr = info?.hdr.orEmpty()
         when {
-            "DV" in hdr || has(r, """\b(dv|dovi|dolby[ ._-]?vision)\b""") -> out += Badge("Dolby Vision")
-            has(r, """\bhdr10(\+|plus)""") -> out += Badge("HDR10+")
-            "HDR10" in hdr || has(r, """\bhdr(10)?\b""") -> out += Badge("HDR10")
-            "HLG" in hdr -> out += Badge("HLG")
+            "DV" in hdr || has(r, """\b(dv|dovi|dolby[ ._-]?vision)\b""") -> out += Badge("Dolby Vision", quality = true)
+            has(r, """\bhdr10(\+|plus)""") -> out += Badge("HDR10+", quality = true)
+            "HDR10" in hdr || has(r, """\bhdr(10)?\b""") -> out += Badge("HDR10", quality = true)
+            "HLG" in hdr -> out += Badge("HLG", quality = true)
         }
         // Son
         val mime = info?.audioMime.orEmpty().lowercase()
@@ -186,10 +186,11 @@ internal fun PlayerBadges666(badges: List<PlayerInfoBadges666.Badge>, modifier: 
         verticalAlignment = Alignment.CenterVertically
     ) {
         badges.take(9).forEach { b ->
-            val color = if (b.vf) com.nuvio.tv.ui.components.Font666.Green else Mauve666
+            // 28/12 : VF en vert, qualité (résolution, HDR, Dolby Vision) en mauve, le reste blanc bordé de vert
+            val color = when { b.vf -> com.nuvio.tv.ui.components.Font666.Green; b.quality -> Mauve666; else -> com.nuvio.tv.ui.components.Font666.Green.copy(alpha = 0.7f) }
             Text(
                 text = b.text,
-                color = if (b.vf) com.nuvio.tv.ui.components.Font666.Green else Color.White,
+                color = when { b.vf -> com.nuvio.tv.ui.components.Font666.Green; b.quality -> Color(0xFFE59BFF); else -> Color.White },
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

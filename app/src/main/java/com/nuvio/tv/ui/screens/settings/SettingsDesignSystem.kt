@@ -548,7 +548,7 @@ internal fun SettingsDetailHeader(
                 text = title,
                 // 666TV : en-tête en Creepster vert
                 style = com.nuvio.tv.ui.components.Font666.horror(MaterialTheme.typography.headlineMedium, 1.2f),
-                color = com.nuvio.tv.ui.components.Font666.Green
+                color = com.nuvio.tv.ui.components.Font666.Mauve
             )
             Box(
                 modifier = Modifier
@@ -573,7 +573,7 @@ internal fun SettingsDetailHeader(
                 text = title,
                 // 666TV : en-tête en Creepster vert
                 style = com.nuvio.tv.ui.components.Font666.horror(MaterialTheme.typography.headlineLarge, 1.2f),
-                color = com.nuvio.tv.ui.components.Font666.Green
+                color = com.nuvio.tv.ui.components.Font666.Mauve
             )
             Text(
                 text = subtitle,
@@ -615,10 +615,10 @@ internal fun SettingsGroupCard(
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
-                    text = title.uppercase(),
+                    text = title.uppercase(),   // 28/12 : intertitre en mauve
                     style = MaterialTheme.typography.labelMedium,
                     letterSpacing = 1.4.sp,
-                    color = NuvioTheme.colors.TextTertiary,
+                    color = com.nuvio.tv.ui.components.Font666.Mauve,
                     modifier = Modifier.padding(start = 14.dp)
                 )
             }
@@ -640,10 +640,10 @@ internal fun SettingsGroupCard(
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
-                    text = title.uppercase(),
+                    text = title.uppercase(),   // 28/12 : intertitre en mauve
                     style = MaterialTheme.typography.labelMedium,
                     letterSpacing = 1.2.sp,
-                    color = NuvioTheme.colors.TextTertiary,
+                    color = com.nuvio.tv.ui.components.Font666.Mauve,
                     modifier = Modifier.padding(start = NuvioTheme.spacing.lg)
                 )
             }

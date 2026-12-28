@@ -20,7 +20,7 @@ object TV666Colors {
         onSecondaryVariant = NuvioPrimitives.white,
         accentGradient = tvGreenGradient,
         focusRing = Color(0xFF78F52A),
-        focusRingGradient = tvGreenGradient,
+        focusRingGradient = listOf(Color(0xFF78F52A), Color(0xFFCC3CF0)),   // 28/12 : cadre de sélection vert → mauve
         focusBackground = Color(0xFF1B3A10),
         background = Color(0xFF0C0F0E),
         backgroundElevated = Color(0xFF151B18),

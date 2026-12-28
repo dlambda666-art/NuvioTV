@@ -79,7 +79,8 @@ fun HomeClock666(modifier: Modifier = Modifier) {
                 )
             )
         }
-        Text(day, style = TextStyle(fontSize = 13.sp, color = Color(0xFFC8C3BE), shadow = shadow666))
+        // 28/12 : heure verte, date mauve (comme FRANKEN / STREAM)
+        Text(day, style = TextStyle(fontSize = 15.sp, fontFamily = com.nuvio.tv.ui.components.Font666.Creepster, color = com.nuvio.tv.ui.components.Font666.Mauve, shadow = Shadow(Color(0xCC7A1E99), Offset.Zero, 8f)))
     }
 }
 

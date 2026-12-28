@@ -17,6 +17,7 @@ import com.nuvio.tv.R
 object Font666 {
     val Creepster = FontFamily(Font(R.font.creepster_666))
     val Green = Color(0xFF78F52A)
+    val Mauve = Color(0xFFCC3CF0)   // 28/12 : le mauve fluo du nom STREAM, pour équilibrer le vert
     private val glow = Shadow(color = Color(0xB356AF1E), offset = Offset.Zero, blurRadius = 8f)
 
     fun horror(base: TextStyle, boost: Float = 1.1f): TextStyle = base.copy(
