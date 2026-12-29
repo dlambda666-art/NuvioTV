@@ -71,9 +71,9 @@ private val STREAM_CELL_APPS = listOf(
 /** Les capsules dans l'image (fractions : gauche, haut, largeur, hauteur). */
 private val STREAM_CELL_ZONES = listOf(
     // 29/12 : tuile Stream Cell V.A.V (GPT) : RTL play à gauche, Auvio en bas au centre, TF1+ à droite
-    floatArrayOf(0.075f, 0.500f, 0.206f, 0.143f),
-    floatArrayOf(0.383f, 0.712f, 0.242f, 0.149f),
-    floatArrayOf(0.718f, 0.500f, 0.206f, 0.143f)
+    floatArrayOf(0.066f, 0.493f, 0.219f, 0.215f),
+    floatArrayOf(0.375f, 0.694f, 0.258f, 0.181f),
+    floatArrayOf(0.707f, 0.493f, 0.223f, 0.215f)
 )
 
 private val LIVE_TV_APPS = listOf(
@@ -192,6 +192,32 @@ private fun LiveTvCard(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(16.dp)
+    // 29/12 (David : « pas de tuile dans une tuile ») : une appli avec son illustration V.A.V = l'image seule,
+    // sans fond noir ni texte dessous, comme Stream Cell
+    if (app.tileRes != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.aspectRatio(16f / 9f),
+            colors = ClickableSurfaceDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent, focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(border = NuvioTheme.focusRing.border(NuvioTheme.spacing.xxs), shape = shape)),
+            shape = ClickableSurfaceDefaults.shape(shape),
+            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f)
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(app.tileRes),
+                    contentDescription = app.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().clip(shape)
+                )
+                if (installed == null) Text(
+                    "à installer", style = MaterialTheme.typography.labelSmall, color = com.nuvio.tv.ui.components.Font666.Green,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)
+                )
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         modifier = modifier,

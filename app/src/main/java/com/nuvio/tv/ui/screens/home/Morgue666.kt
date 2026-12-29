@@ -508,16 +508,18 @@ private fun DrawerDoor666(
         }
         // porte-étiquette : carte papier avec le SxxEyy
         Box(
-            Modifier.align(Alignment.TopCenter).padding(top = 6.dp)
+            // 29/12 (David : l'étiquette cachait l'affiche dans les petits hublots) : étiquette fine, une seule ligne
+            Modifier.align(Alignment.TopCenter).padding(top = 3.dp)
                 .background(Color(0xFF46423F), RoundedCornerShape(2.dp))
-                .border(2.dp, Color(0xFF242020), RoundedCornerShape(2.dp))
-                .padding(4.dp)
+                .border(1.dp, Color(0xFF242020), RoundedCornerShape(2.dp))
+                .padding(2.dp)
                 .background(Color(0xFFDECEAA))
-                .padding(horizontal = 10.dp, vertical = 2.dp)
+                .padding(horizontal = 4.dp, vertical = 0.dp)
         ) {
             Text(
                 drawer.code.ifBlank { "      " },
-                style = TextStyle(fontSize = 15.sp, color = Color(0xFF281912), fontWeight = FontWeight.SemiBold)
+                style = TextStyle(fontSize = 10.sp, color = Color(0xFF281912), fontWeight = FontWeight.SemiBold),
+                maxLines = 1, softWrap = false
             )
         }
         // progression
@@ -534,7 +536,7 @@ private fun DrawerDoor666(
             Text(
                 left,
                 style = TextStyle(
-                    fontFamily = Creepster666Family, fontSize = 14.sp, color = green,
+                    fontFamily = Creepster666Family, fontSize = 11.sp, color = green,
                     shadow = androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(1.5f, 1.5f), 4f)
                 ),
                 maxLines = 1, softWrap = false,
@@ -565,7 +567,7 @@ private fun DrawerDoor666(
 /** « Continuer à regarder » en néon vert fluo : halo, tube clair au centre, grésillement de temps en temps. */
 @Composable
 private fun NeonTitle666(modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 40.sp) {
-    val glow = Color(0xFF78F52A)
+    val glow = Color(0xFFCC3CF0)   // 29/12 : titre en mauve
     Box(modifier) {
         for ((blur, a) in listOf(46f to 0.9f, 22f to 0.9f)) {
             Text(
@@ -579,7 +581,7 @@ private fun NeonTitle666(modifier: Modifier = Modifier, fontSize: androidx.compo
         Text(
             "Continuer à regarder",
             style = TextStyle(
-                fontFamily = Creepster666Family, fontSize = fontSize, color = Color(0xFFD8FFC8),
+                fontFamily = Creepster666Family, fontSize = fontSize, color = Color(0xFFF2D2FF),
                 shadow = androidx.compose.ui.graphics.Shadow(glow, blurRadius = 8f)
             )
         )
