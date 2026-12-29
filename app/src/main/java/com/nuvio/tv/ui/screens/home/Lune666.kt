@@ -44,8 +44,9 @@ object Lune666 {
         fun c(f: Float) = android.graphics.Color.argb((255 * k * f).coerceAtMost(255f).toInt(), 165, 95, 80)   // 27/12 : halo plus vif (nouveau décor GPT)
         halo.shader = RadialGradient(
             cx, cy, HALO_R * sx,
-            intArrayOf(c(1f), c(1f), c(0.5f), c(0.16f), c(0f)),
-            floatArrayOf(0f, 0.31f, 0.5f, 0.7f, 1f), Shader.TileMode.CLAMP
+            // 29/12 (nuit noire) : halo plus serré, pour que le bord du côté ombre ne se dessine plus dans le noir
+            intArrayOf(c(0.9f), c(0.55f), c(0.18f), c(0.05f), c(0f)),
+            floatArrayOf(0f, 0.29f, 0.42f, 0.6f, 1f), Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, HALO_R * sx, halo)
         val shadow = moonShadowPath666(Offset(cx, cy), SHADOW_R * sx, phase).asAndroidPath()
@@ -53,9 +54,9 @@ object Lune666 {
         if (moon != null) {
             // côté ombre : le ciel un peu plus noir et un soupçon de lumière cendrée
             canvas.save(); canvas.clipPath(shadow)
-            dark.alpha = (255 * 0.45f * alpha).toInt()
+            dark.alpha = (255 * 0.94f * alpha).toInt()   // 29/12 : l'ombre se fond dans la nuit noire
             canvas.drawCircle(cx, cy, 48f * sx, dark)
-            paint.alpha = (255 * 0.07f * alpha).toInt()
+            paint.alpha = (255 * 0.025f * alpha).toInt()
             canvas.drawBitmap(moon, null, dst, paint)
             canvas.restore()
             // côté éclairé : la lune telle quelle

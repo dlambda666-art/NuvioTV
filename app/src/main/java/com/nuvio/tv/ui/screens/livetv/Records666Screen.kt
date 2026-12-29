@@ -26,6 +26,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +83,9 @@ fun Records666Screen(
     val first = remember { FocusRequester() }
     // 666TVF (11/11) : Shield du haut → les enregistrements d'en bas, lus par le réseau de la maison
     var remote by remember { mutableStateOf<List<Record666.Rec>?>(null) }
+    // 29/12 : appui long sur un enregistrement de la Shield du bas → fiche ou suppression
+    var farMenuFor by remember { mutableStateOf<Record666.Rec?>(null) }
+    val scope666 = rememberCoroutineScope()
     // 26/11 : « elle ne répond pas » ≠ « rien de prêt » ; tant qu'elle ne répond pas, on redemande toutes les 30 s
     var noAnswer by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -145,7 +150,7 @@ fun Records666Screen(
                                 r,
                                 modifier = if (i == 0 && r == rowsFar[0].first()) Modifier.focusRequester(first) else Modifier,
                                 onClick = { com.nuvio.tv.core.tools.Lien666.recUrl(r.id)?.let { onPlayRemote(r, it) } },
-                                onLongClick = { if (hasDetail666(r)) onOpenDetail(r) },
+                                onLongClick = { farMenuFor = r },
                                 remote = true
                             )
                         }
@@ -210,6 +215,25 @@ fun Records666Screen(
                     }
                 }
             }
+        }
+        farMenuFor?.let { r ->
+            RecordMenu(
+                r,
+                onPlayFromStart = {},
+                onOpenDetail = { farMenuFor = null; onOpenDetail(r) },
+                onRetry = {},
+                onDelete = {
+                    farMenuFor = null
+                    scope666.launch {
+                        val ok = com.nuvio.tv.core.tools.Lien666.remoteDelete(r.id)
+                        if (ok) remote = remote.orEmpty().filterNot { it.id == r.id }
+                        android.widget.Toast.makeText(context, if (ok) "${r.label} : effacé de la Shield du bas" else "La Shield du bas ne répond pas : rien d'effacé", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onToggleKeep = {},
+                onDismiss = { farMenuFor = null },
+                far = true
+            )
         }
         menuFor?.let { r ->
             RecordMenu(
@@ -416,7 +440,7 @@ private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit,
 private fun hasDetail666(r: Record666.Rec): Boolean = r.contentId?.substringBefore(':')?.let { it.startsWith("tt") || it.startsWith("tmdb") } == true
 
 @Composable
-private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDetail: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit, onToggleKeep: () -> Unit, onDismiss: () -> Unit) {
+private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDetail: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit, onToggleKeep: () -> Unit, onDismiss: () -> Unit, far: Boolean = false) {
     val first = remember { FocusRequester() }
     // 666TVF (11/11) : Shield du haut → les enregistrements d'en bas, lus par le réseau de la maison
     var remote by remember { mutableStateOf<List<Record666.Rec>?>(null) }
@@ -452,7 +476,7 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (r.status == Record666.Status.DONE) {
+            if (r.status == Record666.Status.DONE && !far) {
                 Button(onClick = onToggleKeep, colors = colors, modifier = Modifier.fillMaxWidth().firstOnce()) {
                     Text(
                         if (r.keep) "Ne plus garder (effacé 3 jours après l'avoir vu)" else "📌  Garder (jamais effacé tout seul)",
@@ -468,7 +492,7 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 Spacer(Modifier.height(10.dp))
             }
             Button(onClick = onDelete, colors = colors, modifier = Modifier.fillMaxWidth().firstOnce()) {
-                Text(if (r.status == Record666.Status.DONE) "🗑  Supprimer" else "✕  Arrêter et supprimer", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text(if (far) "🗑  Supprimer (disque de la Shield du bas)" else if (r.status == Record666.Status.DONE) "🗑  Supprimer" else "✕  Arrêter et supprimer", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(10.dp))
             Button(onClick = onDismiss, colors = colors, modifier = Modifier.fillMaxWidth()) {

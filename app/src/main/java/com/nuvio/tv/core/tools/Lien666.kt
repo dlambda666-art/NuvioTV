@@ -305,6 +305,11 @@ object Lien666 {
 
     fun recUrl(id: String): String? = peer?.let { it.base + "/rec/" + java.net.URLEncoder.encode(id, "UTF-8") }
 
+    /** 29/12 (David) : effacer depuis la Shield du haut un enregistrement terminé du disque d'en bas. */
+    suspend fun remoteDelete(id: String): Boolean = withContext(Dispatchers.IO) {
+        fetch("/recdel/" + java.net.URLEncoder.encode(id, "UTF-8")) == "ok"
+    }
+
     /** Règle pure (testée) : en-tête Range « bytes=a-b » → (début, fin incluse), ou null. */
     fun range(header: String?, size: Long): Pair<Long, Long>? {
         val m = Regex("""bytes=(\d*)-(\d*)""").find(header ?: return null) ?: return null
@@ -404,6 +409,14 @@ object Lien666 {
                     if (Record666.enabledHere()) Record666.init(app)
                     val list = if (Record666.enabledHere()) Record666.ready().map { it.copy(url = "", headers = emptyMap()) } else emptyList()
                     newFixedLengthResponse(Response.Status.OK, "application/json", Record666.toJson(list).toString())
+                }
+                // 29/12 : la Shield du haut efface un enregistrement terminé (jamais un en cours)
+                uri.startsWith("/recdel/") -> {
+                    val id = java.net.URLDecoder.decode(uri.removePrefix("/recdel/"), "UTF-8")
+                    if (Record666.enabledHere()) Record666.init(app)
+                    val rec = Record666.ready().firstOrNull { it.id == id } ?: return@runCatching notFound()
+                    Record666.delete(app, rec.id)
+                    newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "ok")
                 }
                 uri.startsWith("/rec/") -> {
                     val id = java.net.URLDecoder.decode(uri.removePrefix("/rec/"), "UTF-8")
