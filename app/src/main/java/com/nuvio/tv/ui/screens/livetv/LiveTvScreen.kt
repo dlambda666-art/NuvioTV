@@ -313,7 +313,7 @@ private fun StreamCellCard(
             modifier = Modifier.fillMaxSize()
         )
         STREAM_CELL_ZONES.forEachIndexed { i, z ->
-            val capsule = RoundedCornerShape(percent = 45)
+            val capsule = RoundedCornerShape(percent = 50)   // 29/12 : arrondi du verre GPT
             Surface(
                 onClick = { onOpen(i) },
                 modifier = Modifier
@@ -329,7 +329,9 @@ private fun StreamCellCard(
                     focusedBorder = Border(BorderStroke(3.dp, com.nuvio.tv.ui.components.Font666.Green), shape = capsule)
                 ),
                 shape = ClickableSurfaceDefaults.shape(capsule),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.12f)
+                // 29/12 (David : le cadre doit épouser la pastille) : plus d'agrandissement, halo mauve autour
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                glow = ClickableSurfaceDefaults.glow(focusedGlow = androidx.tv.material3.Glow(elevationColor = com.nuvio.tv.ui.components.Font666.Mauve, elevation = 14.dp))
             ) {
                 if (installed[i] == null) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                     Text("à installer", style = MaterialTheme.typography.labelSmall, color = com.nuvio.tv.ui.components.Font666.Green)
