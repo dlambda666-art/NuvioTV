@@ -326,7 +326,12 @@ class AutoRecord666 @Inject constructor(
         }
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         lastWhy = whyNone(last, room, false, season = p.season, episode = p.episode)
-        val candidates = pickAll(last, p.season, p.episode, room)
+        // 29/12 (David : le Raw enregistré cette nuit n'était pas le bon épisode) : émission datée → seulement un
+        // fichier qui porte la date de diffusion (± 2 jours) ; un fichier sans date ou d'une autre semaine est écarté
+        val air666 = p.air.takeIf { it > 0L }?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
+        val dated666 = air666 != null && last.any { StreamAutoPlaySelector.hasDate(textOf(it)) }
+        val candidates = pickAll(last, p.season, p.episode, room).filter { !dated666 || StreamAutoPlaySelector.rightDay666(textOf(it), air666) }
+        if (dated666 && candidates.isEmpty()) lastWhy = "pas encore de fichier VF daté du jour de diffusion"
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 (directDebridResolver.resolve(s, p.season, p.episode) as? DirectDebridResolveResult.Success)?.url

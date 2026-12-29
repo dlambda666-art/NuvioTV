@@ -103,10 +103,10 @@ object Morgue666 {
     var calmUntilBlur = false
 
     /** Position des battants dans l'image de la porte (fractions de la tuile 16:9). */
-    const val DOOR_LEFT = 0.27f
-    const val DOOR_RIGHT = 0.73f
-    const val DOOR_TOP = 0.06f
-    const val DOOR_BOTTOM = 0.975f
+    const val DOOR_LEFT = 0.255f   // 29/12 : portes V.A.V (GPT)
+    const val DOOR_RIGHT = 0.745f
+    const val DOOR_TOP = 0.02f
+    const val DOOR_BOTTOM = 0.94f
     /** Ouverture des battants (dans le temps du fondu de 4 s, comme la dalle du cimetière). */
     const val LEAVES_MS = 1_800
 
@@ -322,8 +322,9 @@ fun MorgueEntree666(modifier: Modifier = Modifier) {
 
 /** Portes des 8 tiroirs dans l'image du mur (fractions de l'écran 16:9), 4 colonnes × 2 rangées. */
 internal object Drawers666 {
-    val COLS = listOf(0.1161f to 0.2803f, 0.3188f to 0.4815f, 0.5220f to 0.6847f, 0.7257f to 0.8884f)
-    val ROWS = listOf(0.2242f to 0.5004f, 0.5336f to 0.8072f)
+    // 29/12 : mur de tiroirs V.A.V (GPT) : les affiches tombent dans les hublots carrés
+    val COLS = listOf(0.1742f to 0.3042f, 0.3668f to 0.4968f, 0.5573f to 0.6873f, 0.7463f to 0.8763f)
+    val ROWS = listOf(0.2559f to 0.4669f, 0.5565f to 0.7675f)
     const val PER_WALL = 8
 
     /** 01/12 — règle pure (testée) : le temps qui reste, écrit sous la ligne verte (« encore 47 min »). */
@@ -406,7 +407,8 @@ fun Morgue666Overlay(
             val sw = maxWidth; val sh = maxHeight
             Image(painterResource(R.drawable.bg_morgue_tiroirs_666), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             // 12/12 (allègement) : plus de spectre ni de grésillement : le titre en néon vert, fixe
-            NeonTitle666(Modifier.align(Alignment.TopCenter).offset(y = sh * 0.035f))
+            // 29/12 : le titre dans le cartouche en haut à droite du nouveau mur
+            Box(Modifier.offset(sw * 0.742f, sh * 0.09f).size(sw * 0.222f, sh * 0.08f), contentAlignment = Alignment.Center) { NeonTitle666(fontSize = 22.sp) }
             for (slot in 0 until Drawers666.PER_WALL) {
                 val index = wall * Drawers666.PER_WALL + slot
                 val item = items.getOrNull(index) ?: continue
@@ -562,14 +564,14 @@ private fun DrawerDoor666(
 
 /** « Continuer à regarder » en néon vert fluo : halo, tube clair au centre, grésillement de temps en temps. */
 @Composable
-private fun NeonTitle666(modifier: Modifier = Modifier) {
+private fun NeonTitle666(modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 40.sp) {
     val glow = Color(0xFF78F52A)
     Box(modifier) {
         for ((blur, a) in listOf(46f to 0.9f, 22f to 0.9f)) {
             Text(
                 "Continuer à regarder",
                 style = TextStyle(
-                    fontFamily = Creepster666Family, fontSize = 40.sp, color = glow.copy(alpha = 0.35f),
+                    fontFamily = Creepster666Family, fontSize = fontSize, color = glow.copy(alpha = 0.35f),
                     shadow = androidx.compose.ui.graphics.Shadow(glow.copy(alpha = a), blurRadius = blur)
                 )
             )
@@ -577,7 +579,7 @@ private fun NeonTitle666(modifier: Modifier = Modifier) {
         Text(
             "Continuer à regarder",
             style = TextStyle(
-                fontFamily = Creepster666Family, fontSize = 40.sp, color = Color(0xFFD8FFC8),
+                fontFamily = Creepster666Family, fontSize = fontSize, color = Color(0xFFD8FFC8),
                 shadow = androidx.compose.ui.graphics.Shadow(glow, blurRadius = 8f)
             )
         )

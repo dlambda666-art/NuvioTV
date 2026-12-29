@@ -422,7 +422,14 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
         }
     }
 
+    val failedUrl666 = state.currentStreamUrl
     sourceFailoverJob = scope.launch {
+        // 29/12 : erreur passagère alors que l'image avance → pas de recherche du tout, on laisse jouer
+        if (error != NO_FRENCH_AUDIO_666 && error != SAME_SPOT_666 && playingNow666(failedUrl666)) {
+            com.nuvio.tv.core.tools.Lecteur666.note(context, "erreur « ${error.take(60)} » mais la vidéo joue → pas de recherche")
+            _uiState.update { it.copy(error = null, isBuffering = false, showLoadingOverlay = false, showStreamSourceIndicator = false) }
+            return@launch
+        }
         // On cache l'erreur pendant qu'on cherche le lien suivant.
         _uiState.update {
             it.copy(
@@ -475,6 +482,13 @@ private fun PlayerRuntimeController.maybeFailoverToNextSource(error: String) {
             }
         }
 
+        // 29/12 (David, 4e dimension en haut : l'épisode démarre, mais « indisponible » + recherche + Frank en
+        // panne par-dessus l'image qui joue) : si la vidéo avance bien, on laisse jouer et on range la recherche
+        if (error != NO_FRENCH_AUDIO_666 && error != SAME_SPOT_666 && playingNow666(failedUrl666)) {
+            com.nuvio.tv.core.tools.Lecteur666.note(context, "erreur « ${error.take(60)} » mais la vidéo joue → on laisse jouer")
+            _uiState.update { it.copy(error = null, isBuffering = false, showLoadingOverlay = false, showStreamSourceIndicator = false) }
+            return@launch
+        }
         if (next == null) {
             Log.w(PlayerRuntimeController.TAG, "Source failover: no other ready link")
             com.nuvio.tv.core.tools.Lecteur666.linkFailed(context)
@@ -540,4 +554,18 @@ internal fun releaseNameForVerdict666(release: String?, description: String?, na
 private fun PlayerRuntimeController.reportReleaseVerdict666(release: String, hasFrench: Boolean) {
     // 666TVF (09/11) : appris sur la Shield (Frank n'est plus là). Le nom de release seulement.
     com.nuvio.tv.core.tools.Groups666.verdict(release, hasFrench)
+}
+
+/**
+ * 29/12 : la vidéo joue-t-elle vraiment ? (première image affichée, pas en chargement, et la position avance
+ * sur 2 s). Si un autre lien que celui qui a échoué a pris la main entre-temps, c'est lui qu'on regarde.
+ */
+private suspend fun PlayerRuntimeController.playingNow666(failedUrl: String?): Boolean {
+    if (!hasRenderedFirstFrame) return false
+    val p0 = _playbackTimeline.value.currentPosition
+    kotlinx.coroutines.delay(2_000)
+    val st = _uiState.value
+    val moved = _playbackTimeline.value.currentPosition - p0 > 1_000
+    val otherLink = st.currentStreamUrl != null && st.currentStreamUrl != failedUrl
+    return moved || (otherLink && !st.isBuffering && st.error == null)
 }

@@ -20,7 +20,7 @@ import kotlin.math.sin
  */
 object Biomeca666 {
     val Vein = Color(0xFF78F52A)
-    val VeinCore = Color(0xFFEFFFD0)   // 28/12 : cœur jaune-vert (fini le blanc menthe)
+    val VeinCore = Color(0xFF78F52A)   // 29/12 : cœur dans notre vert exact
     val VeinHalo = Color(0xFFCC3CF0)   // 28/12 : halo mauve autour de l'arc
 
     /** Règle pure (testée) : intensité du pouls (0,55 → 1) selon le temps, un battement par seconde. */
@@ -58,8 +58,8 @@ object Biomeca666 {
         path.close()
         val px = density
         // halo, puis veine, puis cœur lumineux
-        drawPath(path, VeinHalo.copy(alpha = 0.22f * p), style = Stroke(width = 16f * px))
-        drawPath(path, Vein.copy(alpha = 0.45f * p), style = Stroke(width = 8f * px))
+        drawPath(path, VeinHalo.copy(alpha = 0.55f * p), style = Stroke(width = 18f * px))   // 29/12 : halo mauve vif
+        drawPath(path, VeinHalo.copy(alpha = 0.85f * p), style = Stroke(width = 9f * px))
         drawPath(path, Vein.copy(alpha = 1f * p), style = Stroke(width = 3.2f * px))
         drawPath(path, VeinCore.copy(alpha = 0.7f * p), style = Stroke(width = 1f * px))
         // nodules le long de la veine

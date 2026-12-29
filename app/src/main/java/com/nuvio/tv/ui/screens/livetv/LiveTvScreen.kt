@@ -70,9 +70,10 @@ private val STREAM_CELL_APPS = listOf(
 )
 /** Les capsules dans l'image (fractions : gauche, haut, largeur, hauteur). */
 private val STREAM_CELL_ZONES = listOf(
-    floatArrayOf(0.075f, 0.575f, 0.195f, 0.225f),
-    floatArrayOf(0.385f, 0.590f, 0.215f, 0.205f),
-    floatArrayOf(0.730f, 0.580f, 0.200f, 0.200f)
+    // 29/12 : tuile Stream Cell V.A.V (GPT) : RTL play à gauche, Auvio en bas au centre, TF1+ à droite
+    floatArrayOf(0.075f, 0.500f, 0.206f, 0.143f),
+    floatArrayOf(0.383f, 0.712f, 0.242f, 0.149f),
+    floatArrayOf(0.718f, 0.500f, 0.206f, 0.143f)
 )
 
 private val LIVE_TV_APPS = listOf(
