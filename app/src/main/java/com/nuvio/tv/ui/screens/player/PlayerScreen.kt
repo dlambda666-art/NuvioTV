@@ -2854,10 +2854,11 @@ private val glassFilter666 = androidx.compose.ui.graphics.ColorFilter.colorMatri
     0.075f, 0.15f, 0.03f, 0f, 195f,
     0.22f, 0.43f, 0.08f, 0f, 0f
 )))
+// 30/12 (David : « la barre est restée menthe ») : l'ancien filtre tirait tout vers le bleu-vert → vert fluo 666 (#78F52A)
 private val greenGlass666 = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-    0.1f, 0.2f, 0.04f, 0f, 70f,
-    0.1f, 0.2f, 0.04f, 0f, 215f,
-    0.1f, 0.2f, 0.04f, 0f, 90f,
+    0.42f, 0.83f, 0.15f, 0f, -150f,
+    0.06f, 0.12f, 0.02f, 0f, 225f,
+    0.48f, 0.94f, 0.18f, 0f, -260f,
     0.45f, 0.9f, 0.18f, 0f, -20f
 )))
 
