@@ -28,13 +28,13 @@ internal fun PlayerRuntimeController.learnUserSeek666(fromMs: Long, toMs: Long) 
     val series = series666() ?: return
     val now = android.os.SystemClock.elapsedRealtime()
     val w = IntroWatch666
-    // 14/12 : appuis espacés jusqu'à 8 s = un seul saut
-    if (w.anchorMs < 0 || now - w.at > 8_000L) w.anchorMs = fromMs
+    // 14/12 : appuis espacés jusqu'à 8 s = un seul saut ; 30/12 (Quatrième dimension, rien d'appris en 5 épisodes) : 15 s
+    if (w.anchorMs < 0 || now - w.at > 15_000L) w.anchorMs = fromMs
     w.targetMs = toMs
     w.at = now
     w.job?.cancel()
     w.job = scope.launch {
-        delay(8_000L)
+        delay(15_000L)
         val a = w.anchorMs
         val t = w.targetMs
         w.anchorMs = -1L

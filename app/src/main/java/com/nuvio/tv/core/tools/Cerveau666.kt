@@ -177,10 +177,19 @@ object Cerveau666 {
             (a.toDoubleOrNull() ?: return@mapNotNull null) to (b.toDoubleOrNull() ?: return@mapNotNull null)
         }
 
-    fun noteIntroSkip(context: Context, series: String?, fromS: Double, toS: Double) = runCatching {
-        if (series.isNullOrBlank() || !looksLikeIntroSkip(fromS, toS)) return@runCatching
+    fun noteIntroSkip(context: Context, series: String?, fromS: Double, toS: Double, relay: Boolean = true) = runCatching {
+        if (series.isNullOrBlank()) return@runCatching
+        fun t(x: Double) = "%d:%02d".format((x / 60).toInt(), (x % 60).toInt())
+        // 30/12 : chaque saut est noté dans le Rapport (pris ou ignoré, et pourquoi)
+        if (!looksLikeIntroSkip(fromS, toS)) {
+            if (relay && fromS <= 15 * 60.0) Announce666.log(context, "🧠 Saut ignoré ${t(fromS)} → ${t(toS)} (${(toS - fromS).toInt()} s : un générique fait 20 s à 3 min)", "cerveau")
+            return@runCatching
+        }
+        // 30/12 : les deux Shields apprennent ensemble (le saut est aussi envoyé à l'autre)
+        if (relay) Lien666.sendIntro(series, fromS, toS)
         val had = learnedIntro(introSeen(context, series)) != null || learnedIntroByDuration(introSeen(context, series)) != null
         val list = (introSeen(context, series) + (fromS to toS)).takeLast(4)
+        if (!had) Announce666.log(context, "🧠 Saut du générique noté ${t(fromS)} → ${t(toS)}" + (if (relay) "" else " (vu sur l'autre Shield)") + " · ${list.size}/2 pour apprendre", "cerveau")
         prefs(context).edit().putString("intro_$series", list.joinToString(";") { "%.1f,%.1f".format(java.util.Locale.US, it.first, it.second) }).apply()
         if (!had && (learnedIntro(list) != null || learnedIntroByDuration(list) != null)) {
             Announce666.log(context, "🧠 Frank a appris le générique de cette série → bouton « Passer l'intro » (ou saut tout seul s'il est toujours au même endroit) sur les prochains épisodes", "cerveau")

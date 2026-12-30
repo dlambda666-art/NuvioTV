@@ -305,6 +305,17 @@ object Lien666 {
 
     fun recUrl(id: String): String? = peer?.let { it.base + "/rec/" + java.net.URLEncoder.encode(id, "UTF-8") }
 
+    /** 30/12 : un saut de générique fait ici est aussi appris par l'autre Shield (en arrière-plan). */
+    fun sendIntro(series: String, fromS: Double, toS: Double) {
+        kotlin.concurrent.thread(isDaemon = true) {
+            runCatching {
+                kotlinx.coroutines.runBlocking {
+                    fetch("/introadd?s=" + java.net.URLEncoder.encode(series, "UTF-8") + "&a=" + fromS + "&b=" + toS)
+                }
+            }
+        }
+    }
+
     /** 29/12 (David) : effacer depuis la Shield du haut un enregistrement terminé du disque d'en bas. */
     suspend fun remoteDelete(id: String): Boolean = withContext(Dispatchers.IO) {
         fetch("/recdel/" + java.net.URLEncoder.encode(id, "UTF-8")) == "ok"
@@ -409,6 +420,15 @@ object Lien666 {
                     if (Record666.enabledHere()) Record666.init(app)
                     val list = if (Record666.enabledHere()) Record666.ready().map { it.copy(url = "", headers = emptyMap()) } else emptyList()
                     newFixedLengthResponse(Response.Status.OK, "application/json", Record666.toJson(list).toString())
+                }
+                // 30/12 : saut de générique vu sur l'autre Shield
+                uri == "/introadd" -> {
+                    val q = session.parameters
+                    val series = q["s"]?.firstOrNull()
+                    val a = q["a"]?.firstOrNull()?.toDoubleOrNull()
+                    val b = q["b"]?.firstOrNull()?.toDoubleOrNull()
+                    if (series != null && a != null && b != null) Cerveau666.noteIntroSkip(app, series, a, b, relay = false)
+                    newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "ok")
                 }
                 // 29/12 : la Shield du haut efface un enregistrement terminé (jamais un en cours)
                 uri.startsWith("/recdel/") -> {
