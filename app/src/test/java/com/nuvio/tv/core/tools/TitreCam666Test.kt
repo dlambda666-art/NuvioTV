@@ -31,4 +31,25 @@ class TitreCam666Test {
         assertNull(TrackerNews666.parse("Cat.Cam.2026.FRENCH.HDCAM.1080p"))
         assertNull(TrackerNews666.parse("Film.FRENCH.CAM.2026.1080p"))
     }
+
+    private val rares = listOf("HDCAM", "HDTS", "CAMRip", "HDCAMRip", "HQCAM", "TSRip", "HDTSRip", "HDTC", "TELESYNC", "DVDSCR", "SCREENER")
+
+    @Test fun `30-12 - etiquettes collees ou rares ecartees partout`() {
+        for (tag in rares) for ((titre, nom) in listOf("Cat Cam" to "Cat.Cam.2026", "Cam" to "Cam.2018", "Resident Evil" to "Resident.Evil.2026")) {
+            val r = "$nom.FRENCH.$tag.1080p.x264"
+            assertTrue(r, cam(r, titre))
+            assertFalse(r, VfWatcher666.isCryRelease(r, listOf(titre)))
+            assertNull(TrackerNews666.parse(r))
+            assertFalse(r, CryLink666.recordable(r))
+        }
+    }
+
+    @Test fun `30-12 - les bons fichiers restent gardes`() {
+        listOf("Scream.2026.FRENCH.1080p.WEB", "Camping.2026.TRUEFRENCH.1080p.HDLight", "The.Scribe.2026.VFF.1080p.DTS.WEB",
+            "Resident.Evil.2026.FRENCH.1080p.HDTV.x264", "Film.2026.VFF.1080p.BDRip.DTS-HD").forEach {
+            assertFalse(it, cam(it))
+            assertTrue(it, VfWatcher666.isCryRelease(it))
+            assertTrue(it, CryLink666.recordable(it))
+        }
+    }
 }

@@ -55,7 +55,7 @@ object VfCheck666 {
 
     private val DUBBING_PROVIDERS = Regex("""netflix|prime video|disney|canal|apple tv|^max\b|hbo|paramount|tf1|^m6|france ?tv|france\.tv|arte|auvio|rtbf|vtm|streamz|salto""", RegexOption.IGNORE_CASE)
     private val NICHE_CHANNEL = Regex("""channel|chaine|chaîne""", RegexOption.IGNORE_CASE)
-    val CAM_RELEASE = Regex("""\b(?:HD[ ._-]?)?CAM(?:[ ._-]?RIP)?\b|\b(?:HD[ ._-]?)?TS\b|\bTELE[ ._-]?SYNC\b|\b(?:HD[ ._-]?)?TC\b|\bTELE[ ._-]?CINE\b|\bMD\b|\bMICRO[ ._-]?DUBBED\b""", RegexOption.IGNORE_CASE)
+    val CAM_RELEASE = Regex("""\b(?:HD[ ._-]?)?CAM(?:[ ._-]?RIP)?\b|\b(?:HD[ ._-]?)?TS\b|\bTELE[ ._-]?SYNC\b|\b(?:HD[ ._-]?)?TC\b|\bTELE[ ._-]?CINE\b|\bMD\b|\bMICRO[ ._-]?DUBBED\b|""" + TitreCam666.RARES, RegexOption.IGNORE_CASE)
 
     /** Plateforme FR/BE qui double (abonnement, gratuit, pub) : la règle 2 de Frank. */
     fun onDubbingPlatform(providersResults: JSONObject?): Boolean {

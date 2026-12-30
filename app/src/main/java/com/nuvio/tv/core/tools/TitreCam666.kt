@@ -8,6 +8,12 @@ import java.text.Normalizer
  * reste écarté. Titre d'un seul mot (« Cam ») : retiré seulement s'il est suivi de l'année.
  */
 object TitreCam666 {
+    /**
+     * 30/12 : étiquettes « filmé en salle / copie de presse » collées ou rares (HDCAMRip, HQCAM, TSRip, HDTSRip, DVDSCR…)
+     * qui passaient. S'ajoute aux filtres existants, sans rien en retirer.
+     */
+    const val RARES = """(?<![A-Za-z0-9])(?:(?:HD|HQ)CAM(?:RIP)?|CAMRIP|(?:HD|HQ)TS(?:RIP)?|TSRIP|HDTC(?:RIP)?|TCRIP|TELE[ ._-]?SYNC|TELE[ ._-]?CINE|(?:DVD|HD|BD|WEB)?SCR(?:EENER)?)(?![A-Za-z0-9])"""
+
     private val YEAR_END = Regex("""\s*\(\d{4}\)\s*$""")
     private val NOT_WORD = Regex("""[^A-Za-z0-9]+""")
 
