@@ -630,11 +630,6 @@ private fun MetaInfoRow(
     val stinger666 by androidx.compose.runtime.produceState<com.nuvio.tv.core.tools.Stinger666.Kind?>(null, meta.id, meta.type) {
         value = if (meta.type == ContentType.MOVIE) runCatching { com.nuvio.tv.core.tools.Stinger666.forMovie(context, meta.id) }.getOrNull() else null
     }
-    // 30/12 : VF légale vérifiée pour la Belgique (streaming, location, achat séparés)
-    val legalVf666 by androidx.compose.runtime.produceState<String?>(null, meta.id, meta.type) {
-        value = null
-        value = if (meta.type == ContentType.MOVIE) runCatching { com.nuvio.tv.core.tools.LegalVf666.forMovie(context, meta.id) }.getOrNull() else null
-    }
     val genresText = remember(meta.genres) {
         meta.genres
             .take(MAX_VISIBLE_HERO_GENRES)
@@ -814,9 +809,6 @@ private fun MetaInfoRow(
                     Text(text = "🎬 " + com.nuvio.tv.core.tools.Stinger666.label(k), style = MaterialTheme.typography.labelMedium, color = Color(0xFFCC3CF0))
                 }
             }
-        }
-        legalVf666?.let { t ->
-            Text(text = t, style = MaterialTheme.typography.labelMedium, color = NuvioTheme.colors.TextPrimary)
         }
     }
 }
