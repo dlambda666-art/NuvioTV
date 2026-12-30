@@ -35,8 +35,10 @@ object TrackerNews666 {
         if (!VF.containsMatchIn(r)) return null
         if (VOSTFR_ONLY.containsMatchIn(r) && !Regex("""(?i)\bMULTI\b|\bTRUEFRENCH\b|\bVFF\b""").containsMatchIn(r)) return null
         if (!HD.containsMatchIn(r)) return null
-        if (VfCheck666.CAM_RELEASE.containsMatchIn(r)) return null
         val y = YEAR.find(r) ?: return null
+        // 30/12 (Cat Cam) : avant l'année, c'est le titre (sauf si la langue y est déjà : « Film.FRENCH.CAM.2026 »)
+        val head = r.substring(0, y.range.first)
+        if (VfCheck666.CAM_RELEASE.containsMatchIn(if (VF.containsMatchIn(head)) r else r.substring(y.range.first))) return null
         val title = r.substring(0, y.range.first).replace(Regex("""[._]+"""), " ").replace(Regex("""[\s(\[\-]+$"""), "").trim()
         if (title.length < 2) return null
         return Item(title, y.value.toInt(), r)

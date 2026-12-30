@@ -108,6 +108,11 @@ class AutoRecord666Test {
         org.junit.Assert.assertTrue(AutoRecord666.yearOk("Film FRENCH 1080p", null))
     }
 
+    @Test fun `30-12 - Cat Cam s'enregistre, son HDCAM non`() {
+        val list = listOf(s("Cat.Cam.2026.FRENCH.CAM.1080p", 3 * GB), s("Cat.Cam.2025.TRUEFRENCH.HDLight.1080p", 4 * GB))
+        assertEquals(listOf("Cat.Cam.2025.TRUEFRENCH.HDLight.1080p"), AutoRecord666.pickFilm(list, 3000 * GB, 2026, listOf("Cat Cam")).map { it.name })
+    }
+
     @Test fun `20-12 - taille inconnue acceptee mais en dernier`() {
         val list = listOf(
             s("Breeder.2026.FRENCH.1080p.WEB", null, addon = "Lumio666"),
