@@ -1,0 +1,65 @@
+name: Vérification 2.0.183 (sans publication)
+# Temporaire : tous les tests + compile. Lecture seule, clé jetable, aucun APK gardé, aucune release.
+on:
+  push:
+    branches: [verif-2.0.183]
+permissions:
+  contents: read
+env:
+  TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+jobs:
+  verif:
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: "Tests 2.0.183", ref: "", tache: tests }
+          - { nom: "Tests 2.0.182 (comparaison)", ref: "stable-1.0.0-fr", tache: tests }
+          - { nom: "Compile 2.0.183", ref: "", tache: compile }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref || github.sha }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - name: Réglages et clé jetable
+        run: |
+          cat > local.properties <<EOF
+          NUVIO_SUPABASE_URL=https://api.nuvio.tv
+          NUVIO_SUPABASE_ANON_KEY=verif
+          NUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space
+          TV_LOGIN_WEB_BASE_URL=https://nuvio.tv/tv-login
+          DEVICE_LOGIN_WEB_BASE_URL=https://nuvio.tv/link
+          TMDB_API_KEY=${TMDB_API_KEY}
+          INTRODB_API_URL=https://api.introdb.app/
+          EOF
+          keytool -genkeypair -keystore "$RUNNER_TEMP/verif.jks" -storepass android -alias verif -keypass android -dname "CN=Verif" -keyalg RSA -keysize 2048 -validity 30
+          { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/verif.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=verif"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
+      - name: Tous les tests
+        if: matrix.tache == 'tests'
+        run: ./gradlew :app:testFullReleaseUnitTest --continue
+      - name: Bilan des tests
+        if: always() && matrix.tache == 'tests'
+        run: |
+          python3 - <<'P'
+          import glob, xml.etree.ElementTree as E
+          t=f=s=0
+          for p in sorted(glob.glob('app/build/test-results/testFullReleaseUnitTest/*.xml')):
+              r=E.parse(p).getroot(); n=r.get('name').split('.')[-1]
+              t+=int(r.get('tests')); s+=int(r.get('skipped')); b=int(r.get('failures'))+int(r.get('errors')); f+=b
+              if n in ('AutoRecord666Test','TitreCam666Test','CryLink666Test','TrackerNews666Test','VfWatcherCri666Test','VfCheck666Test','FrankVf666Test','Garde20Dec666Test'):
+                  print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
+                  for c in r.iter('testcase'): print('   -', c.get('name'), 'ECHEC' if c.find('failure') is not None or c.find('error') is not None else 'ok')
+              for c in r.iter('testcase'):
+                  x=c.find('failure') if c.find('failure') is not None else c.find('error')
+                  if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:160].replace('\n',' '))
+          print('BILAN', t, 'tests', f, 'echecs', s, 'ignores')
+          P
+      - name: Compile
+        if: matrix.tache == 'compile'
+        run: |
+          ./gradlew -Ptv666VersionName=2.0.183 -Ptv666VersionCode=1414 :app:assembleFullRelease --stacktrace
+          ls -l app/build/outputs/apk/full/release/*.apk
+          cat app/build/outputs/apk/full/release/output-metadata.json
