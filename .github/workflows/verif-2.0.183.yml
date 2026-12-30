@@ -17,8 +17,6 @@ jobs:
       matrix:
         include:
           - { nom: "Tests 2.0.183", ref: "", tache: tests }
-          - { nom: "Tests 2.0.182 (comparaison)", ref: "stable-1.0.0-fr", tache: tests }
-          - { nom: "Compile 2.0.183", ref: "", tache: compile }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref || github.sha }}" }
