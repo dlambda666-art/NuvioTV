@@ -97,7 +97,7 @@ class VfWatcher666 @Inject constructor(
                     .filterNot { com.nuvio.tv.core.player.StreamAutoPlaySelector.otherYear666(it, year666) }
                 Groups666.observe(texts)
                 if (texts.any { FrankVf666.isSureVfRelease(it) }) sure = true
-                texts.any { isCryRelease(it) }
+                texts.any { isCryRelease(it, listOfNotNull(names[id]?.name)) }
             }
             // 666TVF (13/11) : Clayface a crié en plein cinéma (French-Stream : VF en CAM). Un film étranger
             // encore en salle, sans aucune sortie VOD / Blu-ray : une « VF » en HD n'est qu'un son de salle ou un faux.
@@ -169,7 +169,9 @@ class VfWatcher666 @Inject constructor(
             if (res == null && busy()) return
             val texts = res.orEmpty().map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
             Groups666.observe(texts)
-            if (texts.any { FrankVf666.isSureVfRelease(it) && !VfCheck666.CAM_RELEASE.containsMatchIn(it) }) VfCheck666.confirm(imdb)
+            // 30/12 (Cat Cam) : les noms du film ne sont demandés que si un « CAM » est vu
+            val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) }) Titres666.of(imdb) else emptySet()
+            if (texts.any { FrankVf666.isSureVfRelease(it) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
             // 22/11 : le cavalier a répondu sans aucune release VF → une VF « plateforme » à confirmer sort des listes
             else if (res != null) VfCheck666.refute(imdb)
             VfCheck666.streamChecked(imdb, type)
@@ -283,7 +285,7 @@ class VfWatcher666 @Inject constructor(
                     val res = withTimeoutOrNull(30_000) {
                         runCatching { Background666.paced { pluginManager.executeScraper(scraper, p.imdbId, "movie", null, null) } }.getOrNull()
                     }.orEmpty()
-                    res.any { r -> isCryRelease(listOfNotNull(r.name, r.title).joinToString(" ")) }
+                    res.any { r -> isCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), listOf(p.title)) }
                 }
                 val day = LocalDate.now().toString()
                 if (!cry && prefs.getString("ple_log_${p.tmdbId}", null) != day) {
@@ -544,8 +546,10 @@ class VfWatcher666 @Inject constructor(
         private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)(?![0-9])|\b(cam|hdcam|camrip|ts|telesync|hdts|tc|hdtc|telecine|md|scr|screener|dvdscr)\b""")
 
         /** Règle pure (testée) : release qui fait crier — VF sûre, 1080p ou 4K (HDLight compris), pas de 720p ni de CAM. */
-        fun isCryRelease(text: String?): Boolean =
-            FrankVf666.isSureVfRelease(text) && HD.containsMatchIn(text!!) && !LOW.containsMatchIn(text)
+        fun isCryRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
+            FrankVf666.isSureVfRelease(text) && HD.containsMatchIn(text!!) &&
+                // 30/12 (Cat Cam) : le « Cam » du titre n'est pas une version cinéma
+                !LOW.containsMatchIn(TitreCam666.without(text, titles, LOW))
 
         /** Lecture de /discover/movie (testée sans org.json réel : appelée seulement sur la Shield). */
         /** Règle pure (testée) — 16/12 : film de cette année ou de l'an dernier (année inconnue : gardé). */

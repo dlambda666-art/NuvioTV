@@ -479,7 +479,7 @@ class AutoRecord666 @Inject constructor(
          * 1080p, VF sûre (pas « VF ? »), le bon épisode, taille connue qui tient, pas de DV sans HDR,
          * pas « pas en cache ». Ordre : épisode écrit d'abord, puis l'ordre des cavaliers (celui de la liste).
          */
-        fun pickAll(streams: List<Stream>, season: Int?, episode: Int?, roomBytes: Long): List<Stream> =
+        fun pickAll(streams: List<Stream>, season: Int?, episode: Int?, roomBytes: Long, titles: Collection<String> = emptyList()): List<Stream> =
             streams.withIndex().filter { (_, s) ->
                 val t = textOf(s)
                 val size = s.behaviorHints?.videoSize ?: 0L
@@ -487,7 +487,7 @@ class AutoRecord666 @Inject constructor(
                     s.debridCacheStatus?.state.let { it == null || it == StreamDebridCacheState.CACHED } &&
                     (s.getStreamUrl() != null || s.isTorrent() || s.isDirectDebrid()) &&
                     !t.contains("VF ?") &&
-                    "1080" in t && !UHD.containsMatchIn(t) && !LOW.containsMatchIn(t) &&
+                    "1080" in t && !UHD.containsMatchIn(t) && !LOW.containsMatchIn(TitreCam666.without(t, titles, LOW)) &&
                     // 20/12 (5 films perdus la nuit) : taille inconnue acceptée, en dernier ; la place est
                     // revérifiée au téléchargement (Record666 s'arrête proprement si ça ne rentre pas)
                     (size <= 0L || size in 300L * 1024 * 1024..roomBytes) &&
@@ -502,7 +502,7 @@ class AutoRecord666 @Inject constructor(
 
         /** Règle pure (testée) : un film trouvé par le guetteur — comme un épisode, et en VF sûre seulement. */
         fun pickFilm(streams: List<Stream>, roomBytes: Long, year: Int? = null, titles: Collection<String> = emptyList()): List<Stream> =
-            pickAll(streams, null, null, roomBytes).filter {
+            pickAll(streams, null, null, roomBytes, titles).filter {
                 FrankVf666.isSureVfRelease(textOf(it)) && yearOk(textOf(it), year) &&
                     // 14/12 : pas un autre film au titre proche (« The Runner » au lieu de « Runner »)
                     !com.nuvio.tv.core.player.StreamAutoPlaySelector.otherFilm666(
@@ -531,7 +531,7 @@ class AutoRecord666 @Inject constructor(
                     s.isExternal() || !(s.getStreamUrl() != null || s.isTorrent() || s.isDirectDebrid()) -> "sans lien direct"
                     s.debridCacheStatus?.state.let { it != null && it != StreamDebridCacheState.CACHED } -> "pas en cache"
                     UHD.containsMatchIn(t) -> "en 4K"
-                    LOW.containsMatchIn(t) -> "en 720p ou moins"
+                    LOW.containsMatchIn(TitreCam666.without(t, titles, LOW)) -> "en 720p ou moins"
                     "1080" !in t -> "pas en 1080p"
                     t.contains("VF ?") || (film && !FrankVf666.isSureVfRelease(t)) -> "sans VF sûre"
                     size > 0L && size < 300L * 1024 * 1024 -> "trop petits"
