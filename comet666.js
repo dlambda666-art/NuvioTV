@@ -22,8 +22,32 @@ var CAM_RELEASE = /\b(?:HD[ ._-]?)?CAM(?:[ ._-]?RIP)?\b|\b(?:HD[ ._-]?)?TS\b|\bT
 // autre doublage annoncé (polonais, italien…) : un « MULTI » sans mot français est alors suspect
 var OTHER_DUB = /\b(?:POLISH|PLDUB|PL|LEKTOR|DUBBING|ITA|ITALIAN|GER|GERMAN|DEUTSCH|SPANISH|CASTELLANO|LATINO|RUS|RUSSIAN|UKR|HUN|CZE|CZECH|TUR|TURKISH|POR|PORTUGUESE|HINDI|TAMIL)\b|🇵🇱|🇮🇹|🇩🇪|🇪🇸|🇷🇺|🇺🇦|🇹🇷|🇵🇹|🇧🇷|🇭🇺|🇨🇿|🇲🇽/i;
 
+// 30/12 (Cat Cam : aucun lien VF) : le mot « Cam » du TITRE était pris pour une version filmée en salle.
+// Le titre de la fiche est retiré du nom du fichier avant de chercher CAM / TS / MD… ; un vrai CAM reste écarté.
+// Titre d'un seul mot (« Cam ») : retiré seulement en début de nom et suivi de l'année.
+var CAM_TITLES = [];
+function noAccents(t) {
+    try { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { return String(t || ''); }
+}
+function isCam(text) {
+    var x = noAccents(text);
+    if (!CAM_RELEASE.test(x)) return false;
+    var titles = CAM_TITLES.map(noAccents).filter(function (t) { return CAM_RELEASE.test(t); });
+    if (!titles.length) return true;
+    return x.split('\n').some(function (line) {
+        titles.forEach(function (t) {
+            var w = t.replace(/['’]/g, ' ').split(/[^a-z0-9]+/i).filter(Boolean);
+            if (!w.length) return;
+            var core = w.join('[^a-z0-9]+');
+            line = w.length > 1 ? line.replace(new RegExp('(^|[^a-z0-9])' + core + '(?![a-z0-9])', 'i'), '$1 ')
+                : line.replace(new RegExp('^[^a-z0-9]*' + core + '(?=[^a-z0-9]+(?:19|20)\\d\\d(?!\\d))', 'i'), ' ');
+        });
+        return CAM_RELEASE.test(line);
+    });
+}
+
 function frenchLabel(text) {
-    if (SUBTITLE_ONLY.test(text) || CAM_RELEASE.test(text)) return null;
+    if (SUBTITLE_ONLY.test(text) || isCam(text)) return null;
     if (!FRENCH_AUDIO.test(text) && OTHER_DUB.test(text)) return null;
     if (/\bVFQ\b/i.test(text)) return 'VFQ';
     if (/\bVFF\b|\bTRUE[ ._-]*FRENCH\b/i.test(text)) return 'VFF';
@@ -504,7 +528,7 @@ function stripAccents(t) {
 function usableYgg(t) {
     var q = qualityOf(t.text);
     if (q !== '1080p' && q !== '1440p' && q !== '2160p') return false;
-    return !!frenchLabel(t.text) || (!!t.frTitle && !SUBTITLE_ONLY.test(t.text) && !CAM_RELEASE.test(t.text) && !OTHER_DUB.test(t.text));
+    return !!frenchLabel(t.text) || (!!t.frTitle && !SUBTITLE_ONLY.test(t.text) && !isCam(t.text) && !OTHER_DUB.test(t.text));
 }
 // Vrai si la release porte le titre français (titres[0] de Frank) et pas le titre original.
 function frenchTitleOnly(release, titles) {
@@ -648,6 +672,7 @@ async function frankMetaInner(imdbId, isTv, season, episode) {
         }
     } catch (e) { data = null; }
     FRANK_META = { key: key, data: data };
+    CAM_TITLES = (data && data.titles) || [];
     return data;
 }
 
@@ -860,9 +885,9 @@ function langFor(t) {
     var text = String(t.text || t.release || '');
     var lang = frenchLabel(text);
     // titre français seul, sans mot de langue (YggReborn) : proposé en « VF ? », jamais sûr
-    if (!lang && t.frTitle && !SUBTITLE_ONLY.test(text) && !CAM_RELEASE.test(text) && !OTHER_DUB.test(text)) lang = 'VF ? (titre FR)';
+    if (!lang && t.frTitle && !SUBTITLE_ONLY.test(text) && !isCam(text) && !OTHER_DUB.test(text)) lang = 'VF ? (titre FR)';
     // 26/11 (SmackDown « …h265-HEEL ») + 9/12 (Raw « …Multi…-SkY »)
-    if ((!lang || /\?/.test(lang)) && FR_TRACKER.test(String(t.source || '')) && !SUBTITLE_ONLY.test(text) && !CAM_RELEASE.test(text) && !OTHER_DUB.test(text)) {
+    if ((!lang || /\?/.test(lang)) && FR_TRACKER.test(String(t.source || '')) && !SUBTITLE_ONLY.test(text) && !isCam(text) && !OTHER_DUB.test(text)) {
         var g0 = releaseGroup(t.release);
         if (g0 && frGroupSet()[g0]) lang = 'VF (groupe ' + g0 + ')';
     }
@@ -981,7 +1006,7 @@ function investigation(why, ygg) {
 
 // 666TVF (07/11) : trace envoyée à Frank pour l'enquête (titres et compteurs seulement :
 // jamais de clé, de passkey ni d'adresse de source).
-var COMET_VERSION = '1.1.49';
+var COMET_VERSION = '1.1.50';
 async function trace(data) { }   // 666TVF (09/11) : Frank en pause chez Hugging Face — plus de traces
 
 // --- Point d'entrée appelé par 666TV --------------------------------------
@@ -1040,6 +1065,7 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     LAST_WHY = null;
     FRANK_META = null;
     FRANK_META_P = null;
+    CAM_TITLES = [];
     AIR_DATE = null;
     T0 = Date.now();
     var ids = await resolveIds(tmdbId, mediaType);
@@ -1101,6 +1127,8 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
         return { name: src[0], calls: n.calls + (crashed[src[0]] ? 1 : 0), fails: n.fails + (crashed[src[0]] ? 1 : 0),
             last: crashed[src[0]] ? 'plantage' : n.last, items: lists[i].length };
     });
+    // le titre de la fiche sert à ne pas confondre « Cat Cam » avec un CAM (déjà demandé, sauf sans clé)
+    if (!CAM_TITLES.length && lists.some(function (l) { return l.some(function (t) { return isCam(t.text); }); })) await frankMeta(ids.imdbId, isTv, season, episode);
     var airDate = AIR_DATE;
     var seen = {};
     var seenNames = {};
@@ -1122,7 +1150,7 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
             if (seen[t.hash] || seenNames[key]) { note(t, 'doublon'); return; }
             var lang = langFor(t);
             if (!lang) {
-                note(t, SUBTITLE_ONLY.test(t.text) ? 'VOSTFR' : CAM_RELEASE.test(t.text) ? 'CAM' : 'pas de VF');
+                note(t, SUBTITLE_ONLY.test(t.text) ? 'VOSTFR' : isCam(t.text) ? 'CAM' : 'pas de VF');
                 return;
             }
             seen[t.hash] = true;
@@ -1232,4 +1260,4 @@ async function getStreamsInner(tmdbId, mediaType, season, episode) {
     return shown;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _trackerNews: trackerNews, _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor, _showAliases: showAliases };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _trackerNews: trackerNews, _sequelMismatch: sequelMismatch, _yggEvents: yggEvents, _parseTorznab: parseTorznab, _releaseMatches: releaseMatches, _pleMatches: pleMatches, _sourceHealth: sourceHealth, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _isCam: isCam, _camTitles: function (t) { CAM_TITLES = t; }, _matchesEpisode: matchesEpisode, _dateMismatch: dateMismatch, _qualityOf: qualityOf, _parseTorboxSearch: parseTorboxSearch, _yggQueries: yggQueries, _setAirDate: function (d) { AIR_DATE = d; }, _frenchTitleOnly: frenchTitleOnly, _normTitle: normTitle, _investigation: investigation, _parseAllDebridAccount: parseAllDebridAccount, _baseQueries: baseQueries, _groupsLists: groupsLists, _budget: function (ms) { BUDGET_MS = ms; }, _parseTorboxCached: parseTorboxCached, _parseTorboxAccount: parseTorboxAccount, _pushCandidate: pushCandidate, _noDates: noDates, _frankAirDate: frankAirDate, _multipartBody: multipartBody, _langFor: langFor, _showAliases: showAliases };

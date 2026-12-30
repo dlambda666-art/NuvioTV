@@ -106,6 +106,20 @@ const cases = [
         attendu: 1
     },
     {
+        nom: 'Cat Cam (30/12) : « Cam » du titre n\'est pas une version cinéma, un vrai CAM reste écarté',
+        args: ['1546530', 'movie'],
+        movie: { imdb: 'tt37070274', year: '2026-04-13', lang: 'en', title: 'Cat Cam', fr: [] },
+        streams: ['Cat.Cam.2025.TRUEFRENCH.HDLight.1080p.mkv', 'Cat Cam (2026) MULTi VFF 1080p WEB.mkv', 'Cat.Cam.2026.FRENCH.HDCAM.1080p.mkv', 'Cat.Cam.2026.FRENCH.CAM.1080p.mkv', 'Cat.Cam.2026.FRENCH.HDTS.1080p.mkv'],
+        attendu: 2, garde: ['HDLight', 'WEB'], jette: ['HDCAM', 'FRENCH.CAM', 'HDTS']
+    },
+    {
+        nom: 'Film « Cam » (un seul mot) : gardé, son vrai CAM écarté',
+        args: ['1500005', 'movie'],
+        movie: { imdb: 'tt8361196', year: '2018-11-16', lang: 'en', title: 'Cam', fr: [] },
+        streams: ['Cam.2018.FRENCH.1080p.WEB.mkv', 'Cam.2018.FRENCH.CAM.1080p.mkv'],
+        attendu: 1, garde: ['WEB']
+    },
+    {
         nom: 'Pas VF / 720p / polonais : écartés',
         args: ['1500004', 'movie'],
         movie: { imdb: 'tt90000004', year: '2025-02-01', lang: 'en', title: 'X', fr: [] },
@@ -217,6 +231,27 @@ const cases = [
         else console.log('✓ Comet666 n\'appelle plus Frank (titres via TMDB)');
         delete global.wsRequest;
         global.fetch = saved.fetch; global.SCRAPER_SETTINGS = saved.settings;
+    }
+    // 30/12 : Cat Cam par Comet666, de bout en bout, sans clé de tracker
+    {
+        const saved = { fetch: global.fetch, key: global.TMDB_API_KEY, settings: global.SCRAPER_SETTINGS };
+        global.TMDB_API_KEY = 'K'; global.SCRAPER_SETTINGS = {};
+        const json = o => ({ ok: true, status: 200, json: async () => o, text: async () => JSON.stringify(o) });
+        global.fetch = async u => {
+            u = String(u);
+            if (u.includes('/external_ids')) return json({ imdb_id: 'tt37070274' });
+            if (u.includes('/movie/1546530')) return json({ title: 'Cat Cam', original_title: 'Cat Cam', release_date: '2026-04-13', external_ids: { imdb_id: 'tt37070274' } });
+            if (u.includes('torrentio')) return json({ streams: [
+                { infoHash: 'a'.repeat(40), title: 'Cat.Cam.2025.TRUEFRENCH.HDLight.1080p\n👤 5 💾 3 GB' },
+                { infoHash: 'b'.repeat(40), title: 'Cat.Cam.2026.FRENCH.HDCAM.1080p\n👤 5 💾 3 GB' }] });
+            return { ok: false, status: 404, json: async () => null, text: async () => '' };
+        };
+        const out = (await comet.getStreams('1546530', 'movie')).filter(x => x.infoHash);
+        if (out.length !== 1 || out[0].infoHash !== 'a'.repeat(40)) { fails++; console.log('✗ Comet666 Cat Cam → ' + out.map(x => x.title).join(' | ')); }
+        else console.log('✓ Comet666 : Cat Cam trouvé, son HDCAM écarté');
+        global.fetch = saved.fetch; global.TMDB_API_KEY = saved.key; global.SCRAPER_SETTINGS = saved.settings;
+        comet._camTitles([]);
+        if (!comet._isCam('Autre.Film.2026.FRENCH.CAM.1080p')) { fails++; console.log('✗ un CAM ordinaire passe'); }
     }
     // Qualité (06/11) : 1080p, 1440p et 4K gardés, jamais de 720p
     if (comet._qualityOf ? (comet._qualityOf('Film.2026.FRENCH.1440p.WEB') !== '1440p' || comet._qualityOf('Film.2026.FRENCH.720p.WEB') !== '720p') : false) {

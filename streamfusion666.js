@@ -23,8 +23,32 @@ var NOT_CACHED = /⬇️|⏳|\bnot[ ._-]?cached\b|\buncached\b|\bnon[ ._-]?en[ .
 // autre doublage annoncé (polonais, italien…) : un « MULTI » sans mot français est alors suspect
 var OTHER_DUB = /\b(?:POLISH|PLDUB|PL|LEKTOR|DUBBING|ITA|ITALIAN|GER|GERMAN|DEUTSCH|SPANISH|CASTELLANO|LATINO|RUS|RUSSIAN|UKR|HUN|CZE|CZECH|TUR|TURKISH|POR|PORTUGUESE|HINDI|TAMIL)\b|🇵🇱|🇮🇹|🇩🇪|🇪🇸|🇷🇺|🇺🇦|🇹🇷|🇵🇹|🇧🇷|🇭🇺|🇨🇿|🇲🇽/i;
 
+// 30/12 (Cat Cam : aucun lien VF) : le mot « Cam » du TITRE était pris pour une version filmée en salle.
+// Le titre de la fiche est retiré du nom du fichier avant de chercher CAM / TS / MD… ; un vrai CAM reste écarté.
+// Titre d'un seul mot (« Cam ») : retiré seulement en début de nom et suivi de l'année.
+var CAM_TITLES = [];
+function noAccents(t) {
+    try { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { return String(t || ''); }
+}
+function isCam(text) {
+    var x = noAccents(text);
+    if (!CAM_RELEASE.test(x)) return false;
+    var titles = CAM_TITLES.map(noAccents).filter(function (t) { return CAM_RELEASE.test(t); });
+    if (!titles.length) return true;
+    return x.split('\n').some(function (line) {
+        titles.forEach(function (t) {
+            var w = t.replace(/['’]/g, ' ').split(/[^a-z0-9]+/i).filter(Boolean);
+            if (!w.length) return;
+            var core = w.join('[^a-z0-9]+');
+            line = w.length > 1 ? line.replace(new RegExp('(^|[^a-z0-9])' + core + '(?![a-z0-9])', 'i'), '$1 ')
+                : line.replace(new RegExp('^[^a-z0-9]*' + core + '(?=[^a-z0-9]+(?:19|20)\\d\\d(?!\\d))', 'i'), ' ');
+        });
+        return CAM_RELEASE.test(line);
+    });
+}
+
 function frenchLabel(text) {
-    if (SUBTITLE_ONLY.test(text) || CAM_RELEASE.test(text)) return null;
+    if (SUBTITLE_ONLY.test(text) || isCam(text)) return null;
     // 666TV : MULTI / drapeau sans mot français + un autre doublage (ex. polonais) → pas VF.
     if (!FRENCH_AUDIO.test(text) && OTHER_DUB.test(text)) return null;
     if (/\bVFQ\b/i.test(text)) return 'VFQ';
@@ -350,6 +374,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         year: Number(String(details.release_date || '').slice(0, 4)) || null,
         titles: [details.title, details.original_title].filter(Boolean)
     } : null;
+    CAM_TITLES = film ? film.titles : [];
     if (frenchFilmInCinema(details)) {
         console.log(ADDON_NAME + '666 : film français encore au cinéma, pas de VOD avant 4 mois');
         return [];
@@ -441,4 +466,4 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     });
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { _httpWhy: httpWhy, _sequelMismatch: sequelMismatch, _groupsLists: groupsLists, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _addonBase: addonBase };
+if (typeof module !== 'undefined' && module.exports) module.exports = { _httpWhy: httpWhy, _sequelMismatch: sequelMismatch, _groupsLists: groupsLists, _releaseGroup: releaseGroup, _settleMulti: settleMulti, getStreams: getStreams, _frenchLabel: frenchLabel, _isCam: isCam, _camTitles: function (t) { CAM_TITLES = t; }, _addonBase: addonBase };
