@@ -16,7 +16,7 @@ var SUBTITLE_ONLY = /\bVOST(?:FR)?\b|\bSTFR\b|\bSUB\.?FR(?:ENCH)?\b|\bSUBFRENCH\
 var FRENCH_AUDIO = /\bVF[FQI2]?\b|\bTRUE[ ._-]*FRENCH\b|\bFRENCH\b|\bVERSION FRAN[CÇ]AISE\b|\bVOF\b/i;
 var MULTI = /\bMULTI(?:[ ._-]*(?:VFF|VFQ|VF2|TRUEFRENCH|FRENCH))?\b/i;
 var FRENCH_FLAG = /🇫🇷/;
-var CAM_RELEASE = /\b(?:HD[ ._-]?)?CAM(?:[ ._-]?RIP)?\b|\b(?:HD[ ._-]?)?TS\b|\bTELE[ ._-]?SYNC\b|\b(?:HD[ ._-]?)?TC\b|\bTELE[ ._-]?CINE\b|\bMD\b|\bMICRO[ ._-]?DUBBED\b|\bSCR(?:EENER)?\b/i;
+var CAM_RELEASE = /\b(?:HD[ ._-]?)?CAM(?:[ ._-]?RIP)?\b|\b(?:HD[ ._-]?)?TS\b|\bTELE[ ._-]?SYNC\b|\b(?:HD[ ._-]?)?TC\b|\bTELE[ ._-]?CINE\b|\bMD\b|\bMICRO[ ._-]?DUBBED\b|\bSCR(?:EENER)?\b|\b(?:HQCAM(?:RIP)?|HDCAMRIP|(?:HD|HQ)?TSRIP|HQTS|(?:HD)?TCRIP|(?:DVD|HD|BD|WEB)SCR(?:EENER)?)\b/i;
 // lien qui lance un téléchargement sur le debrid au lieu de lire tout de suite
 var NOT_CACHED = /⬇️|⏳|\bnot[ ._-]?cached\b|\buncached\b|\bnon[ ._-]?en[ ._-]?cache\b|\bdownload(?:ing)?\b|\[(?:RD|AD|TB|PM|DL)[ ._-]?download\]/i;
 

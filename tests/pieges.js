@@ -232,6 +232,19 @@ const cases = [
         delete global.wsRequest;
         global.fetch = saved.fetch; global.SCRAPER_SETTINGS = saved.settings;
     }
+    // 30/12 : étiquettes collées ou rares (TSRip, HDTSRip, HQCAM, DVDSCR…) écartées par tous les cavaliers
+    for (const n of ['comet666', 'lumio666', 'streamfusion666', 'wastream666', 'case4666', 'case5666']) {
+        const p = require(path.join(__dirname, '..', n + '.js'));
+        const rate = [];
+        for (const [titre, nom] of [['Cat Cam', 'Cat.Cam.2026'], ['Cam', 'Cam.2018'], ['Resident Evil', 'Resident.Evil.2026']]) {
+            p._camTitles([titre]);
+            for (const g of ['CAM', 'HDCAM', 'HDTS', 'TS', 'CAMRip', 'HDCAMRip', 'HQCAM', 'TSRip', 'HDTSRip', 'HDTC', 'TELESYNC', 'MD', 'DVDSCR', 'SCREENER'])
+                if (p._frenchLabel(nom + '.FRENCH.' + g + '.1080p')) rate.push(nom + ' ' + g);
+            for (const g of ['HDLight', 'WEB', 'BDRip.DTS-HD', 'HDTV']) if (!p._frenchLabel(nom + '.FRENCH.1080p.' + g)) rate.push('jeté à tort ' + nom + ' ' + g);
+        }
+        p._camTitles([]);
+        if (rate.length) { fails++; console.log('✗ ' + n + ' étiquettes : ' + rate.join(', ')); } else console.log('✓ ' + n + ' : étiquettes rares écartées, bons fichiers gardés');
+    }
     // 30/12 : Cat Cam par Comet666, de bout en bout, sans clé de tracker
     {
         const saved = { fetch: global.fetch, key: global.TMDB_API_KEY, settings: global.SCRAPER_SETTINGS };
