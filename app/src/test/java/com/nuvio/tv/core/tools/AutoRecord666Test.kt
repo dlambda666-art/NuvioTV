@@ -51,7 +51,7 @@ class AutoRecord666Test {
         assertEquals(listOf("Comet666", "StreamFusion666", "Lumio666"), AutoRecord666.pickAll(list, 4, 5, 20 * GB).map { it.addonName })
     }
 
-    @Test fun `vu - efface 3 jours apres, sauf garde, jamais avant d'etre vu`() {
+    @Test fun `vu - efface 1 jour apres, sauf garde, jamais avant d'etre vu`() {
         val day = 24L * 3600 * 1000
         val base = Record666.Rec(
             id = "tt1", title = "t", contentName = "t", contentId = "tt1", contentType = "movie", videoId = null,
@@ -61,8 +61,8 @@ class AutoRecord666Test {
         )
         val now = 10 * day
         assertFalse(Record666.shouldAutoDelete(base, now))
-        assertFalse(Record666.shouldAutoDelete(base.copy(watchedAt = now - 2 * day), now))
-        assertTrue(Record666.shouldAutoDelete(base.copy(watchedAt = now - 3 * day), now))
+        assertFalse(Record666.shouldAutoDelete(base.copy(watchedAt = now - day + 1), now))
+        assertTrue(Record666.shouldAutoDelete(base.copy(watchedAt = now - day), now))
         assertFalse(Record666.shouldAutoDelete(base.copy(watchedAt = now - 9 * day, keep = true), now))
         assertFalse(Record666.shouldAutoDelete(base.copy(watchedAt = now - 9 * day, status = Record666.Status.RUNNING), now))
     }
