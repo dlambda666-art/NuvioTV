@@ -543,7 +543,7 @@ class VfWatcher666 @Inject constructor(
         const val CINEMA_WINDOW_DAYS = 150L
 
         private val HD = Regex("""(?i)(?<![0-9])(1080[pi]?|2160p|4k|uhd)(?![0-9])|\bhd[ ._-]?light\b""")
-        private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)(?![0-9])|\b(cam|hdcam|camrip|ts|telesync|hdts|tc|hdtc|telecine|md|scr|screener|dvdscr)\b""")
+        private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)(?![0-9])|\b(cam|hdcam|camrip|ts|telesync|hdts|tc|hdtc|telecine|md|scr|screener|dvdscr)\b|""" + TitreCam666.RARES)
 
         /** Règle pure (testée) : release qui fait crier — VF sûre, 1080p ou 4K (HDLight compris), pas de 720p ni de CAM. */
         fun isCryRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =

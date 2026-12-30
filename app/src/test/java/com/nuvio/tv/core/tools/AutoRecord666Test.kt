@@ -113,6 +113,11 @@ class AutoRecord666Test {
         assertEquals(listOf("Cat.Cam.2025.TRUEFRENCH.HDLight.1080p"), AutoRecord666.pickFilm(list, 3000 * GB, 2026, listOf("Cat Cam")).map { it.name })
     }
 
+    @Test fun `30-12 - HDCAM, HDTS et etiquettes rares jamais enregistres`() {
+        val list = listOf("HDCAM", "HDTS", "HDCAMRip", "HQCAM", "TSRip", "HDTSRip", "DVDSCR").map { s("Cat.Cam.2026.FRENCH.$it.1080p", 3 * GB, addon = "Autre") }
+        assertTrue(AutoRecord666.pickFilm(list, 3000 * GB, 2026, listOf("Cat Cam")).isEmpty())
+    }
+
     @Test fun `20-12 - taille inconnue acceptee mais en dernier`() {
         val list = listOf(
             s("Breeder.2026.FRENCH.1080p.WEB", null, addon = "Lumio666"),

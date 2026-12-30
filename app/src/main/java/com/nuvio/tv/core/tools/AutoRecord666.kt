@@ -468,7 +468,7 @@ class AutoRecord666 @Inject constructor(
         const val GAVE_UP_KEEP_MS = 14L * 24 * 3600 * 1000
         const val RETRY_MS = 3L * 3600 * 1000
 
-        private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b""")
+        private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b|""" + TitreCam666.RARES)
         private val UHD = Regex("""(?i)2160p|\b4k\b|\bUHD\b""")
 
         fun textOf(s: Stream): String =

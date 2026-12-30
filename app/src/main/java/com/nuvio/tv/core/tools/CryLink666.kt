@@ -47,7 +47,7 @@ object CryLink666 {
         runCatching { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(key).apply() }
     }
 
-    private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b""")
+    private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b|""" + TitreCam666.RARES)
     private val UHD = Regex("""(?i)2160p|\b4k\b|\bUHD\b""")
 
     /** Règle pure (testée) : le lien du cri est bon à enregistrer (1080p, jamais 4K ni 720p). */
