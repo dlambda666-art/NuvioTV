@@ -108,6 +108,8 @@ android {
         // (-Ptv666VersionName / -Ptv666VersionCode) pour que l'appli voie les mises à jour.
         versionCode = (project.findProperty("tv666VersionCode") as String?)?.toIntOrNull() ?: 1062
         versionName = (project.findProperty("tv666VersionName") as String?) ?: "1.0.0"
+        // 31/12 (lot 1) : lance les tests sur simulateur (n'entre pas dans l'appli)
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "PARENTAL_GUIDE_API_URL", "\"${localProperties.getProperty("PARENTAL_GUIDE_API_URL", "")}\"")
         buildConfigField("String", "INTRODB_API_URL", "\"${localProperties.getProperty("INTRODB_API_URL", "")}\"")
