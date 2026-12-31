@@ -1,0 +1,34 @@
+name: Essai Shield simulée (sans publication)
+on:
+  push:
+    branches: [essai-lot1-2.0.183]
+    paths: ["essai/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shield:
+    name: Android TV 11 simulé
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: L'appli à essayer
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download "$(cat essai/run-id)" -R "$GITHUB_REPOSITORY" -p 'simulateur-*' -D apk && mv apk/*/*.apk .
+      - name: Simulateur et clé jetable
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager --licenses >/dev/null || true
+          $SM/sdkmanager emulator platform-tools "system-images;android-30;android-tv;x86" >/dev/null
+          echo no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in lot1 reference-2.0.183; do $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
+      - name: Essai
+        run: python3 -u essai/shield.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "rapport-shield-simulee-${{ github.run_number }}", path: resultats, retention-days: 90 }
