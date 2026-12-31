@@ -19,7 +19,7 @@ def ra(c): return "run-as "+P+" sh -c '"+c+"'"
 def cat(p): return adb('exec-out',ra(f'cat "{p}"')+' 2>/dev/null' if priv(p) else f'cat "{p}" 2>/dev/null',raw=True)
 def push(data,dest):
     open('/tmp/p','wb').write(data if isinstance(data,bytes) else data.encode())
-    if not priv(dest): return adb('push','/tmp/p',dest)
+    if not priv(dest) and not dest.startswith('/storage/'): return adb('push','/tmp/p',dest)
     adb('push','/tmp/p','/data/local/tmp/p'); return sh('cat /data/local/tmp/p | '+ra(f'mkdir -p "{os.path.dirname(dest)}"; cat > "{dest}"'))
 EMU=None
 def boot(wipe=False):
@@ -58,8 +58,14 @@ def ui():
         sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml',t=60); x=cat('/sdcard/u.xml')
         try: return ET.fromstring(x)
         except Exception: time.sleep(3)
-def texts(): 
-    u=ui(); return [] if u is None else [(n.get('text'),n.get('focused')) for n in u.iter('node') if n.get('text')]
+def texts():
+    u=ui(); out=[]
+    def walk(n,f):
+        f=f or n.get('focused')=='true'
+        if n.get('text'): out.append((n.get('text'),'true' if f else 'false'))
+        for c in n: walk(c,f)
+    if u is not None: walk(u,False)
+    return out
 def key(k,w=2): sh(f'input keyevent {k}'); time.sleep(w)
 def prefs(n='666tv_outils'):
     x=cat(f'{D}/shared_prefs/{n}.xml'); d={}
@@ -82,8 +88,9 @@ SAV=lambda:ls(raw(usbfiles()+'/Sauvegardes'))
 def places(n): info(f'{n} | disque={SAV()} | Téléchargements={DL()} | appli={APP()}')
 def mark():
     """De « vrais réglages » : 60 fichiers + une marque reconnaissable."""
-    x='x'*400
-    push(''.join(f"cat > essai_{i}.xml <<Z\n<map><string name=\"r\">reglage {i} {x}</string></map>\nZ\n" for i in range(60)),D+'/shared_prefs/m.sh'); sh(ra(f'cd {D}/shared_prefs; sh m.sh; rm m.sh')); ok('réglages d’essai posés',marked())
+    x='x'*400; q=chr(34); b=chr(92)
+    lines=''.join('echo '+q+f'<map><string name={b}{q}r{b}{q}>reglage {i} {x}</string></map>'+q+f' > essai_{i}.xml'+chr(10) for i in range(60))
+    push(lines,D+'/shared_prefs/m.sh'); sh(ra(f'cd {D}/shared_prefs; sh m.sh; rm m.sh')); ok('réglages d’essai posés',marked(),cat(f'{D}/shared_prefs/essai_7.xml')[:80])
 def marked(): return 'reglage 7' in cat(f'{D}/shared_prefs/essai_7.xml').decode(errors='replace')
 def install(n):
     r=adb('install','-r','-d',f'{n}.apk',t=300); info(f'installation {n} : {r.splitlines()[-1] if r else "?"}'); sh(f'pm grant {P} android.permission.READ_EXTERNAL_STORAGE'); return 'Success' in r
@@ -106,7 +113,7 @@ def waitdialog(s=110):
         if d: return d[0]
         time.sleep(4)
 # --- petit serveur de films (sur la machine de l'essai) ---
-FILMS={'A':random.Random(1).randbytes(60_000_000),'B':random.Random(2).randbytes(45_000_000)}; RATE=[3_000_000]; HITS=[]
+FILMS={'A':random.Random(1).randbytes(60_000_000),'B':random.Random(2).randbytes(45_000_000),'C':random.Random(3).randbytes(200_000_000)}; RATE=[3_000_000]; HITS=[]
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
     def log_message(self,*a): pass
@@ -163,31 +170,30 @@ def s_neuve():
     older(30); start(40); places('sauvegarde du jour, lot 1'); e=etat(); info(str(e)); ok('les 3 emplacements sont vérifiés',len(e)==3 and all(v.startswith('OK|') for v in e.values()),e)
     ok('copie datée sur le disque, ancienne copie gardée',len(SAV())==2,SAV()); logs('2'); stop()
     global BON; BON=[x for x in SAV() if '-2' in x]
-    info('=== 3. Lot 1 : données vidées'); sh(f'pm clear {P}'); places('juste après « vider les données »'); before=(SAV(),DL())
-    start(5); t=waitdialog(); shot('03-fenetre-restaurer'); tt=texts(); info(str(tt)); ok('la fenêtre propose la sauvegarde',t,tt)
+    H='/data/local/tmp/garde'; src=usbfiles()
+    def garde(): sh(f'rm -rf {H}; cp -r "{src}" {H}; chmod -R 777 {H}'); info('mis de côté : '+str(ls(H+'/Sauvegardes')))
+    def remet(): r=sh(ra(f'mkdir -p "{src}/Sauvegardes"; cp {H}/Sauvegardes/* "{src}/Sauvegardes/"')); info('disque remis comme avant : '+str(SAV())+' '+r[:200])
+    push(os.urandom(2_000_000),src+'/Film a moi.mkv'); garde()
+    info('=== 3. Lot 1 : « Vider les données »'); a=(SAV(),fsize(src+'/Film a moi.mkv')); sh(f'pm clear {P}'); info(f'disque avant={a} après={(SAV(),fsize(src+"/Film a moi.mkv"))} | Téléchargements={DL()}')
+    d0=DL(); start(5); t=waitdialog(90); info(f'fenêtre : {t}'); ok('rien d’écrit ni d’effacé tant que l’installation est neuve',DL()==d0 and not SAV(),(DL(),SAV())); stop()
+    info('=== 4. Lot 1 : réinitialisation d’usine (disque intact)'); sh(f'pm clear {P}'); start(4); remet(); before=SAV(); t=waitdialog(); shot('03-fenetre-restaurer'); tt=texts(); info(str(tt)); ok('la fenêtre propose la sauvegarde',t,tt)
     ok('le curseur est sur « Plus tard »',any(a.lower()=='plus tard' and f=='true' for a,f in tt),tt)
-    places('fenêtre ouverte'); ok('installation neuve : aucune copie écrite ni effacée',(SAV(),DL())==before and not APP(),(SAV(),DL(),APP())); ok('aucune restauration lancée seule',not marked())
-    key('DPAD_CENTER',4); ok('« Plus tard » ferme la fenêtre, rien ne change',not dialog() and not marked() and SAV()==before[0]); shot('04-plus-tard'); stop()
+    ok('aucune copie écrite ni effacée',SAV()==before,SAV()); ok('aucune restauration lancée seule',not marked())
+    key('DPAD_CENTER',4); ok('« Plus tard » ferme la fenêtre, rien ne change',t and not dialog() and not marked() and SAV()==before); shot('04-plus-tard'); stop()
     start(5); t=waitdialog(); ok('reproposée à l’ouverture suivante',t)
     for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
         if any(a.lower()=='restaurer' and f=='true' for a,f in texts()): break
         key(k)
-    foc=[a for a,f in texts() if f=='true']; info(f'curseur : {foc}'); p0=pid(); key('DPAD_CENTER',25); info(f'processus {p0} -> {pid()}')
-    ok('« Restaurer » remet les réglages',marked()); shot('05-apres-restauration')
-    if not pid(): info('Frank ne s’est pas rouvert tout seul'); 
-    ok('Frank se rouvre tout seul après la restauration',pid() and pid()!=p0,pid()); 
-    if not pid(): start(20)
-    ok('plus de fenêtre après la restauration',not dialog()); ok('même installation retrouvée (sans marque « neuve »)',prefs().get('last_backup','0')!='0'); logs('3'); stop()
-    info('=== 3 bis. Comme une vraie réinitialisation : permission pas encore donnée'); sh(f'pm clear {P}'); start(60,perm=False); shot('06-permission'); info(str(texts()[:4]))
-    for _ in range(2):
-        if dialog(): break
-        key('BACK',6)
-    shot('07-apres-permission'); ok('la fenêtre attend derrière l’écran de permission',waitdialog(60),texts()[:8]); stop()
-    info('=== 4. Lot 1 : installation neuve sans restaurer, 25 h plus tard'); sh(f'pm clear {P}'); start(30); stop(); older(25); start(45); places('25 h après'); ok('la bonne copie est toujours sur le disque',BON and all(b in SAV() for b in BON),SAV()); stop()
+    info(f"curseur : {[a for a,f in texts() if f=='true']}"); p0=pid(); key('DPAD_CENTER',25); p1=pid(); info(f'processus {p0} -> {p1}'); shot('05-apres-restauration')
+    ok('« Restaurer » remet les réglages',marked()); ok('Frank se rouvre tout seul après la restauration',p1 and p1!=p0,p1)
+    if not p1 or p1==p0: stop(); start(20)
+    ok('plus de fenêtre après la restauration',not dialog()); ok('même installation retrouvée',prefs().get('last_backup','0')!='0',prefs().get('last_backup')); logs('3'); stop()
+    info('=== 4 bis. Permission pas encore donnée'); sh(f'pm clear {P}'); start(4,perm=False); remet(); t=waitdialog(110); shot('06-sans-permission'); ok('la fenêtre s’affiche aussi',t,texts()[:6]); stop()
+    info('=== 4 ter. Neuve sans restaurer, 25 h plus tard'); sh(f'pm clear {P}'); start(4); remet(); before=SAV(); time.sleep(25); stop(); older(25); start(45); places('25 h après'); ok('les bonnes copies sont encore là, la nouvelle s’ajoute',before and all(b in SAV() for b in before) and len(SAV())==len(before)+1,(before,SAV())); stop()
     info('=== 5. Désinstallation (problème 10, hors lot)'); a=SAV(); sh(f'pm uninstall {P}'); info(f'disque avant={a} après={SAV()} | Téléchargements après={DL()}')
 
 def s_liste():
-    info('=== 6. Liste des enregistrements'); install('lot1'); start(15); stop(); d=raw(usbfiles()); sh(f'mkdir -p "{d}"')
+    info('=== 6. Liste des enregistrements'); install('lot1'); start(15); stop(); d=raw(usbfiles()); sh(ra(f'mkdir -p "{d}"'))
     film=os.urandom(3_000_000)
     for n in ('Dune (2024).mkv','Alien.mkv'): push(film,f'{d}/{n}')
     push(json.dumps([rec('tt1','Alien','A','DONE',watchedAt=1)|{'url':''}]),f'{d}/enregistrements666.json'); setindex('[{"id":"tt1","ti'); sh(ra(f'rm -f {IDX}.avant')); start(40); l=index() or []; info(str([(r['id'],r['contentName'],r['keep'],r['status']) for r in l]))
@@ -200,28 +206,34 @@ def s_reprise():
     global U
     info('=== 7. Reprise, même lien'); HITS.clear(); p=record('Film un','A'); b=waitfor(lambda:fsize(p+'.part')>12_000_000,90); ok('enregistrement en route',b,(index(),sh('logcat -d -s Record666')[-600:])); 
     if not b: return
-    sh(ra(f'kill -9 {pid()}')); time.sleep(3); s=fsize(p+'.part'); info(f'Frank tué net à {s}'); 
+    sh(f'am force-stop {P}'); time.sleep(3); s=fsize(p+'.part'); info(f'Frank tué net à {s}'); 
     if not pid(): start(3)
     waitfor(lambda:fsize(p+'.part')>s+6_000_000,60); info(f'demandes : {HITS}'); ok('reprend où il en était',any(x[1]>1_000_000 for x in HITS),HITS)
     info('redémarrage de la Shield'); adb('reboot'); time.sleep(20); ready(); U=usb(); s=fsize(p+'.part'); info(f'après redémarrage : {s}, disque {U}, Frank ouvert seul : {bool(pid())}'); n=len(HITS)
     if not pid(): start(3)
     ok('enregistrement fini après le redémarrage',done(p),(index(),fsize(p+'.part'))); ok('fichier identique à l’original',fsha(p)==sha(FILMS['A'])); info(f'demandes : {HITS}'); stop()
-    info('=== 8. Coupure de courant pendant un enregistrement'); HITS.clear(); p=record('Film deux','A'); waitfor(lambda:fsize(p+'.part')>20_000_000,90); s=fsize(p+'.part'); info(f'courant coupé à {s}'); EMU.kill(); EMU.wait(); sp.run(['pkill','-9','-f','qemu-system']); time.sleep(5); adb('kill-server'); boot(); U=usb(); s2=fsize(p+'.part'); info(f'au retour : morceau={s2}, liste={[(r["contentName"],r["status"]) for r in (index() or [])]}, demandes={HITS}')
-    ok('la liste a survécu à la coupure',index()); 
-    if not pid(): start(3)
-    ok('enregistrement fini après la coupure',done(p),(index(),fsize(p+'.part'))); ok('fichier identique après la coupure de courant',fsha(p)==sha(FILMS['A']),fsize(p)); info(f'demandes : {HITS}'); stop()
     info('=== 9. Morceau d’un ancien lien'); p=f'{usbfiles()}/Film trois.mkv'; push(FILMS['A'][:20_000_000],raw(p)+'.part'); HITS.clear(); setindex([rec('tt77','Film trois','B','QUEUED')|{'fromZero':True}]); start(3); ok('fini',done(p)); ok('exactement le second fichier',fsha(p)==sha(FILMS['B']),fsize(p)); info(f'demandes : {HITS}'); stop()
+
+def s_courant():
+    global U
+    for v in ('lot1','reference-2.0.183'):
+        sh(f'pm uninstall {P}'); install(v); start(12); stop()
+        for n,t in ((1,12),(2,40),(3,25)):
+            info(f'=== 8.{n} {v} : coupure de courant après environ {t} s'); HITS.clear(); p=record(f'Coupure {n}','C'); waitfor(lambda:fsize(p+'.part')>1_000_000,60,1); time.sleep(t); s=fsize(p+'.part'); info(f'courant coupé à {s}'); EMU.kill(); EMU.wait(); sp.run(['pkill','-9','-f','qemu-system']); time.sleep(5); adb('kill-server'); adb('start-server'); boot(); U=usb(); stop(); s2=fsize(p+'.part'); info(f'au retour : morceau={s2}, liste={[(r["contentName"],r["status"]) for r in (index() or [])]}')
+            part=cat(p+'.part') if s2>0 else b''; bad=next((i for i in range(0,len(part),4096) if part[i:i+4096]!=FILMS['C'][i:i+4096]),None); info(f'{v} : morceau gardé '+('SAIN' if bad is None else f'ABÎMÉ à partir de {bad} sur {len(part)}'))
+            ok(f'{v} {n} : la liste a survécu',index()); start(3); f=done(p,240); g=fsha(p)==sha(FILMS['C']); info(f'demandes : {HITS}')
+            (ok if v=='lot1' else (lambda n,b,x='':info(('identique : ' if b else 'DIFFÉRENT : ')+n)))(f'{v} {n} : fini et identique après la coupure',f and g,(f,g,fsize(p))); stop(); sh(ra(f'rm -f "{p}" "{p}.part"'))
 
 def s_memoire():
     info('=== 10. Mémoire 666 (défaut voisin, observé seulement)'); m=raw(usbfiles())+'/666tv_memoire.json'; good='{"v":1,"groups":{"ESSAI":{"fr":9,"other":0,"sf":3,"sn":0}},"nofrench":[],"vf":{"tt0000001":"DUB|essai"}}'
     for n in ('reference-2.0.183','lot1'):
-        install(n); sh(f'pm clear {P}'); sh(f'mkdir -p "{raw(usbfiles())}"'); push(good,m); start(25)
+        install(n); sh(f'pm clear {P}'); start(6); push(good,m); info('copie posée : '+str('ESSAI' in cat(m).decode(errors='replace'))); time.sleep(20)
         if dialog(): key('BACK',3)
         passer(); r=waitfor(lambda:'ESSAI' not in cat(m).decode(errors='replace'),240,5); info(f'{n} : copie de la mémoire '+('ÉCRASÉE par une mémoire vide : '+cat(m).decode(errors='replace')[:300] if r else 'intacte après 4 min (l’écran atteint ne lance peut-être pas la boucle)')); shot('10-memoire-'+n); info(str([t for t,_ in texts()][:25])); stop()
 
 try:
     prepare()
-    for f in (s_reference,s_neuve,s_liste,s_reprise,s_memoire,s_ecran):
+    for f in (s_reference,s_neuve,s_liste,s_reprise,s_courant,s_memoire,s_ecran):
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
