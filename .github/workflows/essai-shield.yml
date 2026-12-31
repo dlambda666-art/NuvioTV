@@ -29,7 +29,7 @@ jobs:
           mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server; ls -l $HOME/.android /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
-          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in lot1 reference-2.0.183; do $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in lot1 reference-2.0.183; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
       - name: Essai
         run: python3 -u essai/shield.py
       - name: Journal du simulateur

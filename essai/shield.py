@@ -14,11 +14,13 @@ def adb(*a,t=120,raw=False):
     except sp.TimeoutExpired: return b'' if raw else ''
     return r.stdout if raw else (r.stdout+r.stderr).decode(errors='replace').strip()
 def sh(c,t=120): return adb('shell',c,t=t)
-def cat(p): return adb('exec-out',f'cat "{p}" 2>/dev/null',raw=True)
+priv=lambda p:p.startswith('/data/data/')
+def ra(c): return "run-as "+P+" sh -c '"+c+"'"
+def cat(p): return adb('exec-out',ra(f'cat "{p}"')+' 2>/dev/null' if priv(p) else f'cat "{p}" 2>/dev/null',raw=True)
 def push(data,dest):
-    open('/tmp/p','wb').write(data if isinstance(data,bytes) else data.encode()); return adb('push','/tmp/p',dest)
-def own(p):
-    u=sh(f'stat -c %u {D}'); sh(f'chown -R {u}:{u} "{p}"; restorecon -R "{p}"')
+    open('/tmp/p','wb').write(data if isinstance(data,bytes) else data.encode())
+    if not priv(dest): return adb('push','/tmp/p',dest)
+    adb('push','/tmp/p','/data/local/tmp/p'); return sh('cat /data/local/tmp/p | '+ra(f'mkdir -p "{os.path.dirname(dest)}"; cat > "{dest}"'))
 EMU=None
 def boot(wipe=False):
     global EMU
@@ -31,7 +33,7 @@ def ready():
     for _ in range(80):
         if sh('getprop sys.boot_completed')=='1': break
         time.sleep(3)
-    info('adb : '+adb('devices').replace('\n',' ')+' | '+sh('getprop ro.build.type')); info('root : '+adb('root')); time.sleep(4); adb('wait-for-device',t=60); time.sleep(8)
+    info('adb : '+adb('devices').replace('\n',' ')); time.sleep(8)
 def usb():
     """Chemin du disque virtuel, tel que Frank le voit et tel que root le voit."""
     for _ in range(30):
@@ -39,9 +41,11 @@ def usb():
         if m: return m.group(1)
         time.sleep(2)
 def usbfiles(): return f'/storage/{U}/Android/data/{P}/files/666TVF'
-def raw(p): return p.replace(f'/storage/{U}',f'/mnt/media_rw/{U}')
-def ls(p): return [x for x in sh(f'ls -A "{p}" 2>/dev/null').splitlines() if x and 'No such' not in x]
-def start(w=25): sh(f'am start -n {P}/.MainActivity'); time.sleep(w)
+def raw(p): return p
+def ls(p): return [x for x in sh(ra(f'ls -A "{p}"')+' 2>/dev/null' if priv(p) else f'ls -A "{p}" 2>/dev/null').splitlines() if x and 'No such' not in x]
+def start(w=25,perm=True):
+    if perm: sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow; pm grant {P} android.permission.READ_EXTERNAL_STORAGE')
+    sh(f'am start -n {P}/.MainActivity'); time.sleep(w)
 def stop(): sh(f'am force-stop {P}'); time.sleep(2)
 def pid(): return sh(f'pidof {P}').split(' ')[0]
 def shot(n):
@@ -68,7 +72,7 @@ def setlong(kv,n='666tv_outils'):
     if '<map />' in x: x=x.replace('<map />','<map>\n</map>')
     for k,v in kv.items():
         x=re.sub(rf'\s*<long name="{k}"[^>]*/>','',x); x=x.replace('</map>',f'    <long name="{k}" value="{v}" />\n</map>')
-    sh(f'mkdir -p {D}/shared_prefs'); push(x,p); own(f'{D}/shared_prefs'); sh(f'chmod 771 {D}/shared_prefs; chmod 660 {p}')
+    push(x,p)
 now=lambda:int(float(sh('date +%s'))*1000)
 def older(h,keys=('last_backup','bk_try','bk_disque_ok','bk_born')):
     d=prefs(); setlong({k:int(d[k])-h*3600000 for k in keys if d.get(k,'0').lstrip('-').isdigit() and int(d.get(k,'0'))>0})
@@ -78,15 +82,23 @@ SAV=lambda:ls(raw(usbfiles()+'/Sauvegardes'))
 def places(n): info(f'{n} | disque={SAV()} | Téléchargements={DL()} | appli={APP()}')
 def mark():
     """De « vrais réglages » : 60 fichiers + une marque reconnaissable."""
-    for i in range(60): push(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"r\">reglage {i} {'x'*400}</string>\n</map>",f'{D}/shared_prefs/essai_{i}.xml')
-    own(f'{D}/shared_prefs'); sh(f'chmod 660 {D}/shared_prefs/*.xml')
+    x='x'*400
+    push(''.join(f"cat > essai_{i}.xml <<Z\n<map><string name=\"r\">reglage {i} {x}</string></map>\nZ\n" for i in range(60)),D+'/shared_prefs/m.sh'); sh(ra(f'cd {D}/shared_prefs; sh m.sh; rm m.sh')); ok('réglages d’essai posés',marked())
 def marked(): return 'reglage 7' in cat(f'{D}/shared_prefs/essai_7.xml').decode(errors='replace')
-def install(n): r=adb('install','-r','-d',f'{n}.apk',t=300); info(f'installation {n} : {r.splitlines()[-1] if r else "?"}'); sh(f'pm grant {P} android.permission.READ_EXTERNAL_STORAGE'); return 'Success' in r
+def install(n):
+    r=adb('install','-r','-d',f'{n}.apk',t=300); info(f'installation {n} : {r.splitlines()[-1] if r else "?"}'); sh(f'pm grant {P} android.permission.READ_EXTERNAL_STORAGE'); return 'Success' in r
 def etat(): return {k:v for k,v in prefs().items() if k.startswith('bk_etat')}
 def crash(n):
     c=sh('logcat -d -b crash'); open(f'{OUT}/plantages-{n}.txt','w').write(c); return f'Process: {P}' in c
 def logs(n): open(f'{OUT}/logcat-{n}.txt','w').write(sh('logcat -d -v time',t=60)); 
 def dialog(): return [t for t,_ in texts() if 'trouvée' in t and 'Sauvegarde' in t]
+def passer():
+    """Écran de connexion → « Continuer sans compte »."""
+    for _ in range(8):
+        t=texts()
+        if not any('without account' in a for a,_ in t): return
+        if any('without account' in a and f=='true' for a,f in t): key('DPAD_CENTER',12); return
+        key('DPAD_DOWN' if not any(f=='true' for a,f in t) or any(a=='Terms' and f=='true' for a,f in t) else 'DPAD_RIGHT',1)
 def waitdialog(s=110):
     e=time.time()+s
     while time.time()<e:
@@ -115,7 +127,7 @@ threading.Thread(target=S(('0.0.0.0',8777),H).serve_forever,daemon=True).start()
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def rec(id,name,film,status,**k): return dict(id=id,title=name,contentName=name,contentId=id,contentType='movie',quality='1080p',url=f'http://10.0.2.2:8777/{film}.mkv',headers={},path=f'{usbfiles()}/{name}.mkv',total=-1,status=status,addedAt=1,usb=True,**k)
 IDX=f'{D}/files/enregistrements666.json'
-def setindex(l): sh(f'mkdir -p {D}/files'); push(l if isinstance(l,(str,bytes)) else json.dumps(l),IDX); own(f'{D}/files')
+def setindex(l): push(l if isinstance(l,(str,bytes)) else json.dumps(l),IDX)
 def index():
     try: return json.loads(cat(IDX))
     except Exception: return None
@@ -129,6 +141,10 @@ def waitfor(f,s,every=2):
         time.sleep(every)
     return False
 
+def s_ecran():
+    info('=== 11. Écran d’accueil et menus'); sh(f'pm clear {P}'); start(25)
+    if dialog(): key('BACK',3)
+    passer(); time.sleep(15); shot('11-accueil'); info(str([t for t,_ in texts()][:40])); key('DPAD_LEFT',4); shot('12-menu'); info(str([t for t,_ in texts()][:40])); stop()
 def prepare():
     global U
     boot(True); info('Android '+sh('getprop ro.build.version.release')+' · '+sh('getprop ro.product.model')+' · '+sh('getprop ro.product.device'))
@@ -162,6 +178,11 @@ def s_neuve():
     ok('Frank se rouvre tout seul après la restauration',pid() and pid()!=p0,pid()); 
     if not pid(): start(20)
     ok('plus de fenêtre après la restauration',not dialog()); ok('même installation retrouvée (sans marque « neuve »)',prefs().get('last_backup','0')!='0'); logs('3'); stop()
+    info('=== 3 bis. Comme une vraie réinitialisation : permission pas encore donnée'); sh(f'pm clear {P}'); start(60,perm=False); shot('06-permission'); info(str(texts()[:4]))
+    for _ in range(2):
+        if dialog(): break
+        key('BACK',6)
+    shot('07-apres-permission'); ok('la fenêtre attend derrière l’écran de permission',waitdialog(60),texts()[:8]); stop()
     info('=== 4. Lot 1 : installation neuve sans restaurer, 25 h plus tard'); sh(f'pm clear {P}'); start(30); stop(); older(25); start(45); places('25 h après'); ok('la bonne copie est toujours sur le disque',BON and all(b in SAV() for b in BON),SAV()); stop()
     info('=== 5. Désinstallation (problème 10, hors lot)'); a=SAV(); sh(f'pm uninstall {P}'); info(f'disque avant={a} après={SAV()} | Téléchargements après={DL()}')
 
@@ -169,7 +190,7 @@ def s_liste():
     info('=== 6. Liste des enregistrements'); install('lot1'); start(15); stop(); d=raw(usbfiles()); sh(f'mkdir -p "{d}"')
     film=os.urandom(3_000_000)
     for n in ('Dune (2024).mkv','Alien.mkv'): push(film,f'{d}/{n}')
-    push(json.dumps([rec('tt1','Alien','A','DONE',watchedAt=1)|{'url':''}]),f'{d}/enregistrements666.json'); setindex('[{"id":"tt1","ti'); sh(f'rm -f {IDX}.avant'); start(40); l=index() or []; info(str([(r['id'],r['contentName'],r['keep'],r['status']) for r in l]))
+    push(json.dumps([rec('tt1','Alien','A','DONE',watchedAt=1)|{'url':''}]),f'{d}/enregistrements666.json'); setindex('[{"id":"tt1","ti'); sh(ra(f'rm -f {IDX}.avant')); start(40); l=index() or []; info(str([(r['id'],r['contentName'],r['keep'],r['status']) for r in l]))
     ok('liste abîmée : la fiche revient depuis le disque, « Garder »',any(r['id']=='tt1' and r['keep'] and r['status']=='DONE' for r in l),l); ok('film sans fiche retrouvé, « Garder »',any(r['contentName']=='Dune' and r['keep'] for r in l),l)
     ok('l’original illisible est mis de côté',any('illisible' in x for x in ls(f'{D}/files')),ls(f'{D}/files')); ok('les deux films sont toujours sur le disque',fsize(usbfiles()+'/Alien.mkv')==3_000_000 and fsize(usbfiles()+'/Dune (2024).mkv')==3_000_000); stop()
 
@@ -179,7 +200,7 @@ def s_reprise():
     global U
     info('=== 7. Reprise, même lien'); HITS.clear(); p=record('Film un','A'); b=waitfor(lambda:fsize(p+'.part')>12_000_000,90); ok('enregistrement en route',b,(index(),sh('logcat -d -s Record666')[-600:])); 
     if not b: return
-    sh(f'kill -9 {pid()}'); time.sleep(3); s=fsize(p+'.part'); info(f'Frank tué net à {s}'); 
+    sh(ra(f'kill -9 {pid()}')); time.sleep(3); s=fsize(p+'.part'); info(f'Frank tué net à {s}'); 
     if not pid(): start(3)
     waitfor(lambda:fsize(p+'.part')>s+6_000_000,60); info(f'demandes : {HITS}'); ok('reprend où il en était',any(x[1]>1_000_000 for x in HITS),HITS)
     info('redémarrage de la Shield'); adb('reboot'); time.sleep(20); ready(); U=usb(); s=fsize(p+'.part'); info(f'après redémarrage : {s}, disque {U}, Frank ouvert seul : {bool(pid())}'); n=len(HITS)
@@ -194,11 +215,13 @@ def s_reprise():
 def s_memoire():
     info('=== 10. Mémoire 666 (défaut voisin, observé seulement)'); m=raw(usbfiles())+'/666tv_memoire.json'; good='{"v":1,"groups":{"ESSAI":{"fr":9,"other":0,"sf":3,"sn":0}},"nofrench":[],"vf":{"tt0000001":"DUB|essai"}}'
     for n in ('reference-2.0.183','lot1'):
-        install(n); sh(f'pm clear {P}'); sh(f'mkdir -p "{raw(usbfiles())}"'); push(good,m); start(5); r=waitfor(lambda:'ESSAI' not in cat(m).decode(errors='replace'),240,5); info(f'{n} : copie de la mémoire '+('ÉCRASÉE par une mémoire vide : '+cat(m).decode(errors='replace')[:300] if r else 'intacte après 4 min (l’écran atteint ne lance peut-être pas la boucle)')); shot('10-memoire-'+n); info(str([t for t,_ in texts()][:25])); stop()
+        install(n); sh(f'pm clear {P}'); sh(f'mkdir -p "{raw(usbfiles())}"'); push(good,m); start(25)
+        if dialog(): key('BACK',3)
+        passer(); r=waitfor(lambda:'ESSAI' not in cat(m).decode(errors='replace'),240,5); info(f'{n} : copie de la mémoire '+('ÉCRASÉE par une mémoire vide : '+cat(m).decode(errors='replace')[:300] if r else 'intacte après 4 min (l’écran atteint ne lance peut-être pas la boucle)')); shot('10-memoire-'+n); info(str([t for t,_ in texts()][:25])); stop()
 
 try:
     prepare()
-    for f in (s_reference,s_neuve,s_liste,s_reprise,s_memoire):
+    for f in (s_reference,s_neuve,s_liste,s_reprise,s_memoire,s_ecran):
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
