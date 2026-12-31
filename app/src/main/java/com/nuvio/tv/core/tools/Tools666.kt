@@ -203,7 +203,9 @@ object Backup666 {
                 Coffre666.Source(tag, dir) { f -> tag != "nobackup" || f.name.startsWith("plugin_settings_666") }
             },
             at = now, device = Build.DEVICE, app = runCatching { Maj666.myName(context) }.getOrDefault(""),
-            fresh = Coffre666.isFresh(now, bornAt(context)), line = line
+            fresh = Coffre666.isFresh(now, bornAt(context)), line = line,
+            // 31/12 (problème 8) : la liste des enregistrements, sans aucun lien
+            extra = runCatching { Record666.exportSafe(context) }.getOrNull()?.let { mapOf(Record666.IN_BACKUP to it) }.orEmpty()
         )
         val etats = places.map { place ->
             val (state, detail) = runCatching {
@@ -383,7 +385,11 @@ object Backup666 {
     @Synchronized
     fun restore(context: Context, input: InputStream): Boolean {
         val (_, entries) = Coffre666.open(input.readBytes(), 0L) ?: return false
-        if (!Coffre666.restoreFiles(Coffre666.targets(entries, roots(context).toMap()))) return false
+        val files = Coffre666.targets(entries, roots(context).toMap())
+        if (files.isEmpty()) return false
+        // la liste des enregistrements est mise à part : elle complètera celle d'ici selon ce qui est vraiment sur le disque
+        val recs = if (Record666.enabledHere()) entries[Record666.IN_BACKUP]?.let { mapOf(File(context.filesDir, Record666.RESTORED) to it) }.orEmpty() else emptyMap()
+        if (!Coffre666.restoreFiles(files + recs)) return false
         restart(context)
         return true
     }

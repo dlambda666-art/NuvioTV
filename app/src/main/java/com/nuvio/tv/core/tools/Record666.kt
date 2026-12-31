@@ -12,6 +12,7 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
+import android.os.Looper
 import android.os.StatFs
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
@@ -178,8 +179,86 @@ object Record666 {
     fun init(context: Context) {
         if (loaded) return
         loaded = true
-        _items.value = readIndex(File(context.filesDir, INDEX))
+        // 31/12 (lot 1) : la liste, sinon la version d'avant ; ensuite, en arrière-plan, ce qui est sur le disque
+        val f = File(context.filesDir, INDEX)
+        val read = Registre666.read(f)
+        val list = read.text?.let { t ->
+            val arr = JSONArray(t)
+            fromJson(arr).also { if (it.size < arr.length() && f.isFile) Registre666.setAside(f, copy = true) }
+        }
+        lost666 = list == null
+        origin666 = read.origin
+        _items.value = list.orEmpty()
+        val app = context.applicationContext
+        diskScope.launch {
+            // le disque peut mettre un moment à être branché après un démarrage
+            for (wait in longArrayOf(0L, 15_000L, 60_000L, 300_000L, 900_000L, 1_800_000L)) {
+                delay(wait)
+                if (runCatching { mirror(app) }.getOrDefault(false)) break
+            }
+        }
     }
+
+    // ---------- 31/12 (lot 1) : la copie de la liste à côté des films ----------
+
+    /** Fiches venues d'une sauvegarde restaurée, en attendant de voir ce qui est vraiment sur le disque. */
+    const val RESTORED = "enregistrements666.restaure.json"
+    /** Nom de la liste dans la sauvegarde (sans aucun lien). */
+    const val IN_BACKUP = "enregistrements/liste.json"
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val diskScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val saveLock = Any()
+    private val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var lost666 = false
+    @Volatile private var origin666 = Registre666.Origin.MAIN
+    @Volatile private var saveError666: String? = null
+    private val seenDirs = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+    /** Fichiers en train d'être effacés en arrière-plan. */
+    private val erasing = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+
+    /** La liste pour la sauvegarde : ni lien debrid, ni en-têtes. Null s'il n'y a rien à garder. */
+    fun exportSafe(context: Context): ByteArray? {
+        if (!enabledHere()) return null
+        init(context)
+        return _items.value.takeIf { it.isNotEmpty() }?.let { l -> toJson(l.map { Registre666.safe(it) }).toString().toByteArray() }
+    }
+
+    /**
+     * Compare d'abord la liste avec le dossier (une seule fois par dossier), PUIS y copie la liste. Dans cet ordre :
+     * une liste vide n'écrase jamais la bonne copie du disque. Vrai quand le disque est à jour.
+     */
+    private fun mirror(context: Context): Boolean {
+        val p = place(context) ?: return false
+        val copy = File(p.dir, INDEX)
+        if (p.dir.path !in seenDirs) {
+            val files = p.dir.listFiles() ?: return false
+            val restored = File(context.filesDir, RESTORED)
+            fun recs(f: File) = Registre666.read(f).text?.let { fromJson(JSONArray(it)) }.orEmpty()
+            val known = (if (copy.exists() || File(copy.path + ".avant").exists()) recs(copy) else emptyList()) + (if (restored.isFile) recs(restored) else emptyList())
+            fun merged(l: List<Rec>) = Registre666.merge(l, known, p.dir, p.usb,
+                files.filter { it.isFile }.map { Registre666.Disk(it.name, it.length(), it.lastModified()) }, lost666, erasing.toSet())
+            var added = 0
+            if (merged(_items.value).size != _items.value.size) update(context) { l -> merged(l).also { added = it.size - l.size } }
+            seenDirs.add(p.dir.path)
+            if (p.usb && saveError666 == null) restored.delete()
+            if (added > 0) Announce666.log(context, "💾 $added enregistrement(s) retrouvé(s) sur ${p.label.lowercase()}", "enregistrement")
+        }
+        if (!p.usb) return false
+        dirty.set(false)
+        Registre666.write(copy, toJson(_items.value.map { Registre666.safe(it) }).toString())
+        return true
+    }
+
+    /** Pour le Rapport. */
+    fun stateLines(): List<String> = listOfNotNull(
+        "Liste : ${_items.value.size} · " + when (origin666) {
+            Registre666.Origin.MAIN -> "lue normalement"
+            Registre666.Origin.PREVIOUS -> "reprise de la version d'avant (la dernière était illisible)"
+            Registre666.Origin.NONE -> "absente ou illisible au démarrage, refaite depuis le disque"
+        },
+        if (seenDirs.isEmpty()) "Copie à côté des films : pas encore faite" else null,
+        saveError666?.let { "✗ dernière écriture de la liste ratée : $it" }
+    )
 
     fun ready(): List<Rec> = _items.value.filter { it.status == Status.DONE && it.file.exists() }
 
@@ -251,13 +330,14 @@ object Record666 {
     fun delete(context: Context, id: String) {
         val rec = _items.value.firstOrNull { it.id == id } ?: return
         cancelled.add(id)
+        val files = filesOf(rec)
+        files.forEach { erasing.add(it.path) }   // avant de quitter la liste : sinon il pourrait être « retrouvé » sur le disque
         update(context) { list -> list.filterNot { it.id == id } }
         _live.value = _live.value - id
         // 16/12 : effacer un enregistrement de plusieurs Go (surtout sur clé USB) peut prendre plusieurs secondes ;
         // fait sur le fil de l'écran (touche « Supprimer » de la télécommande), Frank se figeait et Android le fermait.
         // On efface donc les fichiers en arrière-plan : la liste se met à jour tout de suite.
-        val files = filesOf(rec)
-        eraseScope.launch { eraseFiles(files) }
+        eraseScope.launch { try { eraseFiles(files) } finally { files.forEach { erasing.remove(it.path) } } }
     }
 
     /** Tous les fichiers d'un enregistrement (vidéo, morceau en cours, affiche, fond). */
@@ -576,11 +656,19 @@ object Record666 {
     private fun setStatus(context: Context, id: String, s: Status, error: String?) =
         update(context) { list -> list.map { if (it.id == id) it.copy(status = s, error = error) else it } }
 
-    @Synchronized
     private fun update(context: Context, f: (List<Rec>) -> List<Rec>) {
-        val next = f(_items.value)
-        _items.value = next
-        runCatching { File(context.filesDir, INDEX).writeText(toJson(next).toString()) }
+        synchronized(this) { _items.value = f(_items.value) }
+        // 31/12 (lot 1) : écriture sûre (forcée jusqu'au stockage), donc jamais sur le fil de l'écran
+        if (Looper.myLooper() == Looper.getMainLooper()) eraseScope.launch { save(context) } else save(context)
+    }
+
+    /** Écrit toujours la liste la plus récente, une écriture à la fois ; la copie du disque suit en arrière-plan. */
+    private fun save(context: Context) {
+        synchronized(saveLock) {
+            saveError666 = runCatching { Registre666.write(File(context.filesDir, INDEX), toJson(_items.value).toString()) }
+                .exceptionOrNull()?.let { Log.w(TAG, "liste pas écrite", it); it.message ?: "erreur" }
+        }
+        if (dirty.compareAndSet(false, true)) diskScope.launch { if (runCatching { mirror(context) }.getOrDefault(false).not()) dirty.set(false) }
     }
 
     // ---------- JSON ----------
@@ -621,8 +709,6 @@ object Record666 {
             )
         }.getOrNull()
     }
-
-    private fun readIndex(f: File): List<Rec> = runCatching { fromJson(JSONArray(f.readText())) }.getOrDefault(emptyList())
 
     /** Qualité courte lue dans le nom du lien (pour l'affichage). */
     fun qualityOf(text: String): String {

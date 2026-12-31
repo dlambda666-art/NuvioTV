@@ -78,6 +78,12 @@ object Rapport666 {
         runCatching { Backup666.lines(context) }.getOrDefault(emptyList()).forEach { line(it) }
         line()
 
+        if (Record666.enabledHere()) {
+            line("== Enregistrements ==")
+            runCatching { Record666.init(context); Record666.stateLines() }.getOrDefault(emptyList()).forEach { line(it) }
+            line()
+        }
+
         line("== Cavaliers ==")
         line("Ordre : " + PluginOrder666.order.joinToString(" → ") { PluginOrder666.labelOf(it) })
         val names = CavalierSlots666.names.value
