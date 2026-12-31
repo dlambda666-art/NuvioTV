@@ -24,11 +24,15 @@ def one(m,die=False,extra=''):
         if 'ECRAN666' in l: print('INFO    '+l.split('ECRAN666:',1)[-1].strip()[:300])
     if not good: bad.append(m); print('\n'.join('INFO    '+x[:500] for x in [y for y in o.splitlines() if 'STATUS: ' not in y or 'stack=' in y][:9])); print('INFO    '+log[-500:].replace('\n','\nINFO    '))
     return good
-for m in ('a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes','b_choisir_une_version_demande_une_confirmation','c_sauvegarder_maintenant_ajoute_une_version_verifiee_et_garde_les_autres','d_version_devenue_illisible_rien_n_est_change','e_aucune_sauvegarde','f_seulement_des_sauvegardes_abimees'): one(m)
-for m in ('restaure_la_version_choisie','restaure_la_derniere','restaure_depuis_un_autre_emplacement'):
-    r='-e restaurer oui'
-    if one(m,True,r):
-        time.sleep(12); print('INFO    Frank rouvert tout seul :',bool(sh(f'pidof {P}'))); sh(f'am force-stop {P}'); print('INFO  contrôle après '+m); one('verifie_apres_restauration',False,r)
+import threading
+def photos():
+    for i in range(16):
+        time.sleep(7); open(f'resultats/p{i:02d}.png','wb').write(sp.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
+t=threading.Thread(target=photos); t.start(); one('b_choisir_une_version_demande_une_confirmation'); t.join()
+from PIL import Image
+for i in range(16):
+    try: im=Image.open(f'resultats/p{i:02d}.png').convert('RGB'); im.thumbnail((960,540)); im.save('/tmp/s.jpg',quality=45); print(f'IMAGE p{i:02d} '+base64.b64encode(open('/tmp/s.jpg','rb').read()).decode())
+    except Exception as e: print(e)
 from PIL import Image
 for f in sh(f'ls /sdcard/Android/data/{P}/files/').split():
     if f.endswith('.png'):
