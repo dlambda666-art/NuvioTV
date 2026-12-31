@@ -28,10 +28,10 @@ def boot(wipe=False):
     ready()
 def ready():
     adb('wait-for-device',t=300)
-    for _ in range(120):
+    for _ in range(80):
         if sh('getprop sys.boot_completed')=='1': break
         time.sleep(3)
-    adb('root'); time.sleep(4); adb('wait-for-device',t=60); time.sleep(8)
+    info('adb : '+adb('devices').replace('\n',' ')+' | '+sh('getprop ro.build.type')); info('root : '+adb('root')); time.sleep(4); adb('wait-for-device',t=60); time.sleep(8)
 def usb():
     """Chemin du disque virtuel, tel que Frank le voit et tel que root le voit."""
     for _ in range(30):

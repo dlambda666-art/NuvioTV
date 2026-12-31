@@ -11,7 +11,7 @@ jobs:
     name: Android TV 11 simulé
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    env: { ANDROID_AVD_HOME: /home/runner/avd }
+    env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 1 }
@@ -26,7 +26,7 @@ jobs:
           SM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager --licenses >/dev/null || true
           $SM/sdkmanager emulator platform-tools "system-images;android-30;android-tv;x86" >/dev/null
           echo no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p
-          ls -l /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
+          mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server; ls -l $HOME/.android /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in lot1 reference-2.0.183; do $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
