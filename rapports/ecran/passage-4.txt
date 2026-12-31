@@ -1,0 +1,261 @@
+2026-12-31T21:15:33.9134546Z Current runner version: '2.338.2'
+##[group]Runner Image Provisioner
+Hosted Compute Agent
+Version: 20261216.650
+Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+Build Date: 2026-12-16T19:58:31Z
+Worker ID: {b587a2c8-9dbd-4743-8679-ad7a78696c7d}
+Region: southcentralus
+Cloud: Azure
+##[endgroup]
+##[group]Operating System
+Ubuntu
+26.04.1
+LTS
+##[endgroup]
+##[group]Runner Image
+Image: ubuntu-26.04
+Version: 20261220.41.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+##[endgroup]
+##[group]GITHUB_TOKEN Permissions
+Actions: read
+Contents: read
+Metadata: read
+##[endgroup]
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+Complete job name: Écran Sauvegarde, Android TV 11
+##[group]Run actions/checkout@v4
+with:
+  path: banc
+  fetch-depth: 1
+  repository: dlambda666-art/NuvioTV
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+env:
+  REPRENDRE: 
+  ANDROID_AVD_HOME: /home/runner/avd
+  ANDROID_USER_HOME: /home/runner/.android
+##[endgroup]
+Syncing repository: dlambda666-art/NuvioTV
+##[group]Getting Git version info
+Working directory is '/home/runner/work/NuvioTV/NuvioTV/banc'
+[command]/usr/bin/git version
+git version 2.56.1
+##[endgroup]
+Temporarily overriding HOME='/home/runner/work/_temp/98b4d406-35d0-45f0-9da0-45e78323eb8d' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/NuvioTV/NuvioTV/banc
+##[group]Initializing the repository
+[command]/usr/bin/git init /home/runner/work/NuvioTV/NuvioTV/banc
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/NuvioTV/NuvioTV/banc/.git/
+[command]/usr/bin/git remote add origin https://github.com/dlambda666-art/NuvioTV
+##[endgroup]
+##[group]Disabling automatic garbage collection
+[command]/usr/bin/git config --local gc.auto 0
+##[endgroup]
+##[group]Setting up auth
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+##[endgroup]
+##[group]Fetching the repository
+[command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +46842db6ecff9376ba22978fd087dd3b86a23664:refs/remotes/origin/essai-lot1-2.0.183
+From https://github.com/dlambda666-art/NuvioTV
+ * [new ref]         46842db6ecff9376ba22978fd087dd3b86a23664 -> origin/essai-lot1-2.0.183
+##[endgroup]
+##[group]Determining the checkout info
+##[endgroup]
+[command]/usr/bin/git sparse-checkout disable
+[command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+##[group]Checking out the ref
+[command]/usr/bin/git checkout --progress --force -B essai-lot1-2.0.183 refs/remotes/origin/essai-lot1-2.0.183
+Switched to a new branch 'essai-lot1-2.0.183'
+branch 'essai-lot1-2.0.183' set up to track 'origin/essai-lot1-2.0.183'.
+##[endgroup]
+[command]/usr/bin/git log -1 --format=%H
+46842db6ecff9376ba22978fd087dd3b86a23664
+##[group]Run gh run download "${REPRENDRE:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n apk-ecran
+[36;1mgh run download "${REPRENDRE:-$GITHUB_RUN_ID}" -R "$GITHUB_REPOSITORY" -n apk-ecran[0m
+[36;1mkeytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30[0m
+[36;1mpython3 banc/essai/sans_doublon.py app-full-debug-androidTest.apk t.apk && mv t.apk app-full-debug-androidTest.apk[0m
+[36;1mB=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in *.apk; do $B/zipalign -f -p 4 $a ../z.apk && mv ../z.apk $a; $B/apksigner sign --ks k.jks --ks-pass pass:android $a 2>/dev/null; done; rm k.jks; ls -l[0m
+shell: /usr/bin/bash -e {0}
+env:
+  REPRENDRE: 
+  ANDROID_AVD_HOME: /home/runner/avd
+  ANDROID_USER_HOME: /home/runner/.android
+  GH_TOKEN: ***
+##[endgroup]
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 30 days
+	for: CN=Essai
+classes.dex 0 classes j$ sur 2213
+classes2.dex 150 classes j$ sur 150
+total 89084
+-rw-r--r--  1 runner runner   905224 Dec 31 21:15 app-full-debug-androidTest.apk
+-rw-r--r--  1 runner runner    14178 Dec 31 21:15 app-full-debug-androidTest.apk.idsig
+-rw-r--r--  1 runner runner 89573477 Dec 31 21:15 app-full-x86-debug.apk
+-rw-r--r--  1 runner runner   714594 Dec 31 21:15 app-full-x86-debug.apk.idsig
+drwxr-xr-x 18 runner runner     4096 Dec 31 21:15 banc
+##[group]Run echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+[36;1mecho 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm[0m
+[36;1mmkdir -p $ANDROID_AVD_HOME $HOME/.android; pip install -q --break-system-packages pillow; sudo apt-get update -qq; sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 >/dev/null[0m
+[36;1mSM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager --licenses >/dev/null || true[0m
+[36;1m$SM/sdkmanager emulator platform-tools "system-images;android-30;android-tv;x86" >/dev/null[0m
+[36;1mecho no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p[0m
+[36;1mecho "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server[0m
+shell: /usr/bin/bash -e {0}
+env:
+  REPRENDRE: 
+  ANDROID_AVD_HOME: /home/runner/avd
+  ANDROID_USER_HOME: /home/runner/.android
+##[endgroup]
+KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+yes: standard output: Broken pipe
+Loading local repository...                                                     
+[=========                              ] 25% Loading local repository...       
+Auto-selecting single ABI x86
+12-31 21:16:38.628  3054  3054 D adb     : auth.cpp:62 generate_key(/home/runner/.android/adbkey)...
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+##[group]Run python3 -u banc/essai/ecran.py
+[36;1mpython3 -u banc/essai/ecran.py[0m
+shell: /usr/bin/bash -e {0}
+env:
+  REPRENDRE: 
+  ANDROID_AVD_HOME: /home/runner/avd
+  ANDROID_USER_HOME: /home/runner/.android
+##[endgroup]
+INFO Android 11 AOSP TV on x86
+INFO private mounted null public:7,209 mounted E899-1CFB emulated;0 mounted null
+INFO ['app-full-debug-androidTest.apk', 'app-full-x86-debug.apk']
+INFO app-full-debug-androidTest.apk All files should be loaded. Notifying the device.
+INFO app-full-x86-debug.apk All files should be loaded. Notifying the device.
+INFO com.nuviodebug.com.test/androidx.test.runner.AndroidJUnitRunner
+KO  a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes (64 s)
+INFO    com.nuvio.tv.ui.screens.livetv.EcranSauvegarde666Test:
+INFO    INSTRUMENTATION_STATUS_CODE: 1
+INFO    INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: NECRONOMICON | Naturom Demonto · sommaire | V | Démarrage et réseau | VI | Accueil 666 | VII | Enregistrements | VIII | Bilan Comet666 | IX | Annonces partout | X | Mémoire 666 | XI | Sauvegarde | XII | Ordre du menu | XIII | Ordre des cavaliers | XIV | Affichage | Sauvegarder maintenant | Sur le disque de la Shield du bas, dans Téléchargements et dans l'appli | Restaurer la dernière sauvegarde | FrankenStream redémarre tout seul ensuite | 
+INFO    	at org.junit.Assert.fail(Assert.java:89)
+INFO    	at org.junit.Assert.assertTrue(Assert.java:42)
+INFO    	at com.nuvio.tv.ui.screens.livetv.EcranSauvegarde666Test.a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes(EcranSauvegarde666Test.kt:184)
+INFO    
+INFO    Error in a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes(com.nuvio.tv.ui.screens.livetv.EcranSauvegarde666Test):
+INFO    java.lang.AssertionError: NECRONOMICON | Naturom Demonto · sommaire | V | Démarrage et réseau | VI | Accueil 666 | VII | Enregistrements | VIII | Bilan Comet666 | IX | Annonces partout | X | Mémoire 666 | XI | Sauvegarde | XII | Ordre du menu | XIII | Ordre des cavaliers | XIV | Affichage | Sauvegarder maintenant | Sur le disque de la Shield du bas, dans Téléchargements et dans l'appli | Restaurer la dernière sauvegarde | FrankenStream redémarre tout seul ensuite | VERSIONS GARDÉES | OK deux foi
+INFO    --------- beginning of main
+INFO    --------- beginning of system
+OK  b_choisir_une_version_demande_une_confirmation (121 s)
+OK  c_sauvegarder_maintenant_ajoute_une_version_verifiee_et_garde_les_autres (74 s)
+INFO    après : [jeudi 31 décembre 2026 à 21:21 | Disque de la Shield du bas · Téléchargements · Dossier de l'appli · 49 fichiers, jeudi 31 décembre 2026 à 19:20 | Disque de la Shield du bas · 3 fichiers · installation neuve, mercredi 30 décembre 2026 à 21:20 | Disque de la Shield du bas · 41 fichiers, mard
+INFO    messages : [Sauvegarde vérifiée : 3 copie(s) sur 3, 49 fichiers]
+OK  d_version_devenue_illisible_rien_n_est_change (90 s)
+INFO    après : [jeudi 31 décembre 2026 à 21:21 | Disque de la Shield du bas · Téléchargements · Dossier de l'appli · 49 fichiers, jeudi 31 décembre 2026 à 19:20 | Disque de la Shield du bas · 3 fichiers · installation neuve, mercredi 30 décembre 2026 à 21:20 | Disque de la Shield du bas · 41 fichiers, mard
+INFO    messages : [Sauvegarde vérifiée : 3 copie(s) sur 3, 49 fichiers]
+INFO    messages : [Cette version n'est plus lisible : rien n'a été changé]
+OK  e_aucune_sauvegarde (64 s)
+INFO    messages : [Cette version n'est plus lisible : rien n'a été changé]
+INFO    messages : [Aucune sauvegarde trouvée : utilise « Choisir un fichier »]
+OK  f_seulement_des_sauvegardes_abimees (58 s)
+INFO    messages : [Aucune sauvegarde trouvée : utilise « Choisir un fichier »]
+OK  restaure_la_version_choisie (86 s)
+INFO    Frank rouvert tout seul : True
+INFO  contrôle après restaure_la_version_choisie
+OK  verifie_apres_restauration (7 s)
+OK  restaure_la_derniere (53 s)
+INFO    Frank rouvert tout seul : True
+INFO  contrôle après restaure_la_derniere
+OK  verifie_apres_restauration (7 s)
+OK  restaure_depuis_un_autre_emplacement (49 s)
+INFO    Frank rouvert tout seul : True
+INFO  contrôle après restaure_depuis_un_autre_emplacement
+OK  verifie_apres_restauration (7 s)
+BILAN 1 échec(s) : ['a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes']
+##[error]Process completed with exit code 1.
+##[group]Run actions/upload-artifact@v4
+with:
+  name: rapport-ecran-sauvegarde-5
+  path: resultats
+  retention-days: 90
+  if-no-files-found: warn
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+env:
+  REPRENDRE: 
+  ANDROID_AVD_HOME: /home/runner/avd
+  ANDROID_USER_HOME: /home/runner/.android
+##[endgroup]
+(node:3855) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+With the provided path, there will be 11 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+(node:3855) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+Uploaded bytes 9010
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact zip is c4fcc81f45e2982a2b1a4dbff3b61b7d7182e21beadad410f431c74728b3734a
+Finalizing artifact upload
+Artifact rapport-ecran-sauvegarde-5.zip successfully finalized. Artifact ID 18360618071
+Artifact rapport-ecran-sauvegarde-5 has been successfully uploaded! Final size is 9010 bytes. Artifact ID is 18360618071
+Artifact download URL: https://github.com/dlambda666-art/NuvioTV/actions/runs/53038430569/artifacts/18360618071
+Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/34ec81dc-ff56-443a-a77a-100597bc7639' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/NuvioTV/NuvioTV/banc
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+fatal: No url found for submodule path 'libmpv-android' in .gitmodules
+##[warning]The process '/usr/bin/git' failed with exit code 128
+Cleaning up orphan processes
+Terminate orphan process: pid (3056) (adb)
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

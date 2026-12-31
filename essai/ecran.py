@@ -24,15 +24,25 @@ def one(m,die=False,extra=''):
         if 'ECRAN666' in l: print('INFO    '+l.split('ECRAN666:',1)[-1].strip()[:300])
     if not good: bad.append(m); print('\n'.join('INFO    '+x[:500] for x in [y for y in o.splitlines() if 'STATUS: ' not in y or 'stack=' in y][:9])); print('INFO    '+log[-500:].replace('\n','\nINFO    '))
     return good
-for m in ('a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes','b_choisir_une_version_demande_une_confirmation','c_sauvegarder_maintenant_ajoute_une_version_verifiee_et_garde_les_autres','d_version_devenue_illisible_rien_n_est_change','e_aucune_sauvegarde','f_seulement_des_sauvegardes_abimees'): one(m)
+import threading, hashlib
+go=[None]; seen=set()
+def shots():
+    from PIL import Image; import io
+    while go[0]!='fin':
+        m=go[0]
+        if m:
+            b=sp.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout
+            try:
+                im=Image.open(io.BytesIO(b)).convert('RGB'); im.thumbnail((960,540)); o=io.BytesIO(); im.save(o,'JPEG',quality=45); h=hashlib.md5(o.getvalue()).hexdigest()
+                if h not in seen: seen.add(h); q=f'{m[0]}-{int(time.time())%100000}'; open(f'resultats/{q}.jpg','wb').write(o.getvalue()); print('IMAGE '+q+' '+base64.b64encode(o.getvalue()).decode(),flush=True)
+            except Exception: pass
+        time.sleep(3)
+threading.Thread(target=shots,daemon=True).start()
+for m in ('a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes','b_choisir_une_version_demande_une_confirmation','c_sauvegarder_maintenant_ajoute_une_version_verifiee_et_garde_les_autres','d_version_devenue_illisible_rien_n_est_change','e_aucune_sauvegarde','f_seulement_des_sauvegardes_abimees'): go[0]=m; one(m); go[0]=None
 for m in ('restaure_la_version_choisie','restaure_la_derniere','restaure_depuis_un_autre_emplacement'):
     r='-e restaurer oui'
     if one(m,True,r):
         time.sleep(12); print('INFO    Frank rouvert tout seul :',bool(sh(f'pidof {P}'))); sh(f'am force-stop {P}'); print('INFO  contrôle après '+m); one('verifie_apres_restauration',False,r)
-from PIL import Image
-for f in sh(f'ls /sdcard/Android/data/{P}/files/').split():
-    if f.endswith('.png'):
-        adb('pull',f'/sdcard/Android/data/{P}/files/{f}','resultats/'+f)
-        try: im=Image.open('resultats/'+f).convert('RGB'); im.thumbnail((960,540)); im.save('/tmp/s.jpg',quality=50); print('IMAGE '+f[:-4]+' '+base64.b64encode(open('/tmp/s.jpg','rb').read()).decode())
-        except Exception as e: print('INFO image',f,e)
+go[0]='fin'
+print('INFO dossier photos',sh(f'ls -la /sdcard/Android/data/{P}/files/')[:400])
 n=12; print(f'BILAN {len(bad)} échec(s) : {bad}'); sp.run(['pkill','-9','-f','qemu-system']); sys.exit(1 if bad else 0)
