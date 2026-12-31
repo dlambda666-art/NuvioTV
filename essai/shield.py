@@ -253,14 +253,15 @@ def record(name,film): p=f'{usbfiles()}/{name}.mkv'; setindex([rec('tt'+str(abs(
 def done(p,s=150): return waitfor(lambda:fsize(p)>0 and (index() or [{}])[0].get('status')=='DONE',s)
 def s_reprise():
     global U
-    info('=== 7. Reprise, même lien'); HITS.clear(); p=record('Film un','A'); b=waitfor(lambda:fsize(p+'.part')>12_000_000,90); ok('enregistrement en route',b,(index(),sh('logcat -d -s Record666')[-600:])); 
+    info('=== 7. Reprise, même lien'); HITS.clear(); p=record('Film un','C'); b=waitfor(lambda:fsize(p+'.part')>75_000_000,120); ok('enregistrement en route',b,(index(),sh('logcat -d -s Record666')[-600:])); 
     if not b: return
     sh(f'am force-stop {P}'); time.sleep(3); s=fsize(p+'.part'); info(f'Frank tué net à {s}'); 
     if not pid(): start(3)
-    waitfor(lambda:fsize(p+'.part')>s+6_000_000,60); info(f'demandes : {HITS}'); ok('reprend où il en était',any(x[1]>1_000_000 for x in HITS),HITS)
+    waitfor(lambda:fsize(p+'.part')>s+6_000_000,60); info(f'demandes : {HITS}'); ok('reprend au dernier point sûr (32 Mo perdus au plus)',len(HITS)>1 and s-34_000_000<=HITS[1][1]<=s and HITS[1][1]>=32*1024*1024,(s,HITS))
     info('redémarrage de la Shield'); adb('reboot'); time.sleep(20); ready(); U=usb(); s=fsize(p+'.part'); info(f'après redémarrage : {s}, disque {U}, Frank ouvert seul : {bool(pid())}'); n=len(HITS)
     if not pid(): start(3)
-    ok('enregistrement fini après le redémarrage',done(p),(index(),fsize(p+'.part'))); ok('fichier identique à l’original',fsha(p)==sha(FILMS['A'])); info(f'demandes : {HITS}'); stop()
+    ok('enregistrement fini après le redémarrage',done(p,240),(index(),fsize(p+'.part'))); ok('fichier identique à l’original',fsha(p)==sha(FILMS['C'])); info(f'demandes : {HITS}'); stop()
+    info('=== 9 bis. Mise à jour pendant un enregistrement de la 2.0.183'); formate(); sh(f'pm uninstall {P}'); install('reference-2.0.183'); start(12); stop(); HITS.clear(); p=record('En cours','A'); waitfor(lambda:fsize(p+'.part')>25_000_000,90); stop(); info(f'morceau de la 2.0.183 : {fsize(p+".part")}'); install('lot1'); start(5); ok('repris par la nouvelle version et fini',done(p,150),index()); ok('identique',fsha(p)==sha(FILMS['A'])); info(f'demandes : {HITS}'); stop()
     info('=== 9. Morceau d’un ancien lien'); p=record('Film trois','A'); waitfor(lambda:fsize(p+'.part')>12_000_000,60); stop(); info(f'morceau de l’ancien lien : {fsize(p+".part")}'); HITS.clear(); setindex([rec('tt77','Film trois','B','QUEUED')|{'fromZero':True}]); start(3); ok('fini',done(p)); ok('exactement le second fichier',fsha(p)==sha(FILMS['B']),fsize(p)); info(f'demandes : {HITS}'); stop()
 
 def coupe():
