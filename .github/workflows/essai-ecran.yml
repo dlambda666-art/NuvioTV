@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
   actions: read
-env: { REPRENDRE: '53030418732' }
+env: { REPRENDRE: '' }
 jobs:
   compile:
     name: Compile de l'appli d'essai
@@ -16,7 +16,7 @@ jobs:
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "32ab467cf79c582f41d62e4da032f52c57c6b9be", path: src }
+        with: { ref: "f68f88422a2bd7681eea6a9dfe22d1626962bae2", path: src }
       - uses: actions/checkout@v4
         with: { path: banc, fetch-depth: 1 }
       - uses: actions/setup-java@v4
