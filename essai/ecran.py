@@ -22,7 +22,7 @@ def one(m,die=False,extra=''):
     print(('OK  ' if good else 'KO  ')+m+f' ({int(time.time()-t)} s)',flush=True)
     for l in log.splitlines():
         if 'ECRAN666' in l: print('INFO    '+l.split('ECRAN666:',1)[-1].strip()[:300])
-    if not good: bad.append(m); print('\n'.join('INFO    '+x[:500] for x in o.splitlines()[:30])); print('INFO    '+log[-1500:].replace('\n','\nINFO    '))
+    if not good: bad.append(m); print('\n'.join('INFO    '+x[:500] for x in [y for y in o.splitlines() if 'STATUS: ' not in y or 'stack=' in y][:9])); print('INFO    '+log[-500:].replace('\n','\nINFO    '))
     return good
 for m in ('a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes','b_choisir_une_version_demande_une_confirmation','c_sauvegarder_maintenant_ajoute_une_version_verifiee_et_garde_les_autres','d_version_devenue_illisible_rien_n_est_change','e_aucune_sauvegarde','f_seulement_des_sauvegardes_abimees'): one(m)
 for m in ('restaure_la_version_choisie','restaure_la_derniere','restaure_depuis_un_autre_emplacement'):
