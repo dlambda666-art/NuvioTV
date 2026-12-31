@@ -54,20 +54,32 @@ class EcranSauvegarde666Test {
     private fun key(k: String, wait: Long = 900) { shell("input keyevent $k"); Thread.sleep(wait) }
     private fun say(s: String) = android.util.Log.i("ECRAN666", s)
 
-    /** Chaque texte à l'écran, et s'il est sous le curseur. */
-    private fun texts(): List<Pair<String, Boolean>> {
+    /**
+     * Chaque texte à l'écran, et s'il est sous le curseur. Les lignes de la page n'annoncent pas leur curseur à
+     * Android : on le reconnaît comme à l'œil, au fond violet juste à gauche du texte.
+     */
+    private fun texts(look: Boolean = false): List<Pair<String, Boolean>> {
         val out = mutableListOf<Pair<String, Boolean>>()
+        val shot = if (look) ui.takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else null
+        fun violet(n: AccessibilityNodeInfo): Boolean {
+            shot ?: return false
+            val r = android.graphics.Rect().also { n.getBoundsInScreen(it) }
+            val x = r.left - 12; val y = r.centerY()
+            if (r.isEmpty || x < shot.width * 0.33 || x >= shot.width || y !in 0 until shot.height) return false
+            val c = shot.getPixel(x, y)
+            return android.graphics.Color.red(c) > 85 && android.graphics.Color.blue(c) > 85 && android.graphics.Color.green(c) < 80
+        }
         fun walk(n: AccessibilityNodeInfo?, f: Boolean) {
             n ?: return
             val focus = f || n.isFocused
-            n.text?.toString()?.takeIf { it.isNotBlank() }?.let { out += it to focus }
+            n.text?.toString()?.takeIf { it.isNotBlank() }?.let { out += it to (focus || violet(n)) }
             for (i in 0 until n.childCount) walk(n.getChild(i), focus)
         }
         walk(ui.rootInActiveWindow, false)
         return out
     }
     private fun all() = texts().joinToString(" | ") { it.first }
-    private fun cursor() = texts().filter { it.second }.joinToString(" | ") { it.first }
+    private fun cursor() = texts(look = true).filter { it.second }.joinToString(" | ") { it.first }
     private fun waitFor(what: String, seconds: Int = 60, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < end) { if (ok()) return; Thread.sleep(700) }
