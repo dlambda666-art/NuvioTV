@@ -164,15 +164,17 @@ def waitfor(f,s,every=2):
 def foc(): return ' | '.join(a for a,f in texts() if f=='true')
 def s_ecran():
     info('=== 11. Écran Sauvegarde'); sh(f'pm uninstall {P}'); install('lot1'); start(12); stop(); setlong({'last_backup':now()-50*3600000}); start(25); stop(); older(26); start(25); accueil(); time.sleep(10); info('versions sur le disque : '+str(SAV()))
-    vu=False
-    for k in range(3,9):
-        stop(); start(22); key('DPAD_LEFT',3)
-        for _ in range(k): key('DPAD_DOWN',1)
-        info(f'menu {k} : '+foc()); key('DPAD_CENTER',10); t=[a for a,_ in texts()]; info(f'  écran : {t[:6]}')
-        if any('Livre des morts' in a for a in t): vu=True; break
-    ok('« Mes applis » atteint',vu)
+    LIVRE=lambda:any(a.strip().lower() in ('journal de bord','ordre du menu') or 'journal de bord' in a.lower() for a,_ in texts())
+    stop(); r=sh(f'am start -n {P}/.MainActivity -a android.intent.action.VIEW -d android-app://androidx.navigation/tools_666'); time.sleep(30); vu=LIVRE(); info(f'lien direct : {vu} {[t for t,_ in texts()][:5]}'); shot('12-livre')
+    if not vu:
+        stop(); start(22)
+        for y in (480,596,712,828,943,364,248):
+            sh(f'input tap 95 {y}'); time.sleep(9); t=[a for a,_ in texts()]; info(f'menu {y} : {t[:6]}')
+            if any('Livre des morts' in a for a in t): key('DPAD_CENTER',14); vu=LIVRE(); shot('12-livre'); break
+            if not t or 'home catalogs' not in t[0]: stop(); start(22)
+    ok('le livre (Outils 666) s’ouvre',vu)
     if not vu: return
-    key('DPAD_CENTER',12); shot('12-livre'); info('curseur : '+foc()); vu=False
+    info('curseur : '+foc()); vu=False
     for _ in range(16):
         if foc().strip().lower().endswith('sauvegarde'): vu=True; break
         key('DPAD_DOWN',2)
