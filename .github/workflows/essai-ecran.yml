@@ -16,7 +16,7 @@ jobs:
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "021157b4596e5ec55d9bc7b8192a9633a30b5b91", path: src }
+        with: { ref: "02093e8298c4b4380d68982076da386ffa844e52", path: src }
       - uses: actions/checkout@v4
         with: { path: banc, fetch-depth: 1 }
       - uses: actions/setup-java@v4
