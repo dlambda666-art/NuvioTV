@@ -23,7 +23,9 @@ EMU=None
 def boot(wipe=False):
     global EMU
     a=[os.environ['ANDROID_HOME']+'/emulator/emulator','-avd','shield','-no-window','-gpu','swiftshader_indirect','-no-snapshot','-no-audio','-no-boot-anim','-memory','3072','-partition-size','4096']+(['-wipe-data'] if wipe else [])
-    EMU=sp.Popen(a,stdout=open(f'{OUT}/emulateur.txt','a'),stderr=sp.STDOUT); ready()
+    EMU=sp.Popen(a,stdout=open(f'{OUT}/emulateur.txt','a'),stderr=sp.STDOUT); time.sleep(20)
+    if EMU.poll() is not None: raise SystemExit('émulateur arrêté : '+open(f'{OUT}/emulateur.txt').read()[-1500:])
+    ready()
 def ready():
     adb('wait-for-device',t=300)
     for _ in range(120):
@@ -42,7 +44,11 @@ def ls(p): return [x for x in sh(f'ls -A "{p}" 2>/dev/null').splitlines() if x a
 def start(w=25): sh(f'am start -n {P}/.MainActivity'); time.sleep(w)
 def stop(): sh(f'am force-stop {P}'); time.sleep(2)
 def pid(): return sh(f'pidof {P}').split(' ')[0]
-def shot(n): open(f'{OUT}/{n}.png','wb').write(adb('exec-out','screencap -p',raw=True))
+def shot(n):
+    f=f'{OUT}/{n}.png'; open(f,'wb').write(adb('exec-out','screencap -p',raw=True))
+    try:
+        from PIL import Image; import base64; im=Image.open(f).convert('RGB'); im.thumbnail((800,450)); im.save('/tmp/s.jpg',quality=45); print(f'IMAGE {n} '+base64.b64encode(open('/tmp/s.jpg','rb').read()).decode(),flush=True)
+    except Exception as e: info(f'image {n} : {e}')
 def ui():
     for _ in range(4):
         sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml',t=60); x=cat('/sdcard/u.xml')
