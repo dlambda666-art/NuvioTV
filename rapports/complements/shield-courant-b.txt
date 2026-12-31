@@ -1,0 +1,44 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : CB33-1A1F
+OK  disque USB virtuel monté
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO === 8.5 lot1 : coupure après environ 25 s
+INFO courant coupé : morceau=75825152 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=67108864, fini=-1, statut=RUNNING, confirmé=67108864
+INFO lot1 : fin de morceau saine
+OK  lot1 5 : tout ce qui est « confirmé » est bon
+OK  lot1 5 : « terminé » seulement si le fichier est identique
+OK  lot1 5 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 67108864)]
+INFO === 8.6 lot1 : coupure après environ 50 s
+INFO courant coupé : morceau=150339584 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=134217728, fini=-1, statut=RUNNING, confirmé=134217728
+INFO lot1 : fin de morceau saine
+OK  lot1 6 : tout ce qui est « confirmé » est bon
+OK  lot1 6 : « terminé » seulement si le fichier est identique
+OK  lot1 6 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 134217728)]
+INFO === 8.7 lot1 : coupure après environ 48 s
+INFO courant coupé : morceau=146735104 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=134217728, fini=-1, statut=RUNNING, confirmé=134217728
+INFO lot1 : fin de morceau saine
+OK  lot1 7 : tout ce qui est « confirmé » est bon
+OK  lot1 7 : « terminé » seulement si le fichier est identique
+OK  lot1 7 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 134217728)]
+INFO === 8.8 lot1 : coupure après environ 30 s
+INFO courant coupé : morceau=90701824 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=67108864, fini=-1, statut=RUNNING, confirmé=67108864
+INFO lot1 : fin de morceau saine
+OK  lot1 8 : tout ce qui est « confirmé » est bon
+OK  lot1 8 : « terminé » seulement si le fichier est identique
+OK  lot1 8 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 67108864)]
+OK  aucun plantage de Frank (s_courant_b)
+BILAN 14/14 réussis

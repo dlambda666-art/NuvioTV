@@ -1,0 +1,65 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 3E6C-1A1F
+OK  disque USB virtuel monté
+INFO === 1. Témoin : la 2.0.183, données vidées
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+OK  réglages d’essai posés
+INFO après la sauvegarde du jour | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+OK  témoin : la 2.0.183 sauvegarde bien sur le disque
+INFO pm clear : Success
+INFO juste après « vider les données » | disque=[] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+INFO après réouverture | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde (1).zip', '666tv-sauvegarde.zip'] | appli=[]
+OK  témoin : le défaut est bien là (la bonne copie du disque a disparu)
+OK  aucun plantage de Frank (s_reference)
+INFO === 2. Lot 1 : mise à jour depuis la 2.0.183
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+OK  réglages d’essai posés
+INFO avant la mise à jour | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  mise à jour installée par-dessus
+OK  pas de fenêtre « installation neuve » sur une Shield déjà réglée
+OK  les réglages sont toujours là
+INFO sauvegarde du jour, lot 1 | disque=['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde-20261231-185720.zip', '666tv-sauvegarde.zip'] | appli=[]
+INFO {'bk_etat_telechargements': 'OK|1798743440889|666tv-sauvegarde-20261231-185720.zip', 'bk_etat_appli': 'OK|1798743440889|666tv-sauvegarde-20261231-185720.zip', 'bk_etat_disque': 'OK|1798743440889|frank-generic_x86-20261231-185720.zip'}
+OK  les 3 emplacements sont vérifiés
+OK  copie datée sur le disque, ancienne copie gardée
+INFO === 3. Réinitialisation d’usine : ce que le disque garde
+INFO film enregistré : True
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86.zip']
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86.zip']
+INFO réinitialisation d’usine : disque avant=['Film a moi.mkv', 'Sauvegardes', 'enregistrements666.json', 'enregistrements666.json.avant'] après=['Film a moi.mkv', 'Sauvegardes', 'enregistrements666.json', 'enregistrements666.json.avant']
+INFO === 4. Lot 1 : réinitialisation d’usine (disque intact)
+INFO [('Sauvegarde du 31 décembre 2026 à 18:57 trouvée', 'false'), ('Cette installation est neuve. Veux-tu remettre tes réglages, tes cavaliers et tes applis ?\n\nFrankenStream redémarre ensuite.', 'false'), ('PLUS TARD', 'true'), ('RESTAURER', 'false')]
+OK  la fenêtre propose la sauvegarde
+OK  le curseur est sur « Plus tard »
+OK  aucune copie écrite ni effacée
+OK  aucune restauration lancée seule
+OK  « Plus tard » ferme la fenêtre, rien ne change
+OK  reproposée à l’ouverture suivante
+INFO curseur : ['RESTAURER']
+INFO processus 6112 -> 6378
+OK  « Restaurer » remet les réglages
+OK  Frank se rouvre tout seul après la restauration
+OK  plus de fenêtre après la restauration
+OK  même installation retrouvée
+INFO === 4 bis. Permission pas encore donnée
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86.zip']
+OK  la fenêtre s’affiche aussi
+INFO === 4 ter. Neuve sans restaurer, 25 h plus tard
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86.zip']
+INFO 25 h après | disque=['frank-generic_x86-20261231-185720.zip', 'frank-generic_x86-20261231-190104.zip', 'frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde-20261231-185720.zip', '666tv-sauvegarde-20261231-190104.zip', '666tv-sauvegarde.zip'] | appli=[]
+OK  les bonnes copies sont encore là, la nouvelle s’ajoute
+INFO === 5. « Vider les données » dans Android (disque branché)
+INFO disque avant=['Film a moi.mkv', 'Film deux.mkv', 'Sauvegardes', 'enregistrements666.json', 'enregistrements666.json.avant'] après=[] | Téléchargements=['666tv-sauvegarde-20261231-185720.zip', '666tv-sauvegarde-20261231-190104.zip', '666tv-sauvegarde.zip']
+INFO fenêtre : None
+OK  rien d’écrit ni d’effacé tant que l’installation est neuve
+INFO === 5 bis. Désinstallation (problème 10, hors lot)
+INFO disque avant=[] après=[] | Téléchargements après=['666tv-sauvegarde-20261231-185720.zip', '666tv-sauvegarde-20261231-190104.zip', '666tv-sauvegarde.zip']
+OK  aucun plantage de Frank (s_neuve)
+BILAN 25/25 réussis

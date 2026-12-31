@@ -1,0 +1,40 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 4756-1A1F
+OK  disque USB virtuel monté
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO === 8.21 reference-2.0.183 : coupure après environ 45 s
+INFO courant coupé : morceau=136118272 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=108396544, fini=-1, statut=RUNNING, confirmé=None
+INFO reference-2.0.183 : fin de morceau saine
+INFO bon : reference-2.0.183 21 : « terminé » seulement si le fichier est identique
+INFO bon : reference-2.0.183 21 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 108396544)]
+INFO === 8.22 reference-2.0.183 : coupure après environ 55 s
+INFO courant coupé : morceau=166789120 fini=-1
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=129826816, fini=-1, statut=RUNNING, confirmé=None
+INFO reference-2.0.183 : fin de morceau saine
+INFO bon : reference-2.0.183 22 : « terminé » seulement si le fichier est identique
+INFO bon : reference-2.0.183 22 : mené au bout, identique
+INFO demandes après la coupure : [('/C.mkv', 129826816)]
+INFO === 8.23 reference-2.0.183 : coupure 0.0 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=168099840, fini=-1, statut=DONE, confirmé=None
+INFO reference-2.0.183 : fin de morceau saine
+INFO MAUVAIS : reference-2.0.183 23 : « terminé » seulement si le fichier est identique
+INFO MAUVAIS : reference-2.0.183 23 : mené au bout, identique
+INFO demandes après la coupure : []
+INFO === 8.24 reference-2.0.183 : coupure 2 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=161333248, fini=-1, statut=DONE, confirmé=None
+INFO reference-2.0.183 : fin de morceau saine
+INFO MAUVAIS : reference-2.0.183 24 : « terminé » seulement si le fichier est identique
+INFO MAUVAIS : reference-2.0.183 24 : mené au bout, identique
+INFO demandes après la coupure : []
+OK  aucun plantage de Frank (s_courant_ref)
+BILAN 2/2 réussis

@@ -1,0 +1,5 @@
+BUILD SUCCESSFUL in 12m 57s
+-rw-r--r-- 1 runner runner 67423184 Dec 31 18:44 app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+-rw-r--r-- 1 runner runner 65586010 Dec 31 18:44 app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
+f0e5707236a0c1614673637c8aea3e54dbe5f1efb3dc8122ae6d98065ff79386  app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+4fb769fb7006f01ff206d79e1d39296e6b237faaa4356ac0f51769762db16ce4  app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk

@@ -1,0 +1,25 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : CAFC-1A1F
+OK  disque USB virtuel monté
+INFO === 10. Mémoire 666
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO reference-2.0.183 : mémoire apprise copiée sur le disque : True
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86.zip']
+INFO après réinitialisation : mémoire toujours sur le disque
+INFO reference-2.0.183 : copie après passage de l’installation neuve : {"vf":{},"nofrench":[],"at":1798743393134,"cerveau":{"cavaliers":{},"intros":{},"savoir":{},"starts":""},"v":1,"groups":{},"from":"generic_x86"}
+OK  témoin : la 2.0.183 écrase bien la mémoire
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO lot1 : mémoire apprise copiée sur le disque : True
+INFO disque débranché
+INFO disque rebranché : []
+INFO après réinitialisation : mémoire toujours sur le disque
+INFO lot1 : copie après passage de l’installation neuve : {"vf":{},"nofrench":[],"at":1798743560767,"cerveau":{"cavaliers":{},"intros":{},"savoir":{},"starts":""},"v":1,"groups":{"ESSAI":{"other":0,"sf":3,"sn":0,"fr":9}},"from":"generic_x86"}
+OK  l’installation neuve a écrit sa copie
+OK  la mémoire apprise est toujours dans la copie du disque
+OK  l’ancienne copie est aussi à l’abri
+OK  la Shield neuve a repris ce que Frank avait appris
+OK  aucun plantage de Frank (s_memoire)
+BILAN 7/7 réussis

@@ -1,0 +1,45 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : CB6A-1AF0
+OK  disque USB virtuel monté
+INFO === 6. Liste des enregistrements
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  deux films enregistrés
+OK  copie de la liste à côté des films, sans aucun lien
+INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  liste abîmée : les deux fiches reviennent du disque, « Garder »
+OK  l’original illisible est mis de côté
+INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  liste abîmée, version d’avant présente : liste complète
+INFO disque débranché
+INFO disque rebranché : []
+INFO après réinitialisation d’usine : [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  réinitialisation d’usine : les films reviennent dans la liste, « Garder »
+OK  les deux films sont intacts sur le disque
+OK  aucun plantage de Frank (s_liste)
+INFO === 7. Reprise, même lien
+OK  enregistrement en route
+INFO Frank tué net à 76677120
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 67108864)]
+OK  reprend au dernier point sûr (32 Mo perdus au plus)
+INFO redémarrage de la Shield
+INFO adb : List of devices attached emulator-5554	device
+INFO après redémarrage : 88761664, disque CB6A-1AF0, Frank ouvert seul : False
+OK  enregistrement fini après le redémarrage
+OK  fichier identique à l’original
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 67108864), ('/C.mkv', 88761664)]
+INFO === 9 bis. Mise à jour pendant un enregistrement de la 2.0.183
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO morceau de la 2.0.183 : 26148864
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  repris par la nouvelle version et fini
+OK  identique
+INFO demandes : [('/A.mkv', 0), ('/A.mkv', 0)]
+INFO === 9. Morceau d’un ancien lien
+INFO morceau de l’ancien lien : 13828096
+OK  fini
+OK  exactement le second fichier
+INFO demandes : [('/B.mkv', 0)]
+OK  aucun plantage de Frank (s_reprise)
+BILAN 18/18 réussis

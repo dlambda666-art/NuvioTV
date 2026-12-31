@@ -1,0 +1,40 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 8427-1A1F
+OK  disque USB virtuel monté
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO === 8.11 lot1 : coupure 0.0 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=-1, fini=200000000, statut=DONE, confirmé=200000000
+INFO lot1 : fin de morceau saine
+OK  lot1 11 : « terminé » seulement si le fichier est identique
+OK  lot1 11 : mené au bout, identique
+INFO demandes après la coupure : []
+INFO === 8.12 lot1 : coupure 0.5 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=-1, fini=200000000, statut=DONE, confirmé=200000000
+INFO lot1 : fin de morceau saine
+OK  lot1 12 : « terminé » seulement si le fichier est identique
+OK  lot1 12 : mené au bout, identique
+INFO demandes après la coupure : []
+INFO === 8.13 lot1 : coupure 2 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=-1, fini=200000000, statut=DONE, confirmé=200000000
+INFO lot1 : fin de morceau saine
+OK  lot1 13 : « terminé » seulement si le fichier est identique
+OK  lot1 13 : mené au bout, identique
+INFO demandes après la coupure : []
+INFO === 8.14 lot1 : coupure 6 s après la fin
+INFO courant coupé : morceau=-1 fini=200000000
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=-1, fini=200000000, statut=DONE, confirmé=200000000
+INFO lot1 : fin de morceau saine
+OK  lot1 14 : « terminé » seulement si le fichier est identique
+OK  lot1 14 : mené au bout, identique
+INFO demandes après la coupure : []
+OK  aucun plantage de Frank (s_courant_fin)
+BILAN 10/10 réussis
