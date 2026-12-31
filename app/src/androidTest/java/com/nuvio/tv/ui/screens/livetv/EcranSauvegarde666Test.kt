@@ -55,8 +55,8 @@ class EcranSauvegarde666Test {
     private fun say(s: String) = android.util.Log.i("ECRAN666", s)
 
     /**
-     * Chaque texte à l'écran, et s'il est sous le curseur. Les lignes de la page n'annoncent pas leur curseur à
-     * Android : on le reconnaît comme à l'œil, au fond violet juste à gauche du texte.
+     * Chaque texte à l'écran, et s'il est sous le curseur. Le curseur est celui annoncé à Android ou, à défaut,
+     * reconnu comme à l'œil : fond violet juste à gauche du texte.
      */
     private fun texts(look: Boolean = false): List<Pair<String, Boolean>> {
         val out = mutableListOf<Pair<String, Boolean>>()
@@ -71,10 +71,12 @@ class EcranSauvegarde666Test {
         }
         fun walk(n: AccessibilityNodeInfo?, f: Boolean) {
             n ?: return
+            n.refresh() // l'état réel, pas celui gardé en mémoire (en retard quand la page défile)
             val focus = f || n.isFocused
             n.text?.toString()?.takeIf { it.isNotBlank() }?.let { out += it to (focus || violet(n)) }
             for (i in 0 until n.childCount) walk(n.getChild(i), focus)
         }
+        ui.serviceInfo = ui.serviceInfo // vide la mémoire d'Android : sinon l'écran lu date d'avant le défilement
         walk(ui.rootInActiveWindow, false)
         return out
     }
@@ -83,6 +85,7 @@ class EcranSauvegarde666Test {
     private fun waitFor(what: String, seconds: Int = 60, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < end) { if (ok()) return; Thread.sleep(700) }
+        photo("ko-${System.currentTimeMillis() % 100000}")
         throw AssertionError("attendu : $what · à l'écran : ${all()} · curseur : ${cursor()}")
     }
     private fun photo(name: String) = runCatching {
@@ -160,6 +163,7 @@ class EcranSauvegarde666Test {
     private fun goTo(part: String) {
         repeat(25) { if (part in cursor()) return; key("DPAD_UP", 500) }
         repeat(30) { if (part in cursor()) return; key("DPAD_DOWN", 700) }
+        photo("ko-${System.currentTimeMillis() % 100000}")
         throw AssertionError("ligne « $part » introuvable · curseur : ${cursor()} · écran : ${all()}")
     }
     private fun versions(r: List<String>) = r.filter { " fichiers" in it && "Sauvegarder" !in it }
