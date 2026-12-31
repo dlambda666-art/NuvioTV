@@ -153,6 +153,8 @@ class EcranSauvegarde666Test {
     private fun versions(r: List<String>) = r.filter { " fichiers" in it && "Sauvegarder" !in it }
 
     @Before fun ready() {
+        // garde-fou : cet essai efface les sauvegardes, donc jamais ailleurs que sur un simulateur
+        assumeTrue("simulateur seulement", Build.HARDWARE in setOf("ranchu", "goldfish") && context.packageName == "com.nuviodebug.com")
         assumeTrue("disque USB virtuel nécessaire", Record666.place(context)?.usb == true)
         // une Shield déjà en route : pas de fenêtre « installation neuve », pas de sauvegarde automatique pendant l'essai
         context.getSharedPreferences("666tv_outils", Context.MODE_PRIVATE).edit().putString("bk_line", Coffre666.OLD_LINE).putLong("last_backup", System.currentTimeMillis()).commit()
