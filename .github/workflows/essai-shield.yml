@@ -8,7 +8,8 @@ permissions:
   actions: read
 jobs:
   shield:
-    name: Android TV 11 simulé
+    name: Android TV 11 simulé (${{ matrix.g }})
+    strategy: { fail-fast: false, matrix: { g: [reglages, films, memoire] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
@@ -31,10 +32,10 @@ jobs:
           keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in lot1 reference-2.0.183; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
       - name: Essai
-        run: python3 -u essai/shield.py
+        run: python3 -u essai/shield.py ${{ matrix.g }}
       - name: Journal du simulateur
         if: always()
         run: tail -60 resultats/emulateur.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "rapport-shield-simulee-${{ github.run_number }}", path: resultats, retention-days: 90 }
+        with: { name: "rapport-shield-simulee-${{ matrix.g }}-${{ github.run_number }}", path: resultats, retention-days: 90 }
