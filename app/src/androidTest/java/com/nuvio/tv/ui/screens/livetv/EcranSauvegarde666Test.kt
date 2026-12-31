@@ -180,7 +180,8 @@ class EcranSauvegarde666Test {
     // ---------- essais ----------
 
     @Test fun a_l_ecran_s_ouvre_et_montre_les_bonnes_sauvegardes() {
-        five(); open(); photo("ecran-1-haut")
+        five(); open(); say("première ligne choisie en entrant : ${cursor()}")
+        goTo("Sauvegarder maintenant"); photo("ecran-1-haut") // le haut de la page
         assertTrue(all(), "Disque de la Shield du bas" in all() && "Téléchargements" in all() && "Dossier de l'appli" in all())
         val r = rows(); r.forEach { say("ligne : $it") }; photo("ecran-2-versions")
         val v = versions(r)
