@@ -1,0 +1,20 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 3754-191D
+OK  disque USB virtuel monté
+INFO === 11. Écran Sauvegarde
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO versions sur le disque : ['frank-generic_x86-20261231-175204.zip', 'frank-generic_x86-20261231-175231.zip']
+INFO lien direct : False ['No home catalogs available']
+INFO menu 480 : ['No home catalogs available']
+INFO menu 596 : ['No home catalogs available']
+INFO menu 712 : ['No home catalogs available']
+INFO menu 828 : ['No home catalogs available']
+INFO menu 943 : ['No home catalogs available']
+INFO menu 364 : ['No home catalogs available']
+INFO menu 248 : ['No home catalogs available']
+KO  le livre (Outils 666) s’ouvre  -> 
+OK  aucun plantage de Frank (s_ecran)
+BILAN 2/3 réussis
+  échec : le livre (Outils 666) s’ouvre

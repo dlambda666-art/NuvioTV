@@ -1,0 +1,43 @@
+ECHEC DefaultAllocatorTest | testLateReleasedAllocationsMemoryLeak | java.lang.AssertionError: expected:<0> but was:<196608>
+ECHEC DolbyVisionBaseLayerPolicyTest | non-Amazon device on DV display with DV81 decoder falls through to NATIVE_DV7 | java.lang.AssertionError: expected:<NATIVE_DV7> but was:<CONVERT_TO_DV81>
+ECHEC DolbyVisionBaseLayerPolicyTest | Samsung device on DV display still falls through to NATIVE_DV7 | java.lang.AssertionError: expected:<NATIVE_DV7> but was:<CONVERT_TO_DV81>
+ECHEC FrameRateUtilsMkvSparseTracksTest | sparse Tracks fetch terminates the probe file with a stub Cluster | Probe file must end with a stub Cluster after the sparse Tracks fetch: arrays first differed at element [0]; expected:<31> but was:<0>
+ECHEC MatroskaAfrProbeTest | stub Cluster terminates Cluster-less head and resizes Segment | arrays first differed at element [0]; expected:<31> but was:<0>
+ECHEC StreamAutoPlaySelectorTest | regex mode still works when bingeGroup missing or no match | java.lang.AssertionError: expected:<Stream(name=2160p Remux, title=null, description=null, url=https://example.com/b.m3u8, ytId=null, infoHa
+CLE AutoRecord666Test 13 tests 0 echecs
+CLE Coffre666Test 21 tests 0 echecs
+ECHEC Docteur666Test | action inconnue ou pause sans cible = rien | java.lang.AssertionError: expected null, but was:<Answer(diagnostic=pas de json, action=rien, target=null, bug=false)>
+ECHEC FrankFree666Test | liste en panne via aiometadata - reconnue a son nom | java.lang.ClassCastException: class com.nuvio.tv.domain.model.AddonCatalogCollectionSource cannot be cast to class com.nuvio.tv.domain.model
+CLE Lien666Test 4 tests 0 echecs
+CLE Rapport666Test 7 tests 0 echecs
+CLE Record666Test 14 tests 0 echecs
+CLE Registre666Test 11 tests 0 echecs
+CLE Reprise666Test 7 tests 0 echecs
+CLE Sauvegarde666Test 1 tests 0 echecs
+ECHEC Stinger666Test | prevenir au debut du generique, sinon un peu avant la fin | java.lang.AssertionError: expected:<3360000> but was:<3312000>
+ECHEC CollectionsDataStoreSourceMigrationTest | validation rejects trakt sources without list id | java.lang.AssertionError
+ECHEC StreamRepositoryPluginIsolationTest | streams carry the installed addon name and logo | java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.String (java.lang.Object and java.lang.String are in 
+ECHEC StreamRepositoryPluginIsolationTest | addon results arrive while plugin TMDB lookup is pending | java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.String (java.lang.Object and java.lang.String are in 
+ECHEC StreamRepositoryPluginIsolationTest | TMDB lookup is skipped when no compatible plugin is enabled | java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.String (java.lang.Object and java.lang.String are in 
+ECHEC StreamRepositoryPluginIsolationTest | stream lookup issues no manifest request | java.lang.ClassCastException: class java.lang.Object cannot be cast to class java.lang.String (java.lang.Object and java.lang.String are in 
+ECHEC TraktAuthServiceTest | refresh token 400 clears credentials and prevents another refresh | java.lang.AssertionError: Verification failed: call 1 of 1: TraktApi(#963).refreshToken(any(), any())) was not called
+ECHEC SimklMutationReconciliationTest | history response records episode and resolved anime classification locally | java.lang.AssertionError
+ECHEC Forced666Level666Test | garde-fou - jamais de saturation, rien ne bouge sous le seuil | java.lang.AssertionError: 10.0 -> 1.0
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 8 GB RAM tier classification | java.lang.AssertionError: expected:<2000> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 6 GB RAM tier classification | java.lang.AssertionError: expected:<1600> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test default fallback values when RAM is zero or unknown | java.lang.AssertionError: expected:<250> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 4 GB RAM tier classification | java.lang.AssertionError: expected:<1000> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 3 GB RAM tier classification | java.lang.AssertionError: expected:<500> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 2 GB RAM tier classification | java.lang.AssertionError: expected:<250> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 16 GB RAM tier classification | java.lang.AssertionError: expected:<2000> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 1_5 GB RAM tier classification | java.lang.AssertionError: expected:<200> but was:<150>
+ECHEC NuvioExoPlayerPerformanceHelperTest | test 12 GB RAM tier classification | java.lang.AssertionError: expected:<2000> but was:<150>
+ECHEC PostPlayRecommendationStateTest | loaded recommendation holds natural completion until overlay evaluation | java.lang.AssertionError
+ECHEC PostPlayRecommendationStateTest | post play returns to player only while its window is available | java.lang.AssertionError
+ECHEC TrackSelectionInvestigationTest | testBuildStreamInfoDataWithActiveVideoFormat | java.lang.ClassCastException: class java.lang.Object cannot be cast to class com.nuvio.tv.ui.screens.player.PlaybackTimelineState (java.lang
+ECHEC SearchViewModelSuggestionsTest | titles of the same rank keep the addon's order | java.lang.AssertionError: expected:<[Jurassic Park, Jurassic World, Jurassic Fight Club, The Lost World: Jurassic Park]> but was:<[]>
+ECHEC SearchViewModelSuggestionsTest | the strip order does not depend on which catalog answers first | java.lang.AssertionError: expected:<[Slow Horses, Slo Pitch]> but was:<[]>
+ECHEC SearchViewModelSuggestionsTest | each catalog's best match leads the strip | java.lang.AssertionError: expected:<[Slow West, Slow Horses, Slotherhouse, Slo Pitch, Slo Light, Miss Sloane]> but was:<[]>
+ECHEC SearchViewModelSuggestionsTest | an intermediate batch that ranks to nothing leaves the strip standing | java.lang.AssertionError: expected:<[The Wolf of Wall Street]> but was:<[]>
+ECHEC SearchViewModelSuggestionsTest | narrowing keeps the addon's order | java.lang.AssertionError: expected:<[Slow West, Slow Horses]> but was:<[]>
+BILAN 1835 tests 34 echecs 1 ignores

@@ -1,0 +1,113 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 8B38-1723
+OK  disque USB virtuel monté
+INFO === 1. Témoin : la 2.0.183, données vidées
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+KO  réglages d’essai posés  -> 
+INFO après la sauvegarde du jour | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+OK  témoin : la 2.0.183 sauvegarde bien sur le disque
+INFO pm clear : Success
+INFO juste après « vider les données » | disque=[] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+INFO après réouverture | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde (1).zip', '666tv-sauvegarde.zip'] | appli=[]
+OK  témoin : le défaut est bien là (la bonne copie du disque a disparu)
+OK  aucun plantage de Frank (s_reference)
+INFO === 2. Lot 1 : mise à jour depuis la 2.0.183
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+KO  réglages d’essai posés  -> 
+INFO avant la mise à jour | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  mise à jour installée par-dessus
+OK  pas de fenêtre « installation neuve » sur une Shield déjà réglée
+KO  les réglages sont toujours là  -> 
+INFO sauvegarde du jour, lot 1 | disque=['frank-generic_x86-20261231-160129.zip', 'frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde-20261231-160129.zip', '666tv-sauvegarde.zip'] | appli=[]
+INFO {'bk_etat_telechargements': 'OK|1798732889127|666tv-sauvegarde-20261231-160129.zip', 'bk_etat_appli': 'OK|1798732889127|666tv-sauvegarde-20261231-160129.zip', 'bk_etat_disque': 'OK|1798732889127|frank-generic_x86-20261231-160129.zip'}
+OK  les 3 emplacements sont vérifiés
+OK  copie datée sur le disque, ancienne copie gardée
+INFO === 3. Lot 1 : données vidées
+INFO juste après « vider les données » | disque=[] | Téléchargements=['666tv-sauvegarde-20261231-160129.zip', '666tv-sauvegarde.zip'] | appli=[]
+INFO [('Watch your library, anywhere', 'false'), ('Scan the QR code or enter the short code in your browser.', 'false'), ('QR unavailable. Refresh to retry.', 'false'), ('By signing up / logging in, I agree to the', 'false'), ('Terms', 'false'), ('An unexpected error occurred.', 'false'), ('Refresh QR', 'false'), ('Continue without account', 'false')]
+KO  la fenêtre propose la sauvegarde  -> [('Watch your library, anywhere', 'false'), ('Scan the QR code or enter the short code in your browser.', 'false'), ('QR unavailable. Refresh to retry.', 'false'), ('By signing up / logging in, I agree to the', 'false'), ('Terms', 'false'), ('An unexpected error occurred.', 'false'), ('Refresh QR', 'false'), ('Continue without account', 'false')]
+KO  le curseur est sur « Plus tard »  -> [('Watch your library, anywhere', 'false'), ('Scan the QR code or enter the short code in your browser.', 'false'), ('QR unavailable. Refresh to retry.', 'false'), ('By signing up / logging in, I agree to the', 'false'), ('Terms', 'false'), ('An unexpected error occurred.', 'false'), ('Refresh QR', 'false'), ('Continue without account', 'false')]
+INFO fenêtre ouverte | disque=[] | Téléchargements=['666tv-sauvegarde-20261231-160129.zip', '666tv-sauvegarde.zip'] | appli=[]
+OK  installation neuve : aucune copie écrite ni effacée
+OK  aucune restauration lancée seule
+OK  « Plus tard » ferme la fenêtre, rien ne change
+KO  reproposée à l’ouverture suivante  -> 
+INFO curseur : []
+INFO processus 6826 -> 6826
+KO  « Restaurer » remet les réglages  -> 
+KO  Frank se rouvre tout seul après la restauration  -> 6826
+OK  plus de fenêtre après la restauration
+KO  même installation retrouvée (sans marque « neuve »)  -> 
+INFO === 3 bis. Comme une vraie réinitialisation : permission pas encore donnée
+INFO [('Watch your library, anywhere', 'false'), ('Scan the QR code or enter the short code in your browser.', 'false'), ('QR unavailable. Refresh to retry.', 'false'), ('By signing up / logging in, I agree to the', 'false')]
+KO  la fenêtre attend derrière l’écran de permission  -> [('Try searching for "Movies about football" ', 'false'), ('2', 'false'), ('4:09', 'false'), ('Ted: The Animated Series', 'false'), ("Two lifelong friends juggle family life and dead-end jobs while encouraging each other's bad ideas", 'false'), ('NEW ADULT ANIMATION •\xa0MOVIE & SERIES SPIN-OFF', 'false'), ('Add app to favorites', 'false'), ('Apps', 'false')]
+INFO === 4. Lot 1 : installation neuve sans restaurer, 25 h plus tard
+INFO 25 h après | disque=['frank-generic_x86-20261231-161004.zip'] | Téléchargements=['666tv-sauvegarde-20261231-160129.zip', '666tv-sauvegarde-20261231-161004.zip', '666tv-sauvegarde.zip'] | appli=[]
+KO  la bonne copie est toujours sur le disque  -> ['frank-generic_x86-20261231-161004.zip']
+INFO === 5. Désinstallation (problème 10, hors lot)
+INFO disque avant=['frank-generic_x86-20261231-161004.zip'] après=[] | Téléchargements après=['666tv-sauvegarde-20261231-160129.zip', '666tv-sauvegarde-20261231-161004.zip', '666tv-sauvegarde.zip']
+OK  aucun plantage de Frank (s_neuve)
+INFO === 6. Liste des enregistrements
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO []
+KO  liste abîmée : la fiche revient depuis le disque, « Garder »  -> []
+KO  film sans fiche retrouvé, « Garder »  -> []
+OK  l’original illisible est mis de côté
+KO  les deux films sont toujours sur le disque  -> 
+OK  aucun plantage de Frank (s_liste)
+INFO === 7. Reprise, même lien
+OK  enregistrement en route
+INFO Frank tué net à 21823488
+INFO demandes : [('/A.mkv', 0)]
+KO  reprend où il en était  -> [('/A.mkv', 0)]
+INFO redémarrage de la Shield
+INFO adb : List of devices attached emulator-5554	device
+INFO après redémarrage : 28114944, disque 8B38-1723, Frank ouvert seul : False
+OK  enregistrement fini après le redémarrage
+OK  fichier identique à l’original
+INFO demandes : [('/A.mkv', 0), ('/A.mkv', 28114944)]
+INFO === 8. Coupure de courant pendant un enregistrement
+INFO courant coupé à 24707072
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=6946816, liste=[('Film deux', 'RUNNING'), ('Film un', 'DONE')], demandes=[('/A.mkv', 0)]
+OK  la liste a survécu à la coupure
+OK  enregistrement fini après la coupure
+KO  fichier identique après la coupure de courant  -> 60000000
+INFO demandes : [('/A.mkv', 0), ('/A.mkv', 6946816)]
+INFO === 9. Morceau d’un ancien lien
+OK  fini
+OK  exactement le second fichier
+INFO demandes : [('/B.mkv', 0)]
+OK  aucun plantage de Frank (s_reprise)
+INFO === 10. Mémoire 666 (défaut voisin, observé seulement)
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO reference-2.0.183 : copie de la mémoire ÉCRASÉE par une mémoire vide : 
+INFO ['Watch your library, anywhere', 'Scan the QR code or enter the short code in your browser.', 'QR unavailable. Refresh to retry.', 'By signing up / logging in, I agree to the', 'Terms', 'An unexpected error occurred.', 'Refresh QR', 'Continue without account']
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO lot1 : copie de la mémoire ÉCRASÉE par une mémoire vide : 
+INFO ['Watch your library, anywhere', 'Scan the QR code or enter the short code in your browser.', 'QR unavailable. Refresh to retry.', 'By signing up / logging in, I agree to the', 'Terms', 'An unexpected error occurred.', 'Refresh QR', 'Continue without account']
+OK  aucun plantage de Frank (s_memoire)
+INFO === 11. Écran d’accueil et menus
+INFO ['Watch your library, anywhere', 'Scan the QR code or enter the short code in your browser.', 'QR unavailable. Refresh to retry.', 'By signing up / logging in, I agree to the', 'Terms', 'An unexpected error occurred.', 'Refresh QR', 'Continue without account']
+INFO ['Watch your library, anywhere', 'Scan the QR code or enter the short code in your browser.', 'QR unavailable. Refresh to retry.', 'By signing up / logging in, I agree to the', 'Terms', 'An unexpected error occurred.', 'Continue without account', 'Refresh QR']
+OK  aucun plantage de Frank (s_ecran)
+BILAN 25/41 réussis
+  échec : réglages d’essai posés
+  échec : réglages d’essai posés
+  échec : les réglages sont toujours là
+  échec : la fenêtre propose la sauvegarde
+  échec : le curseur est sur « Plus tard »
+  échec : reproposée à l’ouverture suivante
+  échec : « Restaurer » remet les réglages
+  échec : Frank se rouvre tout seul après la restauration
+  échec : même installation retrouvée (sans marque « neuve »)
+  échec : la fenêtre attend derrière l’écran de permission
+  échec : la bonne copie est toujours sur le disque
+  échec : liste abîmée : la fiche revient depuis le disque, « Garder »
+  échec : film sans fiche retrouvé, « Garder »
+  échec : les deux films sont toujours sur le disque
+  échec : reprend où il en était
+  échec : fichier identique après la coupure de courant

@@ -1,0 +1,26 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 0005-1909
+OK  disque USB virtuel monté
+INFO === 10. Mémoire 666 (défaut voisin, observé seulement)
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO reference-2.0.183 : mémoire apprise copiée sur le disque : True
+INFO ['No home catalogs available']
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86.zip']
+INFO après réinitialisation : mémoire toujours sur le disque
+INFO reference-2.0.183 : copie de la mémoire ÉCRASÉE : {"vf":{},"nofrench":[],"at":1798738464414,"cerveau":{"cavaliers":{},"intros":{},"savoir":{},"starts":""},"v":1,"groups":{},"from":"generic_x86"}
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO lot1 : mémoire apprise copiée sur le disque : True
+INFO ['No home catalogs available']
+INFO disque débranché
+INFO disque rebranché : []
+INFO après réinitialisation : mémoire toujours sur le disque
+INFO lot1 : copie de la mémoire ÉCRASÉE : {"vf":{},"nofrench":[],"at":1798738622907,"cerveau":{"cavaliers":{},"intros":{},"savoir":{},"starts":""},"v":1,"groups":{},"from":"generic_x86"}
+OK  aucun plantage de Frank (s_memoire)
+INFO === 11. Écran d’accueil et menus
+INFO ['No home catalogs available']
+INFO ['No home catalogs available']
+OK  aucun plantage de Frank (s_ecran)
+BILAN 3/3 réussis

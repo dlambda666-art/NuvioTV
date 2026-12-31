@@ -1,0 +1,97 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : 5B68-18F9
+OK  disque USB virtuel monté
+INFO === 6. Liste des enregistrements
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  deux films enregistrés
+OK  copie de la liste à côté des films, sans aucun lien
+INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  liste abîmée : les deux fiches reviennent du disque, « Garder »
+OK  l’original illisible est mis de côté
+INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  liste abîmée, version d’avant présente : liste complète
+INFO disque débranché
+INFO disque rebranché : []
+INFO après réinitialisation d’usine : [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+OK  réinitialisation d’usine : les films reviennent dans la liste, « Garder »
+OK  les deux films sont intacts sur le disque
+OK  aucun plantage de Frank (s_liste)
+INFO === 7. Reprise, même lien
+OK  enregistrement en route
+INFO Frank tué net à 15466496
+INFO demandes : [('/A.mkv', 0), ('/A.mkv', 15466496)]
+OK  reprend où il en était
+INFO redémarrage de la Shield
+INFO adb : List of devices attached emulator-5554	device
+INFO après redémarrage : 24396672, disque 5B68-18F9, Frank ouvert seul : False
+OK  enregistrement fini après le redémarrage
+OK  fichier identique à l’original
+INFO demandes : [('/A.mkv', 0), ('/A.mkv', 15466496), ('/A.mkv', 24396672)]
+INFO === 9. Morceau d’un ancien lien
+INFO morceau de l’ancien lien : 17891328
+OK  fini
+OK  exactement le second fichier
+INFO demandes : [('/B.mkv', 0)]
+OK  aucun plantage de Frank (s_reprise)
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO === 8.1 lot1 : coupure de courant après environ 35 s
+INFO courant coupé à 106102784
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=63963136, liste=[('Coupure 1', 'RUNNING')]
+INFO lot1 : morceau gardé SAIN
+OK  lot1 1 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 63963136)]
+OK  lot1 1 : fini et identique après la coupure
+INFO === 8.2 lot1 : coupure de courant après environ 45 s
+INFO courant coupé à 136380416
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=100925440, liste=[('Coupure 2', 'RUNNING')]
+INFO lot1 : morceau gardé SAIN
+OK  lot1 2 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 100925440)]
+OK  lot1 2 : fini et identique après la coupure
+INFO === 8.3 lot1 : coupure de courant après environ 55 s
+INFO courant coupé à 166068224
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=107069440, liste=[('Coupure 3', 'RUNNING')]
+INFO lot1 : morceau gardé SAIN
+OK  lot1 3 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 107069440)]
+OK  lot1 3 : fini et identique après la coupure
+INFO === 8.4 lot1 : coupure de courant après environ 40 s
+INFO courant coupé à 121110528
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=93716480, liste=[('Coupure 4', 'RUNNING')]
+INFO lot1 : morceau gardé SAIN
+OK  lot1 4 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 93716480)]
+OK  lot1 4 : fini et identique après la coupure
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+INFO === 8.1 reference-2.0.183 : coupure de courant après environ 35 s
+INFO courant coupé à 106561536
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=66781184, liste=[('Coupure 1', 'RUNNING')]
+INFO reference-2.0.183 : morceau gardé SAIN
+OK  reference-2.0.183 1 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 66781184)]
+INFO identique : reference-2.0.183 1 : fini et identique après la coupure
+INFO === 8.2 reference-2.0.183 : coupure de courant après environ 45 s
+INFO courant coupé à 136773632
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=112590848, liste=[('Coupure 2', 'RUNNING')]
+INFO reference-2.0.183 : morceau gardé ABÎMÉ à partir de 82178048 sur 112590848
+OK  reference-2.0.183 2 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 112590848)]
+INFO DIFFÉRENT : reference-2.0.183 2 : fini et identique après la coupure
+INFO === 8.3 reference-2.0.183 : coupure de courant après environ 55 s
+INFO courant coupé à 166068224
+INFO adb : List of devices attached emulator-5554	device
+INFO au retour : morceau=143065088, liste=[('Coupure 3', 'RUNNING')]
+INFO reference-2.0.183 : morceau gardé ABÎMÉ à partir de 115834880 sur 143065088
+OK  reference-2.0.183 3 : la liste a survécu
+INFO demandes : [('/C.mkv', 0), ('/C.mkv', 143065088)]
+INFO DIFFÉRENT : reference-2.0.183 3 : fini et identique après la coupure
+OK  aucun plantage de Frank (s_courant)
+BILAN 28/28 réussis

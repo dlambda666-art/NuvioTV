@@ -1,0 +1,20 @@
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:1415:86 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:1441:81 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:1651:84 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:1693:78 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:2959:29 Experimental Haze API
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:2959:42 Experimental Haze API
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/MainActivity.kt:2959:57 Experimental Haze API
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/core/debrid/AllDebrid666.kt:205:37 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/core/tools/Coffre666.kt:86:72 Unnecessary non-null assertion (!!) on a non-null receiver of type 'Coffre666.Meta'.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/core/tools/Record666.kt:548:50 Elvis operator (?:) always returns the left operand of non-nullable type 'ResponseBody'.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/core/tools/Record666.kt:713:47 Unnecessary safe call on a non-null receiver of type 'ResponseBody'.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/core/tools/VfWatcher666.kt:378:53 Unnecessary safe call on a non-null receiver of type 'String'.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/ui/screens/home/Lune666.kt:63:35 'fun clipPath(p0: Path, p1: Region.Op): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/ui/screens/livetv/Tools666Screen.kt:91:5 This annotation is currently applied to the value parameter only, but in the future it will also be applied to field.
+w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerInfoBadges666.kt:141:28 'constructor(p0: String!): Locale' is deprecated. Deprecated in Java.
+BUILD SUCCESSFUL in 14m 19s
+-rw-r--r-- 1 runner runner 67416940 Dec 31 14:29 app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+-rw-r--r-- 1 runner runner 65579766 Dec 31 14:29 app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
+120e270b3deb428d4a19b0de65cf42078f50bc9c62dc35b7ea6ebd5382336db4  app/build/outputs/apk/full/release/app-full-arm64-v8a-release.apk
+4ff8d5c559c9d80e82b6aa429cf6e5038cc6e68d131606a22b74ae667943f0d3  app/build/outputs/apk/full/release/app-full-armeabi-v7a-release.apk
