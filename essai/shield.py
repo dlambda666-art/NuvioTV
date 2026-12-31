@@ -161,10 +161,28 @@ def waitfor(f,s,every=2):
         time.sleep(every)
     return False
 
+def foc(): return ' | '.join(a for a,f in texts() if f=='true')
 def s_ecran():
-    info('=== 11. Écran d’accueil et menus'); sh(f'pm clear {P}'); start(25)
-    if dialog(): key('BACK',3)
-    accueil(); time.sleep(15); shot('11-accueil'); info(str([t for t,_ in texts()][:40])); key('DPAD_LEFT',4); shot('12-menu'); info(str([t for t,_ in texts()][:40])); stop()
+    info('=== 11. Écran Sauvegarde'); sh(f'pm uninstall {P}'); install('lot1'); start(12); stop(); setlong({'last_backup':now()-50*3600000}); start(25); stop(); older(26); start(25); accueil(); time.sleep(10); info('versions sur le disque : '+str(SAV()))
+    vu=False
+    for k in range(3,9):
+        stop(); start(22); key('DPAD_LEFT',3)
+        for _ in range(k): key('DPAD_DOWN',1)
+        info(f'menu {k} : '+foc()); key('DPAD_CENTER',10); t=[a for a,_ in texts()]; info(f'  écran : {t[:6]}')
+        if any('Livre des morts' in a for a in t): vu=True; break
+    ok('« Mes applis » atteint',vu)
+    if not vu: return
+    key('DPAD_CENTER',12); shot('12-livre'); info('curseur : '+foc()); vu=False
+    for _ in range(16):
+        if foc().strip().lower().endswith('sauvegarde'): vu=True; break
+        key('DPAD_DOWN',2)
+    key('DPAD_CENTER',12); shot('13-sauvegarde'); t=[a for a,_ in texts()]; info(str(t)); ok('l’écran Sauvegarde affiche les 3 emplacements',sum('copie vérifiée' in a for x in t for a in x.split(chr(10)))==3,t)
+    key('DPAD_RIGHT',2)
+    for _ in range(9):
+        if '31 décembre' in foc() or '30 décembre' in foc() or '29 décembre' in foc(): break
+        key('DPAD_DOWN',2)
+    shot('14-versions'); a=foc(); info('curseur : '+a); ok('les versions datées sont dans la liste','fichiers' in a,a)
+    p0=pid(); key('DPAD_CENTER',5); b=foc(); info('après un appui : '+b); ok('un seul appui ne restaure rien, il faut confirmer','Encore OK' in b and pid()==p0,b); key('BACK',2); stop()
 def prepare():
     global U
     boot(True); info('Android '+sh('getprop ro.build.version.release')+' · '+sh('getprop ro.product.model')+' · '+sh('getprop ro.product.device'))
@@ -320,13 +338,6 @@ def s_courant():
             part=cat(p+'.part') if s2>0 else b''; bad=next((i for i in range(0,len(part),4096) if part[i:i+4096]!=FILMS['C'][i:i+4096]),None); info(f'{v} : morceau gardé '+('SAIN' if bad is None else f'ABÎMÉ à partir de {bad} sur {len(part)}'))
             ok(f'{v} {n} : la liste a survécu',index()); start(3); f=done(p,240); g=fsha(p)==sha(FILMS['C']); info(f'demandes : {HITS}')
             (ok if v=='lot1' else (lambda n,b,x='':info(('identique : ' if b else 'DIFFÉRENT : ')+n)))(f'{v} {n} : fini et identique après la coupure',f and g,(f,g,fsize(p))); stop(); sh(ra(f'rm -f "{p}" "{p}.part"'))
-
-def s_memoire():
-    info('=== 10. Mémoire 666 (défaut voisin, observé seulement)'); m=raw(usbfiles())+'/666tv_memoire.json'; good='{"v":1,"groups":{"ESSAI":{"fr":9,"other":0,"sf":3,"sn":0}},"nofrench":[],"vf":{"tt0000001":"DUB|essai"}}'
-    for n in ('reference-2.0.183','lot1'):
-        install(n); sh(f'pm clear {P}'); start(6); push(good,m); info('copie posée : '+str('ESSAI' in cat(m).decode(errors='replace'))); time.sleep(20)
-        if dialog(): key('BACK',3)
-        passer(); r=waitfor(lambda:'ESSAI' not in cat(m).decode(errors='replace'),240,5); info(f'{n} : copie de la mémoire '+('ÉCRASÉE par une mémoire vide : '+cat(m).decode(errors='replace')[:300] if r else 'intacte après 4 min (l’écran atteint ne lance peut-être pas la boucle)')); shot('10-memoire-'+n); info(str([t for t,_ in texts()][:25])); stop()
 
 try:
     prepare()
