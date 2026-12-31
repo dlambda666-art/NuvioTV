@@ -10,77 +10,6 @@ env:
   LOT1: 6e0d71cf612181b0558f8678f083e2a3d7aff0b4
   REF: 42500845d0393b253740129489535b8243527df8
 jobs:
-  tests:
-    name: Tests ${{ matrix.nom }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { nom: [lot1, reference-2.0.183] } }
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: "${{ matrix.nom == 'lot1' && env.LOT1 || env.REF }}" }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17", cache: gradle }
-      - &prep
-        name: Réglages vides et clé jetable
-        run: |
-          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\n' > local.properties
-          keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass android -alias essai -keypass android -dname "CN=Essai" -keyalg RSA -keysize 2048 -validity 30
-          { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=essai"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
-      - name: Tous les tests
-        run: |
-          set -o pipefail
-          ./gradlew :app:testFullReleaseUnitTest --continue 2>&1 | tee journal-tests.txt
-      - name: Bilan
-        if: always()
-        run: |
-          python3 - <<'P' | tee bilan.txt
-          import glob, xml.etree.ElementTree as E
-          t=f=s=0
-          for p in sorted(glob.glob('app/build/test-results/testFullReleaseUnitTest/*.xml')):
-              r=E.parse(p).getroot(); n=r.get('name').split('.')[-1]
-              t+=int(r.get('tests')); s+=int(r.get('skipped')); b=int(r.get('failures'))+int(r.get('errors')); f+=b
-              if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test'): print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
-              for c in r.iter('testcase'):
-                  x=c.find('failure') if c.find('failure') is not None else c.find('error')
-                  if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' '))
-          print('BILAN', t, 'tests', f, 'echecs', s, 'ignores')
-          P
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rapport-tests-${{ matrix.nom }}
-          retention-days: 90
-          path: |
-            bilan.txt
-            journal-tests.txt
-            app/build/test-results/testFullReleaseUnitTest/*.xml
-            app/build/reports/tests/testFullReleaseUnitTest
-  compile:
-    name: Compile complète lot 1 (Shield, ARM)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: "${{ env.LOT1 }}" }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17", cache: gradle }
-      - *prep
-      - name: Compile
-        run: |
-          set -o pipefail
-          ./gradlew -Ptv666VersionName=2.0.184 -Ptv666VersionCode=9001 :app:assembleFullRelease --stacktrace 2>&1 | tee journal-compile.txt
-          { ls -l app/build/outputs/apk/full/release/*.apk; sha256sum app/build/outputs/apk/full/release/*.apk; cat app/build/outputs/apk/full/release/output-metadata.json; } | tee resultat-compile.txt
-          grep -n "Coffre666\|Registre666\|Reprise666\|Record666.kt\|Tools666\|Lien666.kt\|MainActivity.kt" journal-compile.txt | tee avertissements-lot1.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rapport-compile-lot1
-          retention-days: 90
-          path: |
-            journal-compile.txt
-            resultat-compile.txt
-            avertissements-lot1.txt
-            app/build/outputs/mapping/fullRelease/mapping.txt
   simulateur:
     name: Appli pour la Shield simulée (${{ matrix.nom }})
     runs-on: ubuntu-latest
@@ -91,11 +20,16 @@ jobs:
         with: { ref: "${{ matrix.nom == 'lot1' && env.LOT1 || env.REF }}" }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17", cache: gradle }
-      - *prep
+      - name: Réglages vides et clé jetable
+        run: |
+          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\n' > local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass android -alias essai -keypass android -dname "CN=Essai" -keyalg RSA -keysize 2048 -validity 30
+          { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=essai"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
       - name: Compile (processeur du simulateur au lieu d'ARM, rien d'autre)
         run: |
           sed -i 's/include("arm64-v8a", "armeabi-v7a")/include("x86")/' app/build.gradle.kts
-          git diff --stat
+          sed -i '0,/            isMinifyEnabled = true/s//            isMinifyEnabled = true\n            isDebuggable = true/' app/build.gradle.kts
+          git diff | cat
           ./gradlew -Ptv666VersionName=${{ matrix.nom == 'lot1' && '2.0.184' || '2.0.183' }} -Ptv666VersionCode=9001 :app:assembleFullRelease
           cp app/build/outputs/apk/full/release/*x86*.apk ${{ matrix.nom }}.apk
       - uses: actions/upload-artifact@v4
