@@ -129,4 +129,9 @@ class Registre666Test {
         assertFalse(text, "secret" in text); assertFalse(text, "debrid" in text)
         assertEquals("tt1", Record666.fromJson(JSONArray(text)).single().id)
     }
+
+    @Test fun `film retrouve mais incomplet - jamais termine`() {
+        val out = Registre666.merge(emptyList(), listOf(rec("tt1", "a.mkv").copy(serverTotal = 9 * MB)), dir, true, listOf(disk("a.mkv", 5 * MB)), true, emptySet()).single()
+        assertEquals(Record666.Status.FAILED, out.status); assertEquals(Registre666.INCOMPLETE, out.error); assertTrue(out.fromZero)
+    }
 }

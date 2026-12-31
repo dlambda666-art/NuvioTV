@@ -83,7 +83,9 @@ object Record666 {
         /** 31/12 (lot 1) : taille annoncée par le serveur pour CE lien (0 = pas encore connue). */
         val serverTotal: Long = 0,
         /** 31/12 (lot 1) : le morceau sur le disque vient d'un autre lien → à jeter avant de commencer (survit à une coupure). */
-        val fromZero: Boolean = false
+        val fromZero: Boolean = false,
+        /** 31/12 (lot 1) : octets que le disque a confirmé avoir écrits (-1 = enregistrement d'une version d'avant). */
+        val safeBytes: Long = -1
     ) {
         val file: File get() = File(path)
         val partFile: File get() = File("$path.part")
@@ -246,12 +248,24 @@ object Record666 {
             if (merged(_items.value).size != _items.value.size) update(context) { l -> merged(l).also { added = it.size - l.size } }
             seenDirs.add(p.dir.path)
             if (p.usb && saveError666 == null) restored.delete()
+            checkDone(context, p.dir)
             if (added > 0) Announce666.log(context, "💾 $added enregistrement(s) retrouvé(s) sur ${p.label.lowercase()}", "enregistrement")
         }
         if (!p.usb) return false
         dirty.set(false)
         Registre666.write(copy, toJson(_items.value.map { Registre666.safe(it) }).toString())
         return true
+    }
+
+    /** Un « terminé » dont le fichier n'est pas entier (coupure de courant) ne reste jamais « terminé ». */
+    private fun checkDone(context: Context, dir: File) {
+        _items.value.filter { it.status == Status.DONE && it.serverTotal > 0 && it.file.parentFile == dir && it.path !in erasing }.forEach { r ->
+            fun size(f: File) = if (f.isFile) f.length() else -1L
+            val health = Reprise666.health(r.serverTotal, r.safeBytes, size(r.file), size(r.partFile))
+            if (health == Reprise666.Health.OK || (health == Reprise666.Health.RENAME && r.partFile.renameTo(r.file))) return@forEach
+            update(context) { l -> l.map { if (it.id == r.id) it.copy(status = Status.FAILED, error = Registre666.INCOMPLETE, fromZero = r.file.isFile) else it } }
+            Announce666.log(context, "⚠ Fichier incomplet après une coupure : ${r.label}", "enregistrement")
+        }
     }
 
     /** Pour le Rapport. */
@@ -265,7 +279,7 @@ object Record666 {
         saveError666?.let { "✗ dernière écriture de la liste ratée : $it" }
     )
 
-    fun ready(): List<Rec> = _items.value.filter { it.status == Status.DONE && it.file.exists() }
+    fun ready(): List<Rec> = _items.value.filter { it.status == Status.DONE && it.file.exists() && (it.serverTotal <= 0 || it.file.length() == it.serverTotal) }
 
     fun queuedBytes(): Long = _items.value.filter { it.status == Status.QUEUED || it.status == Status.RUNNING }
         .sumOf { (it.total - it.partFile.length()).coerceAtLeast(0) }
@@ -320,10 +334,22 @@ object Record666 {
             else -> Unit
         }
         val name = safeName(r.contentName, r.season, r.episode, r.year) + "." + extensionFor(r.filename, r.url)
-        val path = File(place.dir, name).absolutePath
-        // 31/12 (lot 1) : un autre enregistrement a déjà ce nom de fichier (film retrouvé, autre numéro de fiche) → pas par-dessus
-        _items.value.firstOrNull { it.id != id && it.path == path && it.status != Status.FAILED && (it.status != Status.DONE || it.file.exists()) }?.let {
-            return if (it.status == Status.DONE) "Déjà enregistré" else "Déjà en cours d'enregistrement"
+        // 31/12 (lot 1) : ce nom de fichier est déjà pris ? La même œuvre : déjà enregistré. Une autre du même nom : les deux sont gardées.
+        val vf = context.getSharedPreferences("666tv_vfcheck", Context.MODE_PRIVATE)
+        val key = Oeuvre666.key(r.contentId, r.videoId)
+        var replaced: Rec? = null
+        val path = fileNames(name, key).map { File(place.dir, it).absolutePath }.first { p ->
+            val here = _items.value.filter { it.id != id && it.path == p && (it.status != Status.DONE || it.file.exists()) }
+            val twin = here.firstOrNull { o ->
+                Oeuvre666.decide(Oeuvre666.same(key, Oeuvre666.key(o.contentId, o.videoId)) { vf.getString("imdb:$it", null)?.takeIf { v -> v.startsWith("tt") } }, r.season != null, r.year)
+            }
+            if (twin != null && twin.status == Status.DONE) {
+                if (twin.id.startsWith(Registre666.FOUND_ID)) adopt(context, twin, id, r)
+                return "Déjà enregistré"
+            }
+            if (twin != null && twin.status != Status.FAILED) return "Déjà en cours d'enregistrement"
+            replaced = twin
+            twin != null || (here.isEmpty() && (p in erasing || !File(p).exists() || _items.value.any { it.id == id && it.path == p }))
         }
         val old = _items.value.firstOrNull { it.id == id }
         val same = Reprise666.keepsPart(old, r.url, path)
@@ -333,12 +359,29 @@ object Record666 {
             quality = r.quality, url = r.url, headers = r.headers, path = path,
             posterUrl = r.poster, backdropUrl = r.backdrop, logoUrl = r.logo, total = r.size ?: -1,
             status = Status.QUEUED, error = null, addedAt = System.currentTimeMillis(), usb = place.usb, auto = auto,
-            serverTotal = if (same) old?.serverTotal ?: 0L else 0L, fromZero = !same
+            serverTotal = if (same) old?.serverTotal ?: 0L else 0L, fromZero = !same, safeBytes = if (same) old?.safeBytes ?: 0L else 0L
         )
         if (old != null && old.path != path) eraseLater(listOf(old.partFile))   // autre extension : l'ancien morceau ne sert plus
-        update(context) { list -> list.filterNot { it.id == id || (it.path == path && it.status == Status.FAILED) } + rec }
+        update(context) { list -> list.filterNot { it.id == id || it.id == replaced?.id } + rec }
         Record666Service.start(context)
         return "⬇ Enregistrement lancé · menu Enregistrements"
+    }
+
+    /** Règle pure (testée) : les noms possibles, dans l'ordre : normal, puis avec le numéro de fiche, puis (2), (3)… */
+    fun fileNames(name: String, key: String?): Sequence<String> {
+        val base = name.substringBeforeLast('.')
+        val ext = name.substringAfterLast('.')
+        return sequenceOf(name) + listOfNotNull(Oeuvre666.tag(key)).map { "$base$it.$ext" } + generateSequence(2) { it + 1 }.map { "$base ($it).$ext" }
+    }
+
+    /** Un film retrouvé sur le disque reçoit sa vraie fiche (sa page le retrouve alors) ; le fichier n'est pas touché. */
+    private fun adopt(context: Context, found: Rec, id: String, r: Request666) = update(context) { l ->
+        l.filterNot { it.id == id }.map {
+            if (it.id != found.id) it else it.copy(
+                id = id, title = r.title, contentName = r.contentName, contentId = r.contentId, contentType = r.contentType, videoId = r.videoId,
+                season = r.season, episode = r.episode, episodeTitle = r.episodeTitle, year = r.year, posterUrl = r.poster, backdropUrl = r.backdrop, logoUrl = r.logo
+            )
+        }
     }
 
     fun delete(context: Context, id: String) {
@@ -502,11 +545,12 @@ object Record666 {
         rec.file.parentFile?.mkdirs()
         app666 = context.applicationContext
         if (rec.fromZero) rec = fromZero(context, rec) ?: return Status.FAILED to OLD_PART
-        // coupure juste après la fin du téléchargement : le fichier est complet, il ne manquait que la ligne
-        else if (!rec.partFile.exists() && rec.file.exists()) return Status.DONE to null
+        // coupure juste après la fin du téléchargement : le fichier est entier (vérifié), il ne manquait que la ligne
+        else if (alreadyWhole(rec)) return Status.DONE to null
         fetchImages(rec)
         var attempts = 0
         var strangers = 0
+        var endedAt = -1L   // fin reçue sans que le serveur ait jamais dit la taille : à confirmer
         var total = rec.total
         while (true) {
             if (cancelled.contains(rec.id)) return Status.FAILED to "annulé"
@@ -521,7 +565,11 @@ object Record666 {
                 delay(15_000)
                 continue
             }
-            val from = rec.partFile.length()
+            // on ne repart que de ce que le disque a confirmé ; la suite (peut-être abîmée par une coupure) est refaite
+            val from = Reprise666.resumeAt(rec.partFile.length(), rec.safeBytes)
+            if (from == 0L) { if (rec.partFile.exists() || rec.safeBytes != 0L) rec = fromZero(context, rec) ?: return Status.FAILED to OLD_PART }
+            else if (rec.partFile.length() != from && !Reprise666.cutTo(rec.partFile, from)) rec = fromZero(context, rec)?.also { attempts++ } ?: return Status.FAILED to OLD_PART
+            if (rec.partFile.length() != from) continue
             var expired = false
             var netDown = false
             var stranger = false
@@ -539,12 +587,14 @@ object Record666 {
                     val range = Reprise666.contentRange(resp.header("Content-Range"))
                     when (verdict(resp.code, from)) {
                         HttpVerdict.EXPIRED -> { expired = true; Status.FAILED to "Lien expiré : relance depuis la liste des liens" }
-                        HttpVerdict.COMPLETE -> if (Reprise666.complete(from, range, rec.serverTotal)) finish(rec) else { stranger = true; null }
+                        HttpVerdict.COMPLETE -> if (Reprise666.complete(from, range, rec.serverTotal)) finish(context, rec, confirmed = true) else { stranger = true; null }
                         HttpVerdict.RETRY -> { attempts++; null }
                         HttpVerdict.RESTART, HttpVerdict.RESUME -> {
                             if (resp.code == 206 && !Reprise666.continues(from, range, rec.serverTotal)) { stranger = true; return@use null }
                             val restart = verdict(resp.code, from) == HttpVerdict.RESTART
-                            if (restart) rec.partFile.delete()
+                            // il ne sait pas reprendre, et n'a jamais dit la taille : impossible de prouver que le fichier est entier
+                            if (restart && endedAt == from) { expired = true; return@use (Status.FAILED to UNPROVEN) }
+                            if (restart) rec = fromZero(context, rec) ?: return@use (Status.FAILED to OLD_PART)
                             val body = resp.body ?: return@use (Status.FAILED to "réponse vide")
                             val len = body.contentLength()
                             val start = if (restart) 0L else from
@@ -562,8 +612,13 @@ object Record666 {
                                     update(context) { l -> l.map { if (it.id == r.id) it.copy(total = r.total, serverTotal = r.serverTotal) else it } }
                                 }
                             }
-                            val paused = copyStream(rec, body.byteStream(), start, total)
-                            if (paused) null else finish(rec)
+                            val paused = try { copyStream(rec, body.byteStream(), start, total) { n -> rec = markSafe(context, rec, n) } }
+                                finally { rec = rec.copy(safeBytes = _items.value.firstOrNull { it.id == rec.id && it.addedAt == rec.addedAt }?.safeBytes ?: rec.safeBytes) }
+                            if (paused) null else finish(context, rec, confirmed = false) ?: run {
+                                // deux fois la même fin sans aucune preuve : on ne tourne pas en rond, et ce n'est pas « terminé »
+                                val end = rec.partFile.length()
+                                if (end == endedAt && end == rec.safeBytes) { expired = true; Status.FAILED to UNPROVEN } else { endedAt = end; null }
+                            }
                         }
                     }
                 }
@@ -579,6 +634,8 @@ object Record666 {
                     else -> { attempts++; null }
                 }
             }
+            // vidéo coupée à la source, ou page d'erreur à la place du film → comme un lien mort (lien neuf cherché)
+            if (outcome != null && (outcome.second == CUT_VIDEO || outcome.second == NOT_VIDEO)) expired = true
             // 31/12 (lot 1) : le serveur donne un autre fichier que celui du morceau → de zéro, jamais collé à la suite
             var changing: Pair<Status, String?>? = null
             if (stranger) {
@@ -594,7 +651,7 @@ object Record666 {
                 changing = Status.FAILED to "Le serveur change de fichier à chaque essai : prends un autre lien"
             }
             // 16/11 : ça a avancé (plus de 1 Mo reçu) → les essais ratés d'avant ne comptent plus
-            attempts = attemptsAfterProgress(attempts, rec.partFile.length() - from)
+            attempts = attemptsAfterProgress(attempts, rec.safeBytes - from)
             if (netDown) {
                 note(rec.id, rec.partFile.length(), total, "En attente d'internet…")
                 delay(15_000)
@@ -614,13 +671,14 @@ object Record666 {
                 }
                 if (fresh == null) note(rec.id, rec.partFile.length(), total, "Pas de lien neuf pour l'instant : nouvel essai…")
                 if (fresh != null && fresh.first != rec.url) {
-                    val newRec = rec.copy(url = fresh.first, headers = fresh.second, total = 0L, serverTotal = 0L, fromZero = true)
+                    val newRec = rec.copy(url = fresh.first, headers = fresh.second, total = 0L, serverTotal = 0L, fromZero = true, safeBytes = 0L)
                     update(context) { l -> l.map { if (it.id == newRec.id) it.copy(url = newRec.url, headers = newRec.headers, total = 0L, serverTotal = 0L, fromZero = true) else it } }
                     // autre fichier : on repart de zéro
                     rec = fromZero(context, newRec) ?: return Status.FAILED to OLD_PART
                     total = 0L
                     attempts = 0
                     strangers = 0
+                    endedAt = -1L
                     continue
                 }
             }
@@ -639,9 +697,19 @@ object Record666 {
      */
     private fun fromZero(context: Context, rec: Rec): Rec? {
         if (!Reprise666.discard(rec.partFile)) return null
-        update(context) { l -> l.map { if (it.id == rec.id) it.copy(serverTotal = 0L, fromZero = false) else it } }
-        return rec.copy(serverTotal = 0L, fromZero = false)
+        update(context) { l -> l.map { if (it.id == rec.id) it.copy(serverTotal = 0L, fromZero = false, safeBytes = 0L) else it } }
+        return rec.copy(serverTotal = 0L, fromZero = false, safeBytes = 0L)
     }
+
+    /** Le disque a confirmé [n] octets : retenu tout de suite (survit à une coupure de courant). */
+    private fun markSafe(context: Context, rec: Rec, n: Long): Rec {
+        update(context) { l -> l.map { if (it.id == rec.id && it.addedAt == rec.addedAt) it.copy(safeBytes = n) else it } }
+        return rec.copy(safeBytes = n)
+    }
+
+    private const val CUT_VIDEO = "Vidéo incomplète à la source : prends un autre lien"
+    private const val NOT_VIDEO = "Ce lien ne donne pas une vidéo : prends un autre lien"
+    private const val UNPROVEN = "Impossible de vérifier que ce fichier est entier : prends un autre lien"
 
     /** Copie le flux ; renvoie true si on s'est arrêté pour laisser passer un film. */
     /**
@@ -658,8 +726,10 @@ object Record666 {
     @Volatile private var app666: Context? = null
     const val SLOW_BYTES_PER_SEC = 1_500_000L
 
-    private fun copyStream(rec: Rec, input: java.io.InputStream, start: Long, total: Long): Boolean {
+    private fun copyStream(rec: Rec, input: java.io.InputStream, start: Long, total: Long, safe: (Long) -> Unit): Boolean {
         var done = start
+        var synced = start
+        var syncedAt = System.currentTimeMillis()
         var lastTick = System.currentTimeMillis()
         var lastBytes = done
         var speed = 0L
@@ -668,13 +738,18 @@ object Record666 {
         if (start > 0 && rec.partFile.length() != start) throw IOException("morceau changé")
         FileOutputStream(rec.partFile, start > 0).use { out ->
             val buf = ByteArray(256 * 1024)
-            input.use { inp ->
+            // en sortant (pause, coupure réseau, fin) : tout est forcé sur le disque ; sinon on repartira du dernier point sûr
+            try { input.use { inp ->
                 while (true) {
                     if (cancelled.contains(rec.id)) return true
                     val n = inp.read(buf)
                     if (n < 0) break
                     out.write(buf, 0, n)
                     done += n
+                    if (done - synced >= Reprise666.SYNC_BYTES || System.currentTimeMillis() - syncedAt >= Reprise666.SYNC_MS) {
+                        out.fd.sync()
+                        safe(done); synced = done; syncedAt = System.currentTimeMillis()
+                    }
                     // 16/12 (David : RTL fige sur la Shield au passage aux pubs, pas sur une box neutre) : quand une
                     // autre appli regarde, plus de ralenti : PAUSE complète, la ligne est toute à elle. Reprise ensuite
                     // (si le serveur a coupé entre-temps, l'enregistrement repart d'où il en était).
@@ -693,14 +768,32 @@ object Record666 {
                         slow = otherWatching666(app666)
                     }
                 }
-            }
+            } } finally { if (done > synced && !cancelled.contains(rec.id)) runCatching { out.fd.sync(); safe(done) } }
         }
         if (total > 0 && done < total) throw IOException("coupé à $done/$total")
         return false
     }
 
-    private fun finish(rec: Rec): Pair<Status, String?> {
-        if (!rec.partFile.exists() && rec.file.exists()) return Status.DONE to null
+    /** Le fichier final est là, de la taille annoncée, et le disque l'avait confirmé en entier. */
+    private fun alreadyWhole(rec: Rec): Boolean =
+        !rec.partFile.exists() && rec.serverTotal > 0 && rec.safeBytes == rec.serverTotal && rec.file.length() == rec.serverTotal
+
+    /**
+     * 31/12 (lot 1) : « terminé » seulement si c'est prouvé ([Entier666]) et entièrement confirmé par le disque.
+     * Null : pas encore prouvé, on redemande au serveur.
+     */
+    private fun finish(context: Context, rec: Rec, confirmed: Boolean): Pair<Status, String?>? {
+        if (alreadyWhole(rec)) return Status.DONE to null
+        val size = rec.partFile.length()
+        if (rec.safeBytes != size) return null
+        when (Entier666.verdict(size, rec.serverTotal, confirmed, Entier666.content(rec.partFile))) {
+            Entier666.Verdict.INCOMPLETE, Entier666.Verdict.CONFIRM -> return null
+            Entier666.Verdict.CUT -> return Status.FAILED to CUT_VIDEO
+            Entier666.Verdict.NOT_VIDEO -> return Status.FAILED to NOT_VIDEO
+            Entier666.Verdict.DONE -> Unit
+        }
+        // la taille est retenue avant de renommer : au démarrage suivant, le fichier est recontrôlé
+        update(context) { l -> l.map { if (it.id == rec.id && it.addedAt == rec.addedAt) it.copy(serverTotal = size, total = size, safeBytes = size) else it } }
         return if (rec.partFile.renameTo(rec.file)) Status.DONE to null else Status.FAILED to "Impossible de finir le fichier"
     }
 
@@ -754,6 +847,7 @@ object Record666 {
                 put("watchedAt", r.watchedAt); put("keep", r.keep); put("auto", r.auto)
                 if (r.serverTotal > 0) put("serverTotal", r.serverTotal)
                 if (r.fromZero) put("fromZero", true)
+                if (r.safeBytes >= 0) put("safeBytes", r.safeBytes)
             })
         }
     }
@@ -775,7 +869,8 @@ object Record666 {
                 total = o.optLong("total", -1), status = runCatching { Status.valueOf(o.getString("status")) }.getOrDefault(Status.FAILED),
                 error = s("error"), addedAt = o.optLong("addedAt"), usb = o.optBoolean("usb"),
                 watchedAt = o.optLong("watchedAt"), keep = o.optBoolean("keep"), auto = o.optBoolean("auto"),
-                serverTotal = o.optLong("serverTotal"), fromZero = o.optBoolean("fromZero")
+                serverTotal = o.optLong("serverTotal"), fromZero = o.optBoolean("fromZero"),
+                safeBytes = o.optLong("safeBytes", -1)
             )
         }.getOrNull()
     }

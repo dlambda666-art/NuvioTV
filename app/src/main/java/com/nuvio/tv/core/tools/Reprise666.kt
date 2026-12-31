@@ -33,6 +33,35 @@ object Reprise666 {
         return part == expected && (known <= 0 || known == expected)
     }
 
+    /** Entre deux enregistrements forcés sur le disque : ce qu'on peut reperdre au plus dans une coupure de courant. */
+    const val SYNC_BYTES = 32L * 1024 * 1024
+    const val SYNC_MS = 20_000L
+
+    /**
+     * 31/12 : jusqu'où le morceau est sûr. [safe] = ce que le disque a confirmé avoir écrit (-1 = morceau d'une version
+     * d'avant, jamais confirmé). Après une coupure de courant, la fin du morceau peut être abîmée : on la coupe là.
+     * Plus court que ce qui était confirmé : le disque a perdu des données → on ne fait confiance à rien.
+     */
+    fun resumeAt(part: Long, safe: Long): Long = if (safe <= 0 || part < safe) 0L else safe
+
+    /** Coupe le morceau à [size] et le force sur le disque. Vrai si c'est fait. */
+    fun cutTo(f: File, size: Long): Boolean = runCatching {
+        java.io.RandomAccessFile(f, "rw").use { it.setLength(size); it.fd.sync() }
+        f.length() == size
+    }.getOrDefault(false)
+
+    enum class Health { OK, RENAME, INCOMPLETE }
+
+    /**
+     * Au démarrage, un enregistrement marqué « terminé » dont on connaît la taille ([known]) : son fichier est-il entier ?
+     * [file] et [part] : taille sur le disque, -1 si absent. Rien du tout sur le disque : on n'y touche pas (disque débranché).
+     */
+    fun health(known: Long, safe: Long, file: Long, part: Long): Health = when {
+        known <= 0 || file == known || (file < 0 && part < 0) -> Health.OK
+        file < 0 && part == known && safe == known -> Health.RENAME
+        else -> Health.INCOMPLETE
+    }
+
     /** Même lien et même fichier que l'essai raté : la reprise continue. Sinon on repart de zéro. */
     fun keepsPart(old: Record666.Rec?, url: String, path: String): Boolean =
         old != null && !old.fromZero && old.url.isNotBlank() && old.url == url && old.path == path

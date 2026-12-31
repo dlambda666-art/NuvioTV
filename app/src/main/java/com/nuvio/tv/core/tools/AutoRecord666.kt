@@ -221,7 +221,7 @@ class AutoRecord666 @Inject constructor(
             val msg = runCatching { tryRecordFilm(f) }.getOrElse { Log.w(TAG, "auto film ${f.imdbId}", it); null }
             if (msg != null) {
                 dropFilm(f)
-                Announce666.log(context, "⬇ Enregistrement auto lancé : ${f.name}", "enregistrement")
+                Announce666.log(context, journal(msg, f.name), "enregistrement")
             } else if (f.tries + 1 >= MAX_TRIES) {
                 saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK) else it })
                 Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
@@ -285,7 +285,7 @@ class AutoRecord666 @Inject constructor(
             val msg = runCatching { tryRecord(p) }.getOrElse { Log.w(TAG, "auto ${p.key}", it); null }
             if (msg != null) {
                 drop(p)
-                Announce666.log(context, "⬇ Enregistrement auto lancé : ${p.seriesName} S${p.season}E${p.episode}", "enregistrement")
+                Announce666.log(context, journal(msg, "${p.seriesName} S${p.season}E${p.episode}"), "enregistrement")
             } else if (p.tries + 1 >= MAX_TRIES) {
                 replace(p, p.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK))
                 Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
@@ -370,6 +370,10 @@ class AutoRecord666 @Inject constructor(
 
     companion object {
         private const val TAG = "AutoRecord666"
+
+        /** 31/12 — règle pure (testée) : « lancé » seulement si c'est vraiment lancé ; refusé, le journal dit pourquoi. */
+        fun journal(answer: String, name: String): String =
+            if (answer.startsWith("⬇")) "⬇ Enregistrement auto lancé : $name" else "✓ $answer, rien lancé : $name"
 
         /** 666TVF (06/11) : oublie des épisodes notés sous une mauvaise numérotation (et leurs attentes). */
         fun forget(context: Context, keys: Set<String>) {

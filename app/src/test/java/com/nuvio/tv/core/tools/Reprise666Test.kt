@@ -74,4 +74,25 @@ class Reprise666Test {
         assertFalse("fromZero" in old)
         assertFalse(Record666.fromJson(org.json.JSONArray(old)).single().fromZero)
     }
+
+    @Test fun `coupure de courant - on ne repart que de ce que le disque a confirme`() {
+        assertEquals(64L, Reprise666.resumeAt(100, 64)); assertEquals(100L, Reprise666.resumeAt(100, 100))
+        assertEquals(0L, Reprise666.resumeAt(50, 64))    // plus court que confirmé : le disque a perdu des données
+        assertEquals(0L, Reprise666.resumeAt(100, -1))   // morceau d'une version d'avant : jamais confirmé
+        assertEquals(0L, Reprise666.resumeAt(100, 0))
+    }
+
+    @Test fun `couper la fin douteuse d'un morceau`() {
+        val f = File.createTempFile("reprise", ".part").apply { writeBytes(ByteArray(100) { it.toByte() }) }
+        assertTrue(Reprise666.cutTo(f, 64)); assertTrue(f.readBytes().contentEquals(ByteArray(64) { it.toByte() }))
+        assertFalse(Reprise666.cutTo(File(f.path + "/absent"), 3)); f.delete()
+    }
+
+    @Test fun `au demarrage - un termine pas entier n'est plus termine`() {
+        val h = Reprise666::health
+        assertEquals(Reprise666.Health.OK, h(100, 100, 100, -1)); assertEquals(Reprise666.Health.OK, h(100, 100, -1, -1)) // disque débranché
+        assertEquals(Reprise666.Health.OK, h(0, -1, 57, -1))        // enregistrement d'avant : taille inconnue, on n'y touche pas
+        assertEquals(Reprise666.Health.INCOMPLETE, h(100, 100, 57, -1)); assertEquals(Reprise666.Health.INCOMPLETE, h(100, 100, 0, -1))
+        assertEquals(Reprise666.Health.RENAME, h(100, 100, -1, 100)); assertEquals(Reprise666.Health.INCOMPLETE, h(100, 64, -1, 100)); assertEquals(Reprise666.Health.INCOMPLETE, h(100, 100, -1, 64))
+    }
 }
