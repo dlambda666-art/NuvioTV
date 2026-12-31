@@ -1618,7 +1618,9 @@ open class MainActivity : ComponentActivity() {
                                             // (14/11 : la mise à jour de l'autre Shield a sa propre boucle, chaque minute)
                                             if (now - mp.getLong("usb_at", 0L) > 24 * 3600_000L) {
                                                 mp.edit().putLong("usb_at", now).apply()
-                                                runCatching { com.nuvio.tv.core.tools.Memoire666.saveToUsb(appCtx666) }
+                                                // 31/12 (lot 1) : pas écrite (disque absent, reprise incomplète) → nouvel essai dans 1 h, pas dans 24 h
+                                                if (runCatching { com.nuvio.tv.core.tools.Memoire666.saveToUsb(appCtx666) }.getOrNull() == null)
+                                                    mp.edit().putLong("usb_at", now - 23 * 3600_000L).apply()
                                             }
                                             // 31/12 (lot 1) : elle sait seule quand c'est l'heure (chaque jour ; disque raté : 6 h après)
                                             runCatching { com.nuvio.tv.core.tools.Backup666.autoBackupIfDue(appCtx666) }

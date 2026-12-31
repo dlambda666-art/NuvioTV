@@ -52,11 +52,59 @@ object Memoire666 {
         return Merge(g, l, v)
     }
 
-    /** Copie sur la clé USB (Shield du bas). Null si pas de clé. */
+    /**
+     * Copie sur la clé USB (Shield du bas). Null si pas de clé, ou si rien n'a été écrit.
+     * 31/12 (lot 1) : une installation neuve n'écrase jamais la copie d'avant. Elle la met d'abord à l'abri, la reprend,
+     * et n'écrit que si tout ce que la copie savait est bien dans la nouvelle. Écrite à côté, puis remplacée.
+     */
+    @Synchronized
     fun saveToUsb(context: Context): File? = runCatching {
         val place = Record666.place(context)?.takeIf { it.usb } ?: return null
-        File(place.dir, FILE).also { it.writeText(export(context).toString()) }
+        val f = File(place.dir, FILE)
+        val p = context.getSharedPreferences("666tv_outils", Context.MODE_PRIVATE)
+        val old = Registre666.read(f, ::readable).text?.let { JSONObject(it) }
+        val fresh = Backup666.isNewInstall(context) && !p.getBoolean("mem_reprise", false)
+        if (old != null && fresh) {
+            if (!keepAside(f, old)) return null
+            import(context, old)
+        }
+        val now = export(context)
+        if (old != null) {
+            if (fresh && !covers(now, old)) { Log.w("Memoire666", "copie du disque gardée : reprise incomplète"); return null }
+            // une mémoire devenue bien plus petite (réglages perdus) : l'ancienne est mise à l'abri avant
+            if (!fresh && knows(now) * 2 < knows(old) && !keepAside(f, old)) return null
+        }
+        Registre666.write(f, now.toString(), ::readable)
+        if (readBack(f) != now.toString()) return null
+        if (fresh) p.edit().putBoolean("mem_reprise", true).apply()
+        f
     }.getOrNull()
+
+    private fun readBack(f: File): String? = runCatching { f.readText() }.getOrNull()
+
+    /** Règle pure (testée) : une copie de mémoire lisible. */
+    fun readable(text: String): Boolean = runCatching { JSONObject(text).has("groups") }.getOrDefault(false)
+
+    private fun keys(o: JSONObject, k: String): Set<String> = o.optJSONObject(k)?.keys()?.asSequence()?.toSet().orEmpty()
+
+    /** Règle pure (testée) : combien de choses apprises. */
+    fun knows(o: JSONObject): Int = keys(o, "groups").size + keys(o, "vf").size + (o.optJSONArray("nofrench")?.length() ?: 0) +
+        (o.optJSONObject("cerveau")?.optJSONObject("intros")?.length() ?: 0)
+
+    /** Règle pure (testée) : [now] sait tout ce que [old] savait (groupes, titres VF, génériques). */
+    fun covers(now: JSONObject, old: JSONObject): Boolean {
+        fun brain(o: JSONObject) = o.optJSONObject("cerveau")?.let { keys(it, "intros") }.orEmpty()
+        return keys(now, "groups").containsAll(keys(old, "groups")) && keys(now, "vf").containsAll(keys(old, "vf")) && brain(now).containsAll(brain(old))
+    }
+
+    /** Garde la copie d'avant dans « 666tv_memoire.ancienne.json ». Une plus riche déjà gardée n'est pas remplacée. */
+    private fun keepAside(f: File, old: JSONObject): Boolean {
+        val aside = File(f.parentFile, "666tv_memoire.ancienne.json")
+        val kept = Registre666.read(aside, ::readable).text?.let { JSONObject(it) }
+        if (kept != null && knows(kept) >= knows(old)) return true
+        Registre666.write(aside, old.toString(), ::readable)
+        return readBack(aside) == old.toString()
+    }
 
     fun usbCopy(context: Context): File? = runCatching {
         Record666.place(context)?.takeIf { it.usb }?.let { File(it.dir, FILE) }?.takeIf { it.exists() }
@@ -64,7 +112,7 @@ object Memoire666 {
 
     fun restoreFromUsb(context: Context): Merge? = runCatching {
         val f = usbCopy(context) ?: return null
-        import(context, JSONObject(f.readText()))
+        import(context, JSONObject(Registre666.read(f, ::readable).text ?: return null))
     }.getOrNull()
 }
 

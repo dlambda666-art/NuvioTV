@@ -169,6 +169,9 @@ object Backup666 {
         return line
     }
 
+    /** Vrai pour une installation faite depuis cette version et jamais restaurée depuis une plus ancienne. */
+    fun isNewInstall(context: Context): Boolean = line(context) != Coffre666.OLD_LINE
+
     private fun bornAt(context: Context): Long = prefs(context).getLong("bk_born", 0L)
 
     fun autoBackupIfDue(context: Context) {
