@@ -379,6 +379,28 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    /** 31/12 (lot 1) : « Plus tard » (ou Retour) ne change rien ; reproposé à la prochaine ouverture pendant 7 jours. */
+    private fun offerRestore666(found: com.nuvio.tv.core.tools.Backup666.Found) {
+        val date = java.text.SimpleDateFormat("d MMMM yyyy 'à' HH:mm", Locale.FRANCE).format(java.util.Date(found.copy.meta.at))
+        val appCtx = applicationContext
+        val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Sauvegarde du $date trouvée")
+            .setMessage("Cette installation est neuve. Veux-tu remettre tes réglages, tes cavaliers et tes applis ?\n\nFrankenStream redémarre ensuite.")
+            .setPositiveButton("Restaurer") { _, _ ->
+                lifecycleScope.launch {
+                    val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching { com.nuvio.tv.core.tools.Backup666.restore(appCtx, found) }.getOrDefault(false)
+                    }
+                    if (!ok) android.widget.Toast.makeText(appCtx, "Sauvegarde illisible, rien n'a été changé : Outils 666 › Sauvegarde", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Plus tard", null)
+            .create()
+        // le curseur attend sur « Plus tard » : un appui sur OK au mauvais moment ne restaure rien
+        dialog.setOnShowListener { dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.requestFocus() }
+        dialog.show()
+    }
+
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         createdAt666 = android.os.SystemClock.elapsedRealtime()
@@ -441,6 +463,13 @@ open class MainActivity : ComponentActivity() {
         run {
             val appCtx = applicationContext
             Thread { com.nuvio.tv.core.tools.Backup666.autoBackupIfDue(appCtx) }.apply { priority = Thread.MIN_PRIORITY }.start()
+            // 31/12 (lot 1) : installation neuve et une sauvegarde d'avant existe → on la propose (jamais lancée seule)
+            lifecycleScope.launch {
+                val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { com.nuvio.tv.core.tools.Backup666.toOffer(appCtx) }.getOrNull()
+                }
+                if (found != null && !isFinishing && !isDestroyed) runCatching { offerRestore666(found) }
+            }
             // 666TVF (09/11) : « Pour toi, Lambda » calculé sur la Shield (démarrage + toutes les 3 h).
             lifecycleScope.launch { com.nuvio.tv.core.tools.LocalCatalogs666.pourToiLoop(watchProgressRepository666) }
         }
@@ -1501,6 +1530,17 @@ open class MainActivity : ComponentActivity() {
                                             addonBaseUrl = null
                                         )
                                     }
+                                    // 31/12 (lot 1) : 3 jours sans sauvegarde vérifiée sur le disque → la cloche, une fois
+                                    if (!inPlayerNow666 && runCatching { com.nuvio.tv.core.tools.Backup666.takeDiskAlert(applicationContext) }.getOrDefault(false)) {
+                                        found = found + com.nuvio.tv.core.calendar.CalendarEpisode(
+                                            seriesId = "alerte:sauvegarde666",
+                                            seriesName = "Sauvegarde",
+                                            poster = null, season = 0, episode = 0,
+                                            title = "Aucune sauvegarde vérifiée sur le disque depuis 3 jours : Outils 666 › Sauvegarde",
+                                            airInstant = java.time.Instant.now(),
+                                            addonBaseUrl = null
+                                        )
+                                    }
                                     if (found.isNotEmpty()) {
                                         // 18/11 : on note l'heure où la VF a été trouvée (minutage du cri dans le journal)
                                         found.forEach { com.nuvio.tv.core.tools.Announce666.markFound("${it.seriesId}|${it.season}|${it.episode}") }
@@ -1579,8 +1619,9 @@ open class MainActivity : ComponentActivity() {
                                             if (now - mp.getLong("usb_at", 0L) > 24 * 3600_000L) {
                                                 mp.edit().putLong("usb_at", now).apply()
                                                 runCatching { com.nuvio.tv.core.tools.Memoire666.saveToUsb(appCtx666) }
-                                                runCatching { com.nuvio.tv.core.tools.Backup666.autoBackupIfDue(appCtx666) }
                                             }
+                                            // 31/12 (lot 1) : elle sait seule quand c'est l'heure (chaque jour ; disque raté : 6 h après)
+                                            runCatching { com.nuvio.tv.core.tools.Backup666.autoBackupIfDue(appCtx666) }
                                         }
                                     }
                                     // 666TV : vérifié toutes les 20 minutes (avant : 6 h), même

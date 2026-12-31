@@ -73,6 +73,11 @@ object Rapport666 {
         line("Annonces par-dessus les autres applis : " + if (runCatching { Announce666.canOverlay(context) }.getOrDefault(false)) "autorisées" else "PAS autorisées")
         line()
 
+        // 31/12 (lot 1) : où sont les sauvegardes, et si elles ont été relues
+        line("== Sauvegardes ==")
+        runCatching { Backup666.lines(context) }.getOrDefault(emptyList()).forEach { line(it) }
+        line()
+
         line("== Cavaliers ==")
         line("Ordre : " + PluginOrder666.order.joinToString(" → ") { PluginOrder666.labelOf(it) })
         val names = CavalierSlots666.names.value

@@ -202,6 +202,9 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     val checks by viewModel.checks.collectAsState()
     val running by viewModel.running.collectAsState()
     var lastBackup by remember { mutableStateOf(Backup666.lastBackupAt(context)) }
+    // 31/12 (lot 1) : les versions gardées (lues sur le disque et l'autre Shield seulement dans ce chapitre)
+    var versions666 by remember { mutableStateOf<List<Backup666.Found>?>(null) }
+    var armed666 by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val sourceStats = remember { com.nuvio.tv.core.tools.SourceStats666.summary(context) }
     var morgue by remember { mutableStateOf(com.nuvio.tv.ui.screens.home.Morgue666.enabled(context)) }
@@ -237,6 +240,11 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
     var docteurBusy by remember { mutableStateOf(false) }
     var docteurLast by remember { mutableStateOf<String?>(null) }
     var reparationPending by remember { mutableStateOf(com.nuvio.tv.core.tools.Reparation666.pending(context)) }
+    LaunchedEffect(chapter, lastBackup) {
+        if (chapter != "sauvegarde") return@LaunchedEffect
+        armed666 = null
+        versions666 = withContext(Dispatchers.IO) { runCatching { Backup666.versions(context) }.getOrDefault(emptyList()) }
+    }
     val tocFocus = remember { List(chapters.size) { FocusRequester() } }
     var opened by remember { mutableStateOf(false) }
     val coverAngle by androidx.compose.animation.core.animateFloatAsState(
@@ -752,14 +760,21 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                 Section("Sauvegarde", "Réglages, plugins et leurs configs, Mes applis… · dernière : $date · automatique chaque jour")
             }
             item {
-                ActionRow("Sauvegarder maintenant", "Dans Téléchargements/${Backup666.FILE_NAME}", onClick = {
+                Text(
+                    remember(lastBackup, busy) { Backup666.lines(context) }.joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall, color = Color(0xFFE6E0DA), modifier = Modifier.padding(horizontal = 18.dp)
+                )
+            }
+            item {
+                ActionRow("Sauvegarder maintenant", "Sur le disque de la Shield du bas, dans Téléchargements et dans l'appli", onClick = {
                     if (busy) return@ActionRow
                     busy = true
                     scope.launch {
-                        val n = withContext(Dispatchers.IO) { runCatching { Backup666.backup(context) }.getOrDefault(-1) }
+                        val r = withContext(Dispatchers.IO) { runCatching { Backup666.backup(context) }.getOrNull() }
                         busy = false
                         lastBackup = Backup666.lastBackupAt(context)
-                        toast(context, if (n >= 0) "Sauvegarde faite ($n fichiers)" else "La sauvegarde a échoué")
+                        toast(context, if (r != null && r.okCount > 0) "Sauvegarde vérifiée : ${r.okCount} copie(s) sur ${r.etats.size}, ${r.files} fichiers"
+                            else "La sauvegarde a échoué : aucune copie vérifiée")
                     }
                 })
             }
@@ -769,12 +784,38 @@ fun Tools666Screen(viewModel: Tools666ViewModel = hiltViewModel()) {
                     busy = true
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) {
-                            runCatching { Backup666.openLatest(context)?.use { Backup666.restore(context, it) } }.getOrNull()
+                            runCatching { Backup666.best(context)?.let { Backup666.restore(context, it) } }.getOrNull()
                         }
                         busy = false
                         if (ok != true) toast(context, "Aucune sauvegarde trouvée : utilise « Choisir un fichier »")
                     }
                 })
+            }
+            val list666 = versions666
+            if (list666 == null) item { Section("Versions gardées", "Recherche…") }
+            else {
+                item { Section("Versions gardées", if (list666.isEmpty()) "Aucune trouvée" else "OK deux fois pour restaurer celle que tu veux") }
+                list666.forEach { v ->
+                    val id = v.copy.name + v.copy.meta.at
+                    item(key = "version_$id") {
+                        val date = SimpleDateFormat("EEEE d MMMM yyyy 'à' HH:mm", Locale.FRANCE).format(Date(v.copy.meta.at))
+                        ActionRow(
+                            if (armed666 == id) "Encore OK pour restaurer · $date" else date,
+                            v.places.joinToString(" · ") { it.label } + " · ${v.copy.meta.files} fichiers" + if (v.copy.meta.fresh) " · installation neuve" else "",
+                            onClick = {
+                                if (busy) return@ActionRow
+                                if (armed666 != id) { armed666 = id; return@ActionRow }
+                                busy = true
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) { runCatching { Backup666.restore(context, v) }.getOrDefault(false) }
+                                    busy = false
+                                    armed666 = null
+                                    if (!ok) toast(context, "Cette version n'est plus lisible : rien n'a été changé")
+                                }
+                            }
+                        )
+                    }
+                }
             }
             item {
                 ActionRow("Choisir un fichier de sauvegarde…", "Après une réinstallation, ou une sauvegarde venue de l'autre Shield", onClick = {

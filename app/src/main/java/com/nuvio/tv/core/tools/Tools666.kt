@@ -11,14 +11,10 @@ import android.provider.MediaStore
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 private const val PREFS = "666tv_outils"
 
@@ -131,20 +127,60 @@ internal object Http666 {
 }
 
 /**
- * 666TV : sauvegarde complète (réglages, plugins et leurs configs, Mes applis, tombes…)
- * dans Téléchargements/666tv-sauvegarde.zip. Faite toute seule une fois par semaine.
+ * 666TV : sauvegarde complète (réglages, plugins et leurs configs, Mes applis, tombes…), chaque jour.
+ * 31/12 (lot 1) : trois emplacements, plusieurs versions datées, chaque copie relue et comparée. Les règles
+ * (testées) sont dans [Coffre666]. Une installation neuve ne se sauvegarde pas toute seule pendant 24 h.
  */
 object Backup666 {
-    const val FILE_NAME = "666tv-sauvegarde.zip"
-    // 11/11 : chaque jour (l'appli ne redémarre presque jamais : appelée aussi par la boucle de la cloche)
-    private const val WEEK_MS = 24L * 3600 * 1000
+    const val BASE = "666tv-sauvegarde"
+    const val FILE_NAME = "$BASE.zip"
+    const val KEEP_DISK = 7
+    const val KEEP_DOWNLOADS = 3
+    const val KEEP_APP = 1
 
-    fun lastBackupAt(context: Context): Long =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("last_backup", 0L)
+    enum class Place(val id: String, val label: String) {
+        DISK("disque", "Disque de la Shield du bas"),
+        DOWNLOADS("telechargements", "Téléchargements"),
+        APP("appli", "Dossier de l'appli")
+    }
+
+    enum class State { OK, ABSENT, FAILED }
+    data class Etat(val place: Place, val state: State, val at: Long, val detail: String)
+    data class Result(val files: Int, val skipped: Int, val etats: List<Etat>) {
+        val okCount: Int get() = etats.count { it.state == State.OK }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun lastBackupAt(context: Context): Long = prefs(context).getLong("last_backup", 0L)
+
+    /** Note, une seule fois, si cette installation est neuve, et lui donne son nom. */
+    @Synchronized
+    private fun line(context: Context, now: Long = System.currentTimeMillis()): String {
+        val p = prefs(context)
+        val known = p.getString("bk_line", null)
+        val line = known ?: if (p.getLong("last_backup", 0L) > 0L) Coffre666.OLD_LINE else java.util.UUID.randomUUID().toString().take(8)
+        val e = p.edit()
+        if (known == null) e.putString("bk_line", line)
+        // l'heure de la première ouverture, seulement quand l'horloge de la Shield est réglée
+        val born = p.getLong("bk_born", 0L)
+        if (line != Coffre666.OLD_LINE && now >= Coffre666.CLOCK_OK_MS && (born == 0L || born > now + Coffre666.DAY_MS)) e.putLong("bk_born", now)
+        e.apply()
+        return line
+    }
+
+    private fun bornAt(context: Context): Long = prefs(context).getLong("bk_born", 0L)
 
     fun autoBackupIfDue(context: Context) {
-        if (System.currentTimeMillis() - lastBackupAt(context) < WEEK_MS) return
-        runCatching { backup(context) }
+        val now = System.currentTimeMillis()
+        line(context, now)
+        val p = prefs(context)
+        val diskFailed = etat(context, Place.DISK)?.state.let { it != null && it != State.OK }
+        when (Coffre666.due(now, p.getLong("last_backup", 0L), bornAt(context), p.getLong("bk_try", 0L), diskFailed)) {
+            Coffre666.Due.NO -> return
+            Coffre666.Due.ALL -> runCatching { backup(context) }
+            Coffre666.Due.DISK_ONLY -> runCatching { backup(context, listOf(Place.DISK)) }
+        }
     }
 
     private fun roots(context: Context): List<Pair<String, File>> {
@@ -156,95 +192,198 @@ object Backup666 {
         )
     }
 
-    /** Crée la sauvegarde. Renvoie le nombre de fichiers sauvegardés. */
-    fun backup(context: Context): Int {
-        val bytes = ByteArrayOutputStream()
-        var count = 0
-        ZipOutputStream(bytes).use { zip ->
-            roots(context).forEach { (tag, dir) ->
-                if (!dir.isDirectory) return@forEach
-                dir.walkTopDown().filter { it.isFile }.forEach { f ->
-                    if (tag == "nobackup" && !f.name.startsWith("plugin_settings_666")) return@forEach
-                    if (f.name.endsWith(".tmp") || f.length() > 8L * 1024 * 1024) return@forEach
-                    zip.putNextEntry(ZipEntry(tag + "/" + f.relativeTo(dir).invariantSeparatorsPath))
-                    f.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
-                    count++
+    /** Crée la sauvegarde et la range partout. La date n'avance que si au moins une copie est vérifiée. */
+    @Synchronized
+    fun backup(context: Context, places: List<Place> = Place.entries): Result {
+        val now = System.currentTimeMillis()
+        val line = line(context, now)
+        prefs(context).edit().putLong("bk_try", now).apply()
+        val built = Coffre666.build(
+            sources = roots(context).map { (tag, dir) ->
+                Coffre666.Source(tag, dir) { f -> tag != "nobackup" || f.name.startsWith("plugin_settings_666") }
+            },
+            at = now, device = Build.DEVICE, app = runCatching { Maj666.myName(context) }.getOrDefault(""),
+            fresh = Coffre666.isFresh(now, bornAt(context)), line = line
+        )
+        val etats = places.map { place ->
+            val (state, detail) = runCatching {
+                when (place) {
+                    Place.APP -> shelfApp(context)?.let { of(Coffre666.store(it, BASE, built.data, KEEP_APP, now)) } ?: (State.ABSENT to "pas de stockage")
+                    Place.DOWNLOADS -> shelfDownloads(context)?.let { of(Coffre666.store(it, BASE, built.data, KEEP_DOWNLOADS, now)) } ?: (State.ABSENT to "pas possible sur cet Android")
+                    Place.DISK -> Sauvegarde666.afterBackup(context, built.data, now)
+                }
+            }.getOrElse { State.FAILED to (it.message ?: "erreur") }
+            Etat(place, state, now, detail)
+        }
+        val e = prefs(context).edit()
+        etats.forEach { e.putString("bk_etat_" + it.place.id, "${it.state.name}|${it.at}|${it.detail}") }
+        e.putInt("bk_sautes", built.meta.skipped)
+        if (places.size == Place.entries.size && etats.any { it.state == State.OK }) e.putLong("last_backup", now)
+        etats.firstOrNull { it.place == Place.DISK }?.let { d ->
+            if (d.state == State.OK) e.putLong("bk_disque_ok", now).putBoolean("bk_alerte", false)
+            else if (prefs(context).getLong("bk_disque_ok", 0L) == 0L) e.putLong("bk_disque_ok", now) // début du compte des 3 jours
+        }
+        e.apply()
+        return Result(built.meta.files, built.meta.skipped, etats)
+    }
+
+    private fun of(o: Coffre666.Outcome): Pair<State, String> = when (o) {
+        is Coffre666.Outcome.Ok -> State.OK to o.name
+        is Coffre666.Outcome.Failed -> State.FAILED to o.why
+    }
+
+    /** Résultat de la dernière copie à cet endroit (null si jamais essayé depuis cette version). */
+    fun etat(context: Context, place: Place): Etat? = runCatching {
+        val v = prefs(context).getString("bk_etat_" + place.id, null)?.split('|', limit = 3) ?: return null
+        Etat(place, State.valueOf(v[0]), v[1].toLong(), v[2])
+    }.getOrNull()
+
+    fun etats(context: Context): List<Etat> = Place.entries.mapNotNull { etat(context, it) }
+
+    /** Une ligne lisible par emplacement (écran Sauvegarde et Rapport). */
+    fun lines(context: Context): List<String> {
+        val day = java.text.SimpleDateFormat("EEE d MMM 'à' HH:mm", java.util.Locale.FRANCE)
+        val out = Place.entries.map { p ->
+            val e = etat(context, p)
+            when (e?.state) {
+                null -> "– ${p.label} : pas encore essayé"
+                State.OK -> "✓ ${p.label} : copie vérifiée, ${day.format(java.util.Date(e.at))}"
+                State.ABSENT -> "– ${p.label} : ${e.detail}"
+                State.FAILED -> "✗ ${p.label} : ${e.detail} (${day.format(java.util.Date(e.at))})"
+            }
+        }
+        val skipped = prefs(context).getInt("bk_sautes", 0)
+        return if (skipped > 0) out + "⚠ $skipped fichier(s) trop gros ou illisibles, pas sauvegardés" else out
+    }
+
+    /** Vrai une seule fois : 3 jours sans copie vérifiée sur le disque ; réarmé à la prochaine réussie. */
+    fun takeDiskAlert(context: Context, now: Long = System.currentTimeMillis()): Boolean {
+        val p = prefs(context)
+        if (!Coffre666.alertDue(now, p.getLong("bk_disque_ok", 0L), p.getBoolean("bk_alerte", false))) return false
+        p.edit().putBoolean("bk_alerte", true).apply()
+        return true
+    }
+
+    // ---------- Emplacements ----------
+
+    private fun shelfApp(context: Context): Coffre666.Shelf? =
+        context.getExternalFilesDir(null)?.let { Coffre666.FolderShelf(Place.APP.label, it, BASE) }
+
+    private fun shelfDownloads(context: Context): Coffre666.Shelf? =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) null else Downloads(context)
+
+    /** Téléchargements : le fichier reste « en attente » (invisible) tant qu'il n'est pas entièrement écrit. */
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    private class Downloads(private val context: Context) : Coffre666.Shelf {
+        override val label = Place.DOWNLOADS.label
+        private val resolver = context.contentResolver
+        private val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+
+        private fun rows(): List<Pair<Long, Coffre666.Slot>> {
+            val out = mutableListOf<Pair<Long, Coffre666.Slot>>()
+            resolver.query(
+                collection,
+                arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_MODIFIED, MediaStore.MediaColumns.SIZE),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?", arrayOf("$BASE%"), null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(1) ?: continue
+                    if (Coffre666.isMine(BASE, name)) out += c.getLong(0) to Coffre666.Slot(name, c.getLong(2) * 1000, c.getLong(3))
                 }
             }
+            return out
         }
-        val data = bytes.toByteArray()
-        // Copie 1 : dossier de l'appli (rapide à relire).
-        runCatching {
-            context.getExternalFilesDir(null)?.let { File(it, FILE_NAME).writeBytes(data) }
-        }
-        // Copie 2 : Téléchargements (survit à un « vider les données »).
-        runCatching { writeToDownloads(context, data) }
-        // Copie 3 (16/12, Super Frank) : sur le disque de 4 To de la Shield du bas (survit à une réinitialisation)
-        runCatching { Sauvegarde666.afterBackup(context, data) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong("last_backup", System.currentTimeMillis()).apply()
-        return count
-    }
 
-    private fun writeToDownloads(context: Context, data: ByteArray) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val resolver = context.contentResolver
-        findOwnDownload(context)?.let { runCatching { resolver.delete(it, null, null) } }
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
-        resolver.openOutputStream(uri)?.use { it.write(data) }
-    }
+        private fun uri(name: String): Uri? = rows().firstOrNull { it.second.name == name }
+            ?.let { android.content.ContentUris.withAppendedId(collection, it.first) }
 
-    private fun findOwnDownload(context: Context): Uri? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        return runCatching {
-            context.contentResolver.query(
-                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.MediaColumns._ID),
-                "${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-                arrayOf(FILE_NAME),
-                "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
-            )?.use { c ->
-                if (c.moveToFirst()) android.content.ContentUris.withAppendedId(
-                    MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0)
-                ) else null
-            }
+        override fun list(): List<Coffre666.Slot> = rows().map { it.second }
+        override fun read(name: String): ByteArray? = runCatching {
+            uri(name)?.let { u -> resolver.openInputStream(u)?.use { it.readBytes() } }
         }.getOrNull()
-    }
 
-    /** Ouvre la dernière sauvegarde trouvée sans rien demander (null si aucune). */
-    fun openLatest(context: Context): InputStream? {
-        findOwnDownload(context)?.let { uri ->
-            runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()?.let { return it }
-        }
-        val local = context.getExternalFilesDir(null)?.let { File(it, FILE_NAME) }
-        if (local != null && local.isFile) return local.inputStream()
-        // 16/12 : sinon celle gardée sur le disque de la Shield du bas
-        return runCatching { Sauvegarde666.latest(context) }.getOrNull()
-    }
-
-    /** Remet les fichiers en place puis redémarre 666TV. Renvoie false si la sauvegarde est illisible. */
-    fun restore(context: Context, input: InputStream): Boolean {
-        val rootByTag = roots(context).toMap()
-        val entries = mutableListOf<Pair<File, ByteArray>>()
-        ZipInputStream(input).use { zip ->
-            while (true) {
-                val e = zip.nextEntry ?: break
-                if (e.isDirectory) continue
-                val tag = e.name.substringBefore('/')
-                val rel = e.name.substringAfter('/', "")
-                val root = rootByTag[tag] ?: continue
-                if (rel.isBlank() || rel.contains("..")) continue
-                entries += File(root, rel) to zip.readBytes()
+        override fun write(name: String, data: ByteArray): Boolean {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
+            val uri = resolver.insert(collection, values) ?: return false
+            val ok = runCatching {
+                val fd = resolver.openFileDescriptor(uri, "w") ?: return@runCatching false
+                android.os.ParcelFileDescriptor.AutoCloseOutputStream(fd).use { it.write(data); it.fd.sync() }
+                val same = resolver.openInputStream(uri)?.use { it.readBytes() }?.contentEquals(data) == true
+                same && resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) > 0
+            }.getOrDefault(false)
+            if (!ok) runCatching { resolver.delete(uri, null, null) }
+            return ok
         }
-        if (entries.isEmpty()) return false
-        entries.forEach { (f, b) -> f.parentFile?.mkdirs(); f.writeBytes(b) }
+
+        override fun delete(name: String) { uri(name)?.let { resolver.delete(it, null, null) } }
+    }
+
+    // ---------- Retrouver et restaurer ----------
+
+    /** Une sauvegarde valide, et tous les endroits où elle est. */
+    data class Found(val copy: Coffre666.Copy, val where: List<Pair<Place, String>>) {
+        val places: List<Place> get() = where.map { it.first }.distinct()
+    }
+
+    /** Toutes les copies valides, la plus récente d'abord. Lit le disque et le réseau : jamais sur le fil de l'écran. */
+    fun versions(context: Context): List<Found> {
+        val all = Place.entries.flatMap { p -> runCatching { copiesAt(context, p) }.getOrDefault(emptyList()).map { p to it } }
+        return all.groupBy { (_, c) -> if (c.meta.device.isBlank()) "${c.name}|${c.meta.at}|${c.meta.bytes}" else "${c.meta.line}|${c.meta.at}" }
+            .values.map { g -> Found(g.first().second, g.map { (p, c) -> p to c.name }) }
+            .sortedByDescending { it.copy.meta.at }
+    }
+
+    private fun copiesAt(context: Context, place: Place): List<Coffre666.Copy> = when (place) {
+        Place.APP -> shelfApp(context)?.copies().orEmpty()
+        Place.DOWNLOADS -> shelfDownloads(context)?.copies().orEmpty()
+        Place.DISK -> Sauvegarde666.copies(context)
+    }
+
+    private fun readAt(context: Context, place: Place, name: String): ByteArray? = when (place) {
+        Place.APP -> shelfApp(context)?.read(name)
+        Place.DOWNLOADS -> shelfDownloads(context)?.read(name)
+        Place.DISK -> Sauvegarde666.read(context, name)
+    }
+
+    /** La meilleure copie, tous endroits confondus (jamais celle d'une installation neuve s'il y en a une autre). */
+    fun best(context: Context): Found? {
+        val v = versions(context)
+        return Coffre666.best(v.map { it.copy }, System.currentTimeMillis())?.let { b -> v.first { it.copy === b } }
+    }
+
+    /** Restaure cette version ; si un emplacement ne répond plus, essaie le suivant. */
+    fun restore(context: Context, found: Found): Boolean =
+        found.where.any { (p, name) -> readAt(context, p, name)?.let { restore(context, Coffre666.asStream(it)) } == true }
+
+    /** 31/12 : une sauvegarde d'avant existe alors que cette installation est neuve → à proposer (jamais lancée seule). */
+    suspend fun toOffer(context: Context): Found? {
+        val now = System.currentTimeMillis()
+        val mine = line(context, now)
+        if (mine == Coffre666.OLD_LINE) return null
+        val born = bornAt(context)
+        if (born > 0 && !Coffre666.isFresh(now, born)) return null
+        // le disque et l'autre Shield mettent un moment à être trouvés au premier démarrage
+        repeat(4) { i ->
+            if (i > 0) kotlinx.coroutines.delay(15_000)
+            runCatching { if (Sauvegarde666.needsPeer(context)) Lien666.findPeer() }
+            val old = versions(context).filter { it.copy.meta.line != mine }
+            val diskSeen = old.any { Place.DISK in it.places }
+            if (old.isNotEmpty() && (diskSeen || i == 3))
+                return Coffre666.best(old.map { it.copy }, System.currentTimeMillis())?.let { b -> old.first { it.copy === b } }
+        }
+        return null
+    }
+
+    /** Remet les fichiers en place puis redémarre 666TV. Renvoie false (rien de changé) si la sauvegarde est abîmée. */
+    @Synchronized
+    fun restore(context: Context, input: InputStream): Boolean {
+        val (_, entries) = Coffre666.open(input.readBytes(), 0L) ?: return false
+        if (!Coffre666.restoreFiles(Coffre666.targets(entries, roots(context).toMap()))) return false
         restart(context)
         return true
     }

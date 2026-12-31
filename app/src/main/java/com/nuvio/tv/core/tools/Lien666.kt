@@ -194,6 +194,9 @@ object Lien666 {
         return peer?.let { p -> get(p.base + path) }
     }
 
+    /** 31/12 : l'autre Shield, en la cherchant si besoin (installation neuve : elle n'est pas encore connue). */
+    suspend fun findPeer(): Peer? = withContext(Dispatchers.IO) { fetch("/version"); peer }
+
     @Volatile private var lastScanAt = 0L
 
     /**
@@ -364,24 +367,34 @@ object Lien666 {
             }
             // 16/12 (Super Frank) : la Shield du haut dépose sa sauvegarde de la nuit sur le disque d'en bas (seulement elle)
             if (session.method == Method.POST && session.uri == "/sauvegarde") {
-                val from = session.remoteIpAddress.orEmpty()
-                if (peer?.host != from) return@runCatching notFound()
+                if (!Coffre666.sameHost(peer?.host, session.remoteIpAddress)) return@runCatching notFound()
                 val len = session.headers["content-length"]?.toLongOrNull() ?: return@runCatching notFound()
                 if (len <= 0 || len > Sauvegarde666.MAX_BYTES) return@runCatching notFound()
                 val data = ByteArray(len.toInt())
                 var off = 0
                 while (off < data.size) { val n = session.inputStream.read(data, off, data.size - off); if (n < 0) break; off += n }
-                val ok = off == data.size && Sauvegarde666.writeOnDisk(app, session.parameters["d"]?.firstOrNull().orEmpty(), data)
-                return@runCatching newFixedLengthResponse(if (ok) Response.Status.OK else Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, if (ok) "ok" else "non")
+                val done = if (off == data.size) Sauvegarde666.writeOnDisk(app, session.parameters["d"]?.firstOrNull().orEmpty(), data) else Coffre666.Outcome.Failed("reçue en partie")
+                // 31/12 : l'empreinte de ce qui a vraiment été relu sur le disque, pas un simple « ok »
+                return@runCatching when (done) {
+                    null -> newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "non pas de disque branché en bas")
+                    is Coffre666.Outcome.Ok -> newFixedLengthResponse(Response.Status.OK, MIME_PLAINTEXT, "ok " + Coffre666.sha(data))
+                    is Coffre666.Outcome.Failed -> newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "non " + done.why)
+                }
             }
             if (session.method != Method.GET) return@runCatching notFound()
             val uri = session.uri
             // 16/12 : la sauvegarde d'une Shield, rendue à elle seule (après une réinitialisation)
             if (uri == "/sauvegarde") {
-                if (peer?.host != session.remoteIpAddress.orEmpty()) return@runCatching notFound()
-                val f = Sauvegarde666.diskFile(app, session.parameters["d"]?.firstOrNull().orEmpty())?.takeIf { it.isFile }
+                if (!Coffre666.sameHost(peer?.host, session.remoteIpAddress)) return@runCatching notFound()
+                val f = Sauvegarde666.diskFile(app, session.parameters["d"]?.firstOrNull().orEmpty(), session.parameters["n"]?.firstOrNull())
                     ?: return@runCatching notFound()
                 return@runCatching newFixedLengthResponse(Response.Status.OK, "application/zip", FileInputStream(f), f.length())
+            }
+            // 31/12 : les versions gardées pour cette Shield (dates seulement), rendues à elle seule
+            if (uri == "/sauvegardes") {
+                if (!Coffre666.sameHost(peer?.host, session.remoteIpAddress)) return@runCatching notFound()
+                return@runCatching newFixedLengthResponse(Response.Status.OK, "application/json",
+                    Sauvegarde666.listJson(app, session.parameters["d"]?.firstOrNull().orEmpty()).toString())
             }
             when {
                 // 12/11 : quelle version tourne ici (et un film est-il en cours ?) — pour Maj666
@@ -480,61 +493,120 @@ object Lien666 {
  * 16/12 (Super Frank, David) : la sauvegarde de chaque nuit (réglages, cerveau, mémoire, plugins) part aussi sur le
  * disque de 4 To de la Shield du bas, dans « Sauvegardes ». Celle du haut lui envoie la sienne par le réseau de la
  * maison. Si une Shield est réinitialisée, « Restaurer la dernière sauvegarde » la retrouve là. Rien ne sort de la maison.
+ * 31/12 (lot 1) : 7 versions par Shield, chacune relue après écriture ; la réponse de l'autre Shield est vérifiée.
+ * Reste compatible avec une autre Shield pas encore à jour (un seul fichier « frank-<Shield>.zip »).
  */
 object Sauvegarde666 {
     const val MAX_BYTES = 40L * 1024 * 1024
     private const val DIR = "Sauvegardes"
 
-    /** Règle pure (testée) : nom de fichier sûr pour une Shield. */
-    fun fileName(device: String): String? =
-        device.replace(Regex("[^A-Za-z0-9_-]"), "").take(40).takeIf { it.isNotBlank() }?.let { "frank-$it.zip" }
+    /** Règle pure (testée) : début du nom des fichiers d'une Shield. */
+    fun baseName(device: String): String? =
+        device.replace(Regex("[^A-Za-z0-9_-]"), "").take(40).takeIf { it.isNotBlank() }?.let { "frank-$it" }
 
-    fun diskFile(context: Context, device: String): File? {
-        val place = Record666.place(context)?.takeIf { it.usb } ?: return null
-        val name = fileName(device) ?: return null
-        return File(File(place.dir, DIR), name)
+    /** Règle pure (testée) : nom de fichier sûr pour une Shield (ancien nom, sans date). */
+    fun fileName(device: String): String? = baseName(device)?.let { "$it.zip" }
+
+    private fun dir(context: Context): File? = Record666.place(context)?.takeIf { it.usb }?.let { File(it.dir, DIR) }
+
+    private fun shelf(context: Context, device: String): Coffre666.Shelf? {
+        val d = dir(context) ?: return null
+        return Coffre666.FolderShelf("Disque", d, baseName(device) ?: return null)
     }
 
-    fun writeOnDisk(context: Context, device: String, data: ByteArray): Boolean = runCatching {
-        val f = diskFile(context, device) ?: return false
-        f.parentFile?.mkdirs()
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeBytes(data)
-        if (f.exists()) f.delete()
-        tmp.renameTo(f)
-    }.getOrDefault(false)
+    /** Le fichier demandé, ou la meilleure copie de cette Shield. */
+    fun diskFile(context: Context, device: String, name: String? = null): File? {
+        val s = shelf(context, device) ?: return null
+        val n = name?.takeIf { w -> s.list().any { it.name == w } }
+            ?: (if (name == null) Coffre666.best(s.copies(), System.currentTimeMillis())?.name else null) ?: return null
+        return File(dir(context) ?: return null, n).takeIf { it.isFile }
+    }
 
-    /** Après la sauvegarde de la nuit : sur le disque (en bas) ou envoyée à la Shield du bas (en haut). */
-    fun afterBackup(context: Context, data: ByteArray) {
-        if (data.isEmpty() || data.size > MAX_BYTES) return
-        if (writeOnDisk(context, Build.DEVICE, data)) return
-        val p = Lien666.peer ?: return
-        runCatching {
-            (URL(p.base + "/sauvegarde?d=" + java.net.URLEncoder.encode(Build.DEVICE, "UTF-8")).openConnection() as HttpURLConnection).run {
-                connectTimeout = 8_000; readTimeout = 60_000
-                requestMethod = "POST"; doOutput = true
-                setFixedLengthStreamingMode(data.size)
-                setRequestProperty("Content-Type", "application/zip")
-                try { outputStream.use { it.write(data) }; responseCode } finally { disconnect() }
-            }
+    fun listJson(context: Context, device: String): JSONArray = JSONArray().apply {
+        shelf(context, device)?.copies().orEmpty().forEach { c ->
+            put(Coffre666.toJson(c.meta).put("n", c.name).put("t", c.slot.time).put("size", c.slot.size))
         }
     }
 
-    /** La sauvegarde de cette Shield gardée sur le disque d'en bas (null s'il n'y en a pas). */
-    fun latest(context: Context): java.io.InputStream? {
-        diskFile(context, Build.DEVICE)?.takeIf { it.isFile }?.let { return it.inputStream() }
-        val p = Lien666.peer ?: return null
-        return runCatching {
-            val c = URL(p.base + "/sauvegarde?d=" + java.net.URLEncoder.encode(Build.DEVICE, "UTF-8")).openConnection() as HttpURLConnection
+    /** Null = pas de disque branché ici. */
+    @Synchronized
+    fun writeOnDisk(context: Context, device: String, data: ByteArray, now: Long = System.currentTimeMillis()): Coffre666.Outcome? {
+        val s = shelf(context, device) ?: return null
+        return Coffre666.store(s, baseName(device)!!, data, Backup666.KEEP_DISK, now)
+    }
+
+    fun needsPeer(context: Context): Boolean = dir(context) == null
+
+    private fun url(p: Lien666.Peer, path: String, extra: String = "") =
+        URL(p.base + path + "?d=" + java.net.URLEncoder.encode(Build.DEVICE, "UTF-8") + extra)
+
+    /** Après la sauvegarde de la nuit : sur le disque (en bas) ou envoyée à la Shield du bas (en haut). */
+    fun afterBackup(context: Context, data: ByteArray, now: Long): Pair<Backup666.State, String> {
+        when (val o = writeOnDisk(context, Build.DEVICE, data, now)) {
+            is Coffre666.Outcome.Ok -> return Backup666.State.OK to o.name
+            is Coffre666.Outcome.Failed -> return Backup666.State.FAILED to o.why
+            null -> Unit
+        }
+        if (data.size > MAX_BYTES) return Backup666.State.FAILED to "trop grosse pour être envoyée"
+        val p = Lien666.peer ?: return Backup666.State.ABSENT to "pas de disque ici, autre Shield pas trouvée"
+        return runCatching { send(p, data) }.getOrElse { Backup666.State.FAILED to "l'autre Shield n'a pas répondu ou a coupé" }
+    }
+
+    private fun send(p: Lien666.Peer, data: ByteArray): Pair<Backup666.State, String> {
+        val c = url(p, "/sauvegarde").openConnection() as HttpURLConnection
+        val (code, text) = try {
             c.connectTimeout = 8_000; c.readTimeout = 60_000
-            if (c.responseCode != 200) { c.disconnect(); null }
-            else {
-                val tmp = File(context.cacheDir, "sauvegarde_du_bas.zip")
-                c.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
-                c.disconnect()
-                tmp.inputStream()
-            }
-        }.getOrNull()
+            c.requestMethod = "POST"; c.doOutput = true
+            c.setFixedLengthStreamingMode(data.size)
+            c.setRequestProperty("Content-Type", "application/zip")
+            c.outputStream.use { it.write(data) }
+            val code = c.responseCode
+            code to runCatching { (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty().trim()
+        } finally { c.disconnect() }
+        val sha = Coffre666.sha(data)
+        return when {
+            code == 200 && text == "ok $sha" -> Backup666.State.OK to "vérifiée par l'autre Shield"
+            // autre Shield pas encore à jour : elle dit seulement « ok » → on relit ce qu'elle a gardé
+            code == 200 && text == "ok" ->
+                if (download(url(p, "/sauvegarde"))?.let { Coffre666.sha(it) } == sha) Backup666.State.OK to "relue sur l'autre Shield"
+                else Backup666.State.FAILED to "copie relue différente"
+            code == 404 -> Backup666.State.FAILED to "refusée par l'autre Shield"
+            text.startsWith("non ") -> Backup666.State.FAILED to text.removePrefix("non ").take(80)
+            else -> Backup666.State.FAILED to "refusée par l'autre Shield (code $code)"
+        }
+    }
+
+    private fun download(u: URL): ByteArray? = runCatching {
+        val c = u.openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = 8_000; c.readTimeout = 60_000
+            if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }
+        } finally { c.disconnect() }
+    }.getOrNull()
+
+    /** Les copies de cette Shield gardées sur le disque d'en bas (ici, ou par le réseau). */
+    fun copies(context: Context): List<Coffre666.Copy> {
+        shelf(context, Build.DEVICE)?.let { return it.copies() }
+        val p = Lien666.peer ?: return emptyList()
+        download(url(p, "/sauvegardes"))?.let { raw ->
+            runCatching {
+                val a = JSONArray(String(raw))
+                (0 until a.length()).map { i ->
+                    val o = a.getJSONObject(i)
+                    Coffre666.Copy(Coffre666.Slot(o.getString("n"), o.optLong("t"), o.optLong("size")), Coffre666.metaFromJson(o))
+                }
+            }.getOrNull()?.let { return it }
+        }
+        // autre Shield pas encore à jour : une seule copie, sans date connue
+        val name = fileName(Build.DEVICE) ?: return emptyList()
+        val data = download(url(p, "/sauvegarde")) ?: return emptyList()
+        return listOfNotNull(Coffre666.inspect(data, 0L)?.let { Coffre666.Copy(Coffre666.Slot(name, it.at, data.size.toLong()), it) })
+    }
+
+    fun read(context: Context, name: String): ByteArray? {
+        shelf(context, Build.DEVICE)?.let { return it.read(name) }
+        val p = Lien666.peer ?: return null
+        // une Shield pas à jour ignore « n » et rend sa seule copie
+        return download(url(p, "/sauvegarde", "&n=" + java.net.URLEncoder.encode(name, "UTF-8")))
     }
 }
-
