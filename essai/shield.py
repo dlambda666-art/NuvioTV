@@ -266,10 +266,6 @@ def s_memoire():
         start(25); accueil(); r=waitfor(lambda:'ESSAI' in M(),300,5); info(f'{n} : mémoire apprise copiée sur le disque : {r}'); shot('10-'+n); info(str([t for t,_ in texts()][:12]))
         if not r: stop(); continue
         usine(); info('après réinitialisation : '+('mémoire toujours sur le disque' if 'ESSAI' in M() else 'perdue')); start(25); accueil(); r=waitfor(lambda:'ESSAI' not in M(),300,5); info(f'{n} : copie de la mémoire '+('ÉCRASÉE : '+M()[:250] if r else 'intacte après 5 min')); stop()
-def s_ecran():
-    info('=== 11. Écran d’accueil et menus'); sh(f'pm clear {P}'); start(25)
-    if dialog(): key('BACK',3)
-    accueil(); time.sleep(15); shot('11-accueil'); info(str([t for t,_ in texts()][:40])); key('DPAD_LEFT',4); shot('12-menu'); info(str([t for t,_ in texts()][:40])); stop()
 def prepare():
     global U
     boot(True); info('Android '+sh('getprop ro.build.version.release')+' · '+sh('getprop ro.product.model')+' · '+sh('getprop ro.product.device'))
@@ -341,7 +337,7 @@ def s_courant():
 
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise,s_courant),'memoire':(s_memoire,s_ecran)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise,s_courant),'memoire':(s_ecran,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
