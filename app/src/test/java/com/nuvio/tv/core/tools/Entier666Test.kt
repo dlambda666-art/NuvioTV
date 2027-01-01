@@ -57,4 +57,42 @@ class Entier666Test {
         assertEquals(Entier666.Verdict.CUT, Entier666.verdict(1000, 1000, true, Entier666.Content.CUT))
         assertEquals(Entier666.Verdict.NOT_VIDEO, Entier666.verdict(1000, 1000, true, Entier666.Content.NOT_VIDEO))
     }
+
+    // ---------- 01/01 (lot 2, problème 7) ----------
+
+    private val mo = 1024L * 1024
+    private val go = 1024 * mo
+    private val ok = Entier666.Content.COMPLETE
+
+    @Test fun `archive a la place du film - jamais terminee`() {
+        for (sig in listOf(h(0x52, 0x61, 0x72, 0x21, 0x1A, 7, 0), h(0x50, 0x4B, 3, 4), h(0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C), h(0x1F, 0x8B, 8))) {
+            val c = content(sig + ByteArray(5000) { (it * 7).toByte() })
+            assertEquals(Entier666.Content.NOT_VIDEO, c)
+            assertEquals(Entier666.Verdict.NOT_VIDEO, Entier666.verdict(5000, 5000, true, c))
+        }
+    }
+
+    @Test fun `petit clip a la place du film - a verifier`() {
+        assertEquals("3 Mo au lieu de 4,0 Go", Entier666.doubt(3 * mo, 4 * go, false, ok))
+        assertEquals("3 Mo au lieu de 1,5 Go", Entier666.doubt(3 * mo, 3 * go / 2, true, ok))
+        assertEquals("tout petit fichier (3 Mo)", Entier666.doubt(3 * mo, 0, false, ok))
+        assertEquals("tout petit fichier (3 Mo)", Entier666.doubt(3 * mo, 0, true, ok))
+    }
+
+    @Test fun `bons fichiers - aucune alerte`() {
+        assertEquals(null, Entier666.doubt(4 * go, 4 * go, false, ok))
+        assertEquals(null, Entier666.doubt(3 * go, 4 * go, false, Entier666.Content.UNKNOWN))
+        assertEquals(null, Entier666.doubt(2 * go, 0, false, ok))
+        // le lien annonce la saison entière, le fichier est un seul épisode
+        assertEquals(null, Entier666.doubt(1 * go, 30 * go, true, ok))
+        // court-métrage annoncé petit et reçu petit
+        assertEquals(null, Entier666.doubt(40 * mo, 41 * mo, false, ok))
+        // pile à la moitié : on ne signale pas
+        assertEquals(null, Entier666.doubt(2 * go, 4 * go, false, ok))
+    }
+
+    @Test fun `ancien enregistrement coupe ou pas une video - a verifier`() {
+        assertEquals("il manque un morceau", Entier666.doubt(2 * go, 2 * go, false, Entier666.Content.CUT))
+        assertEquals("ce n'est pas une vidéo", Entier666.doubt(2 * go, 2 * go, false, Entier666.Content.NOT_VIDEO))
+    }
 }

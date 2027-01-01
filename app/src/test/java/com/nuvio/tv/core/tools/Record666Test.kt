@@ -133,4 +133,14 @@ class Record666Test {
         assertTrue(files.none { it.exists() })
         dir.deleteRecursively()
     }
+
+    @Test fun `a verifier - retenu dans la liste, et jamais efface tout seul`() {
+        val old = org.json.JSONArray("""[{"id":"tt1","url":"","path":"/x/a.mkv","status":"DONE","total":9,"watchedAt":1}]""")
+        val avant = Record666.fromJson(old).single()
+        assertEquals(null, avant.doubt); assertEquals(false, avant.checked)          // liste d'une version d'avant
+        assertTrue(Record666.shouldAutoDelete(avant, 10L * 24 * 3600 * 1000))
+        val louche = avant.copy(doubt = "3 Mo au lieu de 4,0 Go", checked = true, announced = 4_000_000_000L)
+        assertEquals(listOf(louche), Record666.fromJson(Record666.toJson(listOf(louche))))
+        org.junit.Assert.assertFalse(Record666.shouldAutoDelete(louche, 10L * 24 * 3600 * 1000))
+    }
 }

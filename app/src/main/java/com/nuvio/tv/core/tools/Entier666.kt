@@ -27,6 +27,29 @@ object Entier666 {
         else -> Verdict.CONFIRM
     }
 
+    private const val MIN_FILM = 150L * 1024 * 1024
+    private const val MIN_EPISODE = 50L * 1024 * 1024
+
+    /**
+     * 01/01 (lot 2, problème 7) — règle pure : ce fichier entier est-il quand même louche ? Null : non. Sinon, pourquoi.
+     * Un fichier louche est GARDÉ et signalé « à vérifier », jamais refusé ni effacé.
+     * [announced] = taille annoncée par le lien choisi (0 = inconnue). Pour un épisode, elle peut être celle de la
+     * saison entière : elle ne compte que si le fichier est aussi tout petit.
+     */
+    fun doubt(size: Long, announced: Long, episode: Boolean, content: Content): String? {
+        val tiny = size < (if (episode) MIN_EPISODE else MIN_FILM)
+        return when {
+            content == Content.NOT_VIDEO -> "ce n'est pas une vidéo"
+            content == Content.CUT -> "il manque un morceau"
+            announced > 0 && size < announced / 2 && (tiny || !episode) -> "${say(size)} au lieu de ${say(announced)}"
+            announced <= 0 && tiny -> "tout petit fichier (${say(size)})"
+            else -> null
+        }
+    }
+
+    private fun say(bytes: Long): String =
+        if (bytes >= 1024L * 1024 * 1024) String.format(java.util.Locale.FRANCE, "%.1f Go", bytes / 1073741824.0) else "${bytes / 1048576} Mo"
+
     /** Lit seulement les en-têtes (quelques octets, même pour 50 Go). */
     fun content(f: File): Content = runCatching {
         RandomAccessFile(f, "r").use { r ->
@@ -40,13 +63,17 @@ object Entier666 {
                     val size = (0..3).fold(0L) { a, i -> a or ((head[4 + i].toLong() and 0xFF) shl (8 * i)) }
                     if (size + 8 > len) Content.CUT else Content.UNKNOWN
                 }
-                isText(head) -> Content.NOT_VIDEO
+                isText(head) || isArchive(head) -> Content.NOT_VIDEO
                 else -> Content.UNKNOWN
             }
         }
     }.getOrDefault(Content.UNKNOWN)
 
     private fun starts(b: ByteArray, vararg v: Int) = v.indices.all { (b[it].toInt() and 0xFF) == v[it] }
+
+    /** rar, zip, 7z, gz : jamais une vidéo. */
+    private fun isArchive(b: ByteArray) = starts(b, 0x52, 0x61, 0x72, 0x21, 0x1A, 0x07) || starts(b, 0x50, 0x4B, 0x03, 0x04) ||
+        starts(b, 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C) || starts(b, 0x1F, 0x8B, 0x08)
 
     private fun isText(b: ByteArray): Boolean {
         val first = b.firstOrNull { it.toInt() !in setOf(9, 10, 13, 32) }?.toInt()?.toChar() ?: return false

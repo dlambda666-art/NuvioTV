@@ -243,6 +243,7 @@ fun Records666Screen(
                 onRetry = { menuFor = null; Record666.retry(context, r.id) },
                 onDelete = { menuFor = null; Record666.delete(context, r.id) },
                 onToggleKeep = { menuFor = null; Record666.setKeep(context, r.id, !r.keep) },
+                onChecked = { menuFor = null; Record666.clearDoubt(context, r.id) },
                 onDismiss = { menuFor = null }
             )
         }
@@ -419,6 +420,8 @@ private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit,
         )
         val now = System.currentTimeMillis()
         when {
+            // 01/01 (lot 2) : fichier louche, gardé quand même
+            r.doubt != null -> Text("⚠ à vérifier", color = Color(0xFFE8B04A), fontSize = 13.sp)
             r.watchedAt > 0 && r.keep -> Text("Vu ✓ · 📌 gardé", color = RGreen, fontSize = 13.sp)
             r.watchedAt > 0 -> {
                 val left = ((Record666.AUTO_DELETE_AFTER_MS - (now - r.watchedAt)) / (24L * 3600 * 1000)).coerceAtLeast(0) + 1
@@ -440,7 +443,7 @@ private fun ReadyCard(r: Record666.Rec, modifier: Modifier, onClick: () -> Unit,
 private fun hasDetail666(r: Record666.Rec): Boolean = r.contentId?.substringBefore(':')?.let { it.startsWith("tt") || it.startsWith("tmdb") } == true
 
 @Composable
-private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDetail: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit, onToggleKeep: () -> Unit, onDismiss: () -> Unit, far: Boolean = false) {
+private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDetail: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit, onToggleKeep: () -> Unit, onDismiss: () -> Unit, far: Boolean = false, onChecked: () -> Unit = {}) {
     val first = remember { FocusRequester() }
     // 666TVF (11/11) : Shield du haut → les enregistrements d'en bas, lus par le réseau de la maison
     var remote by remember { mutableStateOf<List<Record666.Rec>?>(null) }
@@ -457,6 +460,10 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 .border(2.dp, RMauve, RoundedCornerShape(16.dp)).padding(24.dp)
         ) {
             Text(r.label, color = Color(0xFFF2EFE9), fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+            if (r.doubt != null) Text(
+                "⚠ À vérifier : ${r.doubt}. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.",
+                color = Color(0xFFE8B04A), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)
+            )
             Spacer(Modifier.height(16.dp))
             var firstUsed = false
             fun Modifier.firstOnce(): Modifier = if (!firstUsed) { firstUsed = true; this.focusRequester(first) } else this
@@ -482,6 +489,12 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                         if (r.keep) "Ne plus garder (effacé 3 jours après l'avoir vu)" else "📌  Garder (jamais effacé tout seul)",
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                     )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (r.doubt != null && !far) {
+                Button(onClick = onChecked, colors = colors, modifier = Modifier.fillMaxWidth().firstOnce()) {
+                    Text("✓  C'est bon, enlever l'alerte", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(10.dp))
             }
