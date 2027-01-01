@@ -112,9 +112,11 @@ class VfWatcher666 @Inject constructor(
                 val year666 = names[id]?.released?.year
                 val texts = res.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
                     .filterNot { com.nuvio.tv.core.player.StreamAutoPlaySelector.otherYear666(it, year666) }
-                Groups666.observe(texts)
-                if (texts.any { FrankVf666.isSureVfRelease(it) }) sure = true
-                texts.any { isCryRelease(it, listOfNotNull(names[id]?.name)) }
+                // 01/01 (lot 3) : les autres noms du film ne sont demandés que si « French » peut venir du titre
+                val titles666 = listOfNotNull(names[id]?.name) + if (texts.any { TitreVf666.doubtful(it) }) Titres666.of(id) else emptySet()
+                Groups666.observe(texts, titles666)
+                if (texts.any { FrankVf666.isSureVfRelease(it, titles666) }) sure = true
+                texts.any { isCryRelease(it, titles666) }
             }
             // 666TVF (13/11) : Clayface a crié en plein cinéma (French-Stream : VF en CAM). Un film étranger
             // encore en salle, sans aucune sortie VOD / Blu-ray : une « VF » en HD n'est qu'un son de salle ou un faux.
@@ -229,10 +231,11 @@ class VfWatcher666 @Inject constructor(
             val answer = got ?: return
             if (!answer.complete && busy()) return
             val texts = answer.results.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
-            Groups666.observe(texts)
             // 30/12 (Cat Cam) : les noms du film ne sont demandés que si un « CAM » est vu
-            val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) }) Titres666.of(imdb) else emptySet()
-            if (texts.any { FrankVf666.isSureVfRelease(it) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
+            // 01/01 (lot 3) : ou si « French » peut venir du titre
+            val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) || TitreVf666.doubtful(it) }) Titres666.of(imdb) else emptySet()
+            Groups666.observe(texts, titles)
+            if (texts.any { FrankVf666.isSureVfRelease(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
             // 22/11 : le cavalier a répondu sans aucune release VF → une VF « plateforme » à confirmer sort des listes
             // 01/01 (lot 2, problème 6) : … mais seulement s'il a VRAIMENT répondu ; sinon on revérifie plus tard
             else if (answer.complete) VfCheck666.refute(imdb)
@@ -278,7 +281,7 @@ class VfWatcher666 @Inject constructor(
                 if (!down.note(scraper.id, answer)) complete = false
                 if (answer.complete) answered = true
                 val res = answer.results
-                res.any { r -> isSeriesCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), c.season) }
+                res.any { r -> isSeriesCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), c.season, listOf(c.name)) }
             }
             if (busy()) { prefs.edit().putStringSet("series_done", done).apply(); return }
             if (cry) {
@@ -631,7 +634,7 @@ class VfWatcher666 @Inject constructor(
 
         /** Règle pure (testée) : release qui fait crier — VF sûre, 1080p ou 4K (HDLight compris), pas de 720p ni de CAM. */
         fun isCryRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
-            FrankVf666.isSureVfRelease(text) && HD.containsMatchIn(text!!) &&
+            FrankVf666.isSureVfRelease(text, titles) && HD.containsMatchIn(text!!) &&
                 // 30/12 (Cat Cam) : le « Cam » du titre n'est pas une version cinéma
                 !LOW.containsMatchIn(TitreCam666.without(text, titles, LOW))
 
@@ -723,8 +726,9 @@ class VfWatcher666 @Inject constructor(
          * Règle pure (testée) : release qui fait crier le guetteur séries — comme un film (VF sûre, 1080p/4K)
          * ET de la bonne saison (épisode 1 ou pack de la saison) : jamais la VF d'une vieille saison.
          */
-        fun isSeriesCryRelease(text: String?, season: Int): Boolean {
-            if (!isCryRelease(text)) return false
+        fun isSeriesCryRelease(text: String?, season: Int, titles: Collection<String> = emptyList()): Boolean {
+            // 01/01 (lot 3) : le titre ne sert ici que pour « French » (les filtres CAM / 720p ne changent pas)
+            if (!isCryRelease(text) || TitreVf666.fooled(text, titles)) return false
             val t = text!!
             SEASON_EP.find(t)?.let { m -> return m.groupValues[1].toInt() == season && m.groupValues[2].toInt() == 1 }
             SEASON_ONLY.find(t)?.let { m ->

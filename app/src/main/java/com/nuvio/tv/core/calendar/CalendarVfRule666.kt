@@ -20,12 +20,16 @@ object CalendarVfRule666 {
     private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)""")
 
     /** Règle pure (testée). [airDates] = jours de diffusion admis (US et France). */
-    fun counts(text: String, quality: String?, season: Int?, episode: Int?, airDates: Set<LocalDate>): Boolean =
-        rejectReason(text, quality, season, episode, airDates) == null
+    fun counts(text: String, quality: String?, season: Int?, episode: Int?, airDates: Set<LocalDate>,
+               titles: Collection<String> = emptyList()): Boolean =
+        rejectReason(text, quality, season, episode, airDates, titles) == null
 
     /** 26/11 : la raison pour laquelle un résultat ne compte pas (pour le Rapport), ou null s'il compte. */
-    fun rejectReason(text: String, quality: String?, season: Int?, episode: Int?, airDates: Set<LocalDate>): String? {
+    fun rejectReason(text: String, quality: String?, season: Int?, episode: Int?, airDates: Set<LocalDate>,
+                     titles: Collection<String> = emptyList()): String? {
         if (UNSURE.containsMatchIn(text)) return "VF pas sûre"
+        // 01/01 (lot 3) : « The.French.Toast » en anglais, étiqueté VF par le cavalier à cause du titre
+        if (com.nuvio.tv.core.tools.TitreVf666.fooled(text, titles)) return "« French » du titre, pas une VF"
         if (season != null && episode != null) {
             val eps = EPISODE.findAll(text).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }.toList()
             if (eps.isNotEmpty() && eps.none { (s, e) -> s == season && e == episode }) return "autre épisode"

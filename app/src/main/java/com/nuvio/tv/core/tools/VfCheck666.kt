@@ -257,7 +257,7 @@ object VfCheck666 {
         // 3. 18/12 : les nouveautés VF des trackers (YggReborn, C411), à la place de French-Stream (retiré)
         val titles = listOf(d.optString("title").ifBlank { d.optString("name") }, d.optString("original_title").ifBlank { d.optString("original_name") })
             .filter { it.isNotBlank() }.distinctBy { canon(it) }
-        val tag = if (!series && titles.any { TrackerNews666.hasVf(canon(it), year) }) Tag.DUB else Tag.NONE
+        val tag = if (!series && titles.any { TrackerNews666.hasVf(canon(it), year, titles) }) Tag.DUB else Tag.NONE
         store(ids, tag, recent)
         // 4. dernier recours de Frank : tes sources de liens, en douce (le 1er cavalier, quand tu ne regardes rien)
         if (!isVf(tag) && imdb.startsWith("tt")) enqueueStreamCheck(imdb, if (series) "series" else "movie")

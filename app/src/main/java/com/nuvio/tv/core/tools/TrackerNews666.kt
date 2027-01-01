@@ -35,6 +35,7 @@ object TrackerNews666 {
         if (!VF.containsMatchIn(r)) return null
         if (VOSTFR_ONLY.containsMatchIn(r) && !Regex("""(?i)\bMULTI\b|\bTRUEFRENCH\b|\bVFF\b""").containsMatchIn(r)) return null
         if (!HD.containsMatchIn(r)) return null
+        if (TitreVf666.fooled(r)) return null   // 01/01 (lot 3) : le « French » du titre n'est pas une VF
         val y = YEAR.find(r) ?: return null
         // 30/12 (Cat Cam) : avant l'année, c'est le titre (sauf si la langue y est déjà : « Film.FRENCH.CAM.2026 »)
         val head = r.substring(0, y.range.first)
@@ -58,7 +59,7 @@ object TrackerNews666 {
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
             Item(o.optString("t"), o.optInt("y").takeIf { it > 0 }, o.optString("r")) to o.optLong("at")
-        }
+        }.filterNot { TitreVf666.fooled(it.first.release) }   // 01/01 (lot 3) : gardés à tort avant la règle
     }.getOrDefault(emptyList())
 
     /** Ajoute ce que les trackers viennent de montrer (titres nouveaux en tête). Renvoie les titres nouveaux. */
@@ -81,8 +82,8 @@ object TrackerNews666 {
     fun latest(max: Int): List<Item> = load().take(max).map { it.first }
 
     /** Ce film (titre normalisé, année) est-il passé en VF sur les trackers ces 30 derniers jours ? */
-    fun hasVf(canonTitle: String, year: Int?): Boolean = load().any { (it, _) ->
-        VfCheck666.canon(it.title) == canonTitle && (year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1)
+    fun hasVf(canonTitle: String, year: Int?, titles: Collection<String> = emptyList()): Boolean = load().any { (it, _) ->
+        VfCheck666.canon(it.title) == canonTitle && !TitreVf666.fooled(it.release, titles) && (year == null || it.year == null || kotlin.math.abs(it.year - year) <= 1)
     }
 
     fun fresh(now: Long = System.currentTimeMillis()): Boolean = now - (prefs()?.getLong("read_at", 0L) ?: 0L) < 3 * 3_600_000L

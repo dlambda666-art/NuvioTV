@@ -533,7 +533,8 @@ class StreamScreenViewModel @Inject constructor(
                 val availableAddons = mergedAddonStreams.map { it.addonName }
                 // 666TVF (09/11) : les noms de releases vus apprennent à la Shield quels groupes ont la VF.
                 if (isAllLoaded) com.nuvio.tv.core.tools.Groups666.observe(
-                    allStreams.flatMap { st -> listOfNotNull(st.title, st.description).flatMap { it.lines() } }
+                    allStreams.flatMap { st -> listOfNotNull(st.title, st.description).flatMap { it.lines() } },
+                    listOfNotNull(title, contentName)
                 )
                 // Auto-select only after all addons have responded or the
                 // configured timeout has elapsed. This gives slower addons a

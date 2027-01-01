@@ -522,7 +522,7 @@ class AutoRecord666 @Inject constructor(
         /** Règle pure (testée) : un film trouvé par le guetteur — comme un épisode, et en VF sûre seulement. */
         fun pickFilm(streams: List<Stream>, roomBytes: Long, year: Int? = null, titles: Collection<String> = emptyList()): List<Stream> =
             pickAll(streams, null, null, roomBytes, titles).filter {
-                FrankVf666.isSureVfRelease(textOf(it)) && yearOk(textOf(it), year) &&
+                FrankVf666.isSureVfRelease(textOf(it), titles) && yearOk(textOf(it), year) &&
                     // 14/12 : pas un autre film au titre proche (« The Runner » au lieu de « Runner »)
                     !com.nuvio.tv.core.player.StreamAutoPlaySelector.otherFilm666(
                         com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), titles)
@@ -552,7 +552,7 @@ class AutoRecord666 @Inject constructor(
                     UHD.containsMatchIn(t) -> "en 4K"
                     LOW.containsMatchIn(TitreCam666.without(t, titles, LOW)) -> "en 720p ou moins"
                     "1080" !in t -> "pas en 1080p"
-                    t.contains("VF ?") || (film && !FrankVf666.isSureVfRelease(t)) -> "sans VF sûre"
+                    t.contains("VF ?") || (film && !FrankVf666.isSureVfRelease(t, titles)) -> "sans VF sûre"
                     size > 0L && size < 300L * 1024 * 1024 -> "trop petits"
                     size > roomBytes -> "trop gros pour la place"
                     StreamAutoPlaySelector.autoPlayBlocked(s, season, episode) -> "autre épisode"

@@ -61,14 +61,15 @@ object Groups666 {
     private fun entry(g: String) = groups.getOrPut(g) { Entry() }
 
     /** Noms de releases vus dans une liste de liens. */
-    fun observe(titles: List<String?>) {
+    fun observe(titles: List<String?>, names: Collection<String> = emptyList()) {
         var changed = false
         synchronized(groups) {
             for (t in titles) {
                 val text = t.orEmpty()
                 val g = groupOf(text) ?: continue
                 if (SUB_ONLY.containsMatchIn(text) && !FR_TAG.containsMatchIn(text.replace(SUB_ONLY, ""))) continue
-                if (FR_TAG.containsMatchIn(text)) { entry(g).fr++; changed = true }
+                // 01/01 (lot 3) : « The.French.Dispatch…-SPARKS » en anglais ne fait pas de SPARKS un groupe français
+                if (FR_TAG.containsMatchIn(text) && !TitreVf666.fooled(text, names)) { entry(g).fr++; changed = true }
                 else if (OTHER_DUB.containsMatchIn(text)) { entry(g).other++; changed = true }
             }
         }

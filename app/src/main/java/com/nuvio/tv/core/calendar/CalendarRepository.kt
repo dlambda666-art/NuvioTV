@@ -454,7 +454,7 @@ class CalendarRepository @Inject constructor(
                             // 18/12 : écarté par « Pas le bon épisode »
                             com.nuvio.tv.core.tools.Savoir666.wrongNow(episode.seriesId, ps, pe, result.title.lineSequence().firstOrNull()) -> "pas le bon épisode (dit par David)"
                             // 666TVF (07/11) : bon épisode, bonne date, pas de VOSTFR, pas de 720p
-                            else -> CalendarVfRule666.rejectReason(text666, result.quality, ps, pe, airDates666)
+                            else -> CalendarVfRule666.rejectReason(text666, result.quality, ps, pe, airDates666, listOfNotNull(episode.seriesName, episode.title))
                         }
                         if (reason != null) rejected666[reason] = (rejected666[reason] ?: 0) + 1
                         reason == null

@@ -96,6 +96,18 @@ class AutoRecord666Test {
         assertTrue(AutoRecord666.pickFilm(list, 2 * GB).isEmpty())
     }
 
+    // 01/01 (lot 3, problème 3) : « French » dans le titre
+    @Test fun `film au titre piege - la VO attend, VFQ et FRENCH s'enregistrent`() {
+        val list = listOf(
+            s("The.French.Dispatch.2021.1080p.BluRay.x264-SPARKS", 5 * GB),
+            s("The.French.Dispatch.2021.MULTi.VFQ.1080p.BluRay-FW", 5 * GB),
+            s("The.French.Dispatch.2021.FRENCH.1080p.WEB-FW", 5 * GB)
+        )
+        val titles = setOf("The French Dispatch")
+        assertEquals(list.drop(1).map { it.name }, AutoRecord666.pickFilm(list, 3000 * GB, 2021, titles).map { it.name })
+        assertTrue(AutoRecord666.whyNone(list.take(1), 3000 * GB, true, 2021, titles).contains("sans VF sûre"))
+    }
+
     @Test fun `piege Street Fighter - le dessin anime ne passe pas pour le film de 2026`() {
         org.junit.Assert.assertFalse(AutoRecord666.yearOk("Street Fighter II The Animated Movie 1994 FRENCH 1080p BluRay x264", 2026))
         org.junit.Assert.assertFalse(AutoRecord666.yearOk("Street.Fighter.FRENCH.1080p.WEB.x264", 2026))

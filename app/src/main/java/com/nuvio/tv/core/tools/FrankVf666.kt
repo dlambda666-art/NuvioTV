@@ -17,9 +17,12 @@ object FrankVf666 {
     private val SURE_VF = Regex("""(?i)(?<![a-z0-9])(TRUE[ ._-]?FRENCH|FRENCH|VFF|VFQ|VF2|VFI)(?![a-z0-9])""")
     private val UNSURE = Regex("""(?i)VF ?\?|(?<![a-z0-9])(VOST(FR)?|STFR|SUB[ ._-]?FRENCH|FRENCH[ ._-]?(SUBS?|SUBBED|SUBTITLES?))(?![a-z0-9])""")
 
-    /** Vrai si le nom de la release annonce une VF sûre (pas un MULTi incertain). */
-    fun isSureVfRelease(text: String?): Boolean =
-        !text.isNullOrBlank() && SURE_VF.containsMatchIn(text) && !UNSURE.containsMatchIn(text)
+    /**
+     * Vrai si le nom de la release annonce une VF sûre (pas un MULTi incertain).
+     * 01/01 (lot 3) : [titles] = les noms connus du titre ; le « French » du titre ne compte pas.
+     */
+    fun isSureVfRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
+        !text.isNullOrBlank() && SURE_VF.containsMatchIn(text) && !UNSURE.containsMatchIn(text) && !TitreVf666.fooled(text, titles)
 
     /** Identifiant que Frank comprend : tt… (IMDb) seulement. */
     fun frankId(contentId: String?): String? =
