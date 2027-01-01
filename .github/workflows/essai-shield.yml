@@ -9,7 +9,7 @@ permissions:
 jobs:
   shield:
     name: Android TV 11 simulé (${{ matrix.g }})
-    strategy: { fail-fast: false, matrix: { g: [films] } }
+    strategy: { fail-fast: false, matrix: { g: [maj] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
