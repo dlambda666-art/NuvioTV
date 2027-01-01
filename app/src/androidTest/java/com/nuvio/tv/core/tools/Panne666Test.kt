@@ -65,6 +65,7 @@ class Panne666Test {
         mode == "panne" -> 502 to "Bad gateway"
         mode == "maintenance" -> 200 to "<!DOCTYPE html><html>Maintenance</html>"
         mode == "vf" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/v.mkv"}]}"""
+        mode == "episode" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.S02E03.VFQ.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/e.mkv"}]}"""
         else -> 200 to """{"streams":[]}"""
     }
 
@@ -212,6 +213,79 @@ class Panne666Test {
         assertEquals("pas de « pas encore de VF »", null, guet.getString("ple_log_99", null)); assertTrue(minutes("ple_at", VfWatcher666.PLE_INTERVAL_MS) in 28..30)
         guet.edit().remove("ple_at").commit(); mode = "vide"; watcher.plePass { false }
         assertTrue("vraie réponse : noté", guet.getString("ple_log_99", null) != null); assertTrue(minutes("ple_at", VfWatcher666.PLE_INTERVAL_MS) in 118..120)
+    }
+
+    // ---------- 01/01/2027 (lot 3) ----------
+
+    private val day = 24L * 3600_000
+    private fun perime(m: String) = runBlocking {
+        mode = m; asked.clear(); vf.edit().remove("apres:$film").commit(); guet.edit().remove("perime_n").commit()
+        watcher.perimePass { false }; say("périmé, $m → ${vf.getString(film, null)} · doute ${vf.getLong("doute:$film", 0L)} · retrait ${vf.getLong("retire:$film", 0L)} · demandes ${asked.size}")
+    }
+
+    @Test fun i_vf_perimee_deux_fois_sept_jours() {
+        val now = System.currentTimeMillis(); val auto = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
+        install("/deux"); VfCheck666.essaiFiche = VfCheck666.Fiche(false, false, null, null)
+        vf.edit().clear().putBoolean("mig_2211", true).putString(film, "DUB|${now - 40 * day}").commit()
+        val queue = """[{"id":"tt9999999","name":"Autre (2026)","poster":"","tries":2,"next":${now + day},"why":"","gave":0}]"""
+        auto.edit().putString("films", queue).putStringSet("films_seen", setOf(film, "tt9999999")).commit()
+        guet.edit().putStringSet("vf_known", setOf(film, "tt9999999")).commit()
+        perime("panne"); assertEquals("DUB", verdict()); assertEquals("une panne ne note rien", 0L, vf.getLong("doute:$film", 0L))
+        perime("wastream"); assertEquals("un seul cavalier manque : rien", 0L, vf.getLong("doute:$film", 0L)); assertEquals("DUB", verdict())
+        perime("vide"); assertEquals("1re fois : toujours en VF", "DUB", verdict()); assertTrue(vf.getLong("doute:$film", 0L) > 0); assertEquals("les deux ont répondu", 2, asked.size)
+        perime("vide"); assertEquals("pas avant 7 jours", 0, asked.size); assertEquals("DUB", verdict())
+        vf.edit().putLong("doute:$film", now - 8 * day).commit()
+        perime("wastream"); assertEquals("8 jours après, un cavalier en panne : rien", "DUB", verdict())
+        perime("vide"); assertEquals("2e fois complète : retirée", "NONE", verdict()); assertTrue(vf.getLong("retire:$film", 0L) > 0)
+        assertEquals("la file d'enregistrement ne bouge pas", queue, auto.getString("films", ""))
+        assertEquals("ce film peut recrier", setOf("tt9999999"), guet.getStringSet("vf_known", null)); assertEquals(setOf("tt9999999"), auto.getStringSet("films_seen", null))
+        // l'autre Shield renvoie son ancienne VF
+        VfCheck666.importVf(org.json.JSONObject().put(film, "DUB|${now - 40 * day}")); assertEquals("elle ne revient pas", "NONE", verdict())
+        assertTrue(VfCheck666.exportVf().has("retire:$film"))
+        // une vraie VF sort : cri et file d'enregistrement
+        guet.edit().putBoolean("named_v2", true).putBoolean("tmdb_v1", true).putBoolean("tmdb_baseline", true).putBoolean("horror_baseline", true)
+            .putLong("cinema_clean_at", now).putLong("tracker_at", now).remove("fresh").commit()
+        watcher.essai666 = listOf(film); films("vf"); val cri = watcher.takePendingFresh(); say("cri : $cri")
+        assertEquals(listOf(film), cri.map { it.imdbId }); assertEquals("DUB", verdict()); assertEquals(0L, vf.getLong("retire:$film", 0L))
+        field<AutoRecord666>(activity, "autoRecord666").offerFilms(cri); assertTrue(auto.getString("films", "")!!.contains(film))
+        // entendue à la lecture : définitive
+        vf.edit().putString(film, "DUB|${now - 400 * day}|h").commit(); perime("vide"); assertEquals(0, asked.size); assertEquals("DUB", verdict())
+        auto.edit().remove("films").remove("films_seen").commit(); VfCheck666.essaiFiche = null
+    }
+
+    @Test fun j_film_vf_des_jours_apres() = runBlocking {
+        assumeTrue(Record666.place(context)?.usb == true); Record666.init(context)
+        val auto: AutoRecord666 = field(activity, "autoRecord666"); val p = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
+        val gave = System.currentTimeMillis() - 9 * day
+        p.edit().putString("films", """[{"id":"$film","name":"Essai Panne (2026)","poster":"","tries":8,"next":0,"why":"","gave":$gave}]""").commit()
+        mode = "vide"; auto.runOnce({ false }); val o = org.json.JSONArray(p.getString("films", "[]")).getJSONObject(0); say("9 jours, rien → $o")
+        assertEquals("toujours guetté", gave, o.getLong("gave")); assertTrue((o.getLong("next") - System.currentTimeMillis()) / 3600_000 in 11..12)
+        mode = "vf"; asked.clear(); auto.runOnce({ false }); assertEquals("pas avant 12 h", 0, asked.size)
+        p.edit().putString("films", p.getString("films", "")!!.replace(Regex("\"next\":\\d+"), "\"next\":0")).commit()
+        auto.runOnce({ false }); val r = Record666.items.value.firstOrNull { it.contentId == film }; say("VF arrivée → ${r?.label} ${r?.status} · file ${p.getString("films", "")}")
+        assertTrue("enregistrement lancé", r != null); assertEquals("[]", p.getString("films", ""))
+        Record666.delete(context, r!!.id); Unit
+    }
+
+    @Test fun k_episode_passage_du_dixieme_jour() = runBlocking {
+        val cal: CalendarRepository = field(activity, "calendarRepository"); val now = System.currentTimeMillis()
+        val rythme = { context.getSharedPreferences("666tv_rythme_1", Context.MODE_PRIVATE) }
+        rythme().edit().clear().commit()
+        fun ep(id: String, hours: Long) = CalendarEpisode(seriesId = id, seriesName = "Essai Panne", poster = null, season = 2, episode = 3, title = null,
+            airInstant = Instant.ofEpochMilli(now - hours * 3600_000), addonBaseUrl = null, videoId = "$id:2:3")
+        suspend fun tour(m: String, e: CalendarEpisode): List<String> { mode = m; asked.clear(); return cal.slowPass666(listOf(e), setOf(e.seriesId), System.currentTimeMillis()).map { it.key }.also { say("$m ${e.key} → cri $it · demandes ${asked.size} · ${rythme().all}") } }
+        // VF déjà là quand l'épisode passe le 10e jour
+        val a = ep("tt7000001", 241); assertEquals(listOf(a.key), tour("episode", a))
+        // une vérification faite juste avant (réponse retenue 30 min) ne cache pas la VF
+        val b = ep("tt7000002", 241); mode = "vide"; assertEquals(VfState.NOT_YET, cal.checkVf(b)); assertEquals(listOf(b.key), tour("episode", b))
+        // pas encore de VF : une fois par jour, puis le cri
+        val c = ep("tt7000003", 241); assertTrue(tour("vide", c).isEmpty()); assertTrue(asked.isNotEmpty()); assertTrue(tour("episode", c).isEmpty()); assertEquals("une fois par jour", 0, asked.size)
+        rythme().edit().putLong("n:${c.key}", now - 1).commit(); assertEquals(listOf(c.key), tour("episode", c))
+        // panne : la vérification du jour n'est pas perdue
+        val d = ep("tt7000004", 241); assertTrue(tour("panne", d).isEmpty()); assertTrue((rythme().getLong("n:${d.key}", 0L) - System.currentTimeMillis()) / 60_000 in 115..120)
+        // vieil épisode d'une série jamais suivie ici : pas de cri, mais pris pour l'enregistrement
+        cal.takeSilent666(); val e = ep("tt7000005", 20 * 24); assertTrue(tour("episode", e).isEmpty()); assertEquals(listOf(e.key), cal.takeSilent666().map { it.key })
+        val f = ep("tt7000003", 20 * 24).copy(episode = 3); rythme().edit().putLong("s:tt7000003", now).commit(); assertEquals("série suivie : il crie", listOf(f.key), tour("episode", f))
     }
 
     // ---------- étape 1 : l'écran Enregistrements ----------

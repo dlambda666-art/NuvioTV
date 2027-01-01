@@ -586,26 +586,74 @@ class CalendarRepository @Inject constructor(
     }
 
     /**
-     * Pour la cloche : épisodes des séries suivies sortis ces 10 derniers jours, dispo en VF
-     * et pas encore signalés. Les renvoie et les marque comme signalés.
+     * Pour la cloche : épisodes des séries suivies sortis ces 30 derniers jours (01/01/2027, avant : 10), dispo en VF
+     * et pas encore signalés. Les renvoie et les marque comme signalés. Après 10 jours : voir [Rythme666].
      */
     suspend fun newVfEpisodesToAnnounce(): List<CalendarEpisode> = withContext(Dispatchers.IO) {
         val bellSet = store().data.first()[bellsKey].orEmpty()
         if (bellSet.isEmpty()) return@withContext emptyList()
         val notified = store().data.first()[notifiedKey].orEmpty()
-        val candidates = episodes(daysBack = 10, daysAhead = 0)
+        val now = Instant.now()
+        val (slow, recent) = episodes(daysBack = Rythme666.MAX_DAYS + 1, daysAhead = 0)
             .filter { it.seriesId in bellSet && it.hasAired() && it.key !in notified && it.dayKeys666.none { d -> d in notified } }
-        val announce = candidates.filter { checkVf(it) == VfState.AVAILABLE }
+            .partition { Rythme666.slow(it.airInstant.toEpochMilli(), now.toEpochMilli()) }
+        val announce = recent.filter { checkVf(it) == VfState.AVAILABLE } + slowPass666(slow, bellSet, now.toEpochMilli())
         if (announce.isNotEmpty()) {
-            val now = Instant.now()
             val fast = announce.filter { isFastVf666(it.airInstant.toEpochMilli(), now.toEpochMilli()) }.map { it.seriesId }
             store().edit { prefs ->
                 if (fast.isNotEmpty()) prefs[fastVfKey] = (prefs[fastVfKey].orEmpty() + fast).takeLast(MAX_SERIES)
-                prefs[notifiedKey] = (prefs[notifiedKey].orEmpty() + announce.flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_REMEMBERED)
+                prefs[notifiedKey] = (prefs[notifiedKey].orEmpty() + announce.flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_NOTIFIED)
                 prefs[lastRefreshKey] = System.currentTimeMillis().toString()
             }
         }
         announce
+    }
+
+    /** VF déjà sorties avant que la surveillance à 30 jours commence sur une série : à enregistrer, sans crier. */
+    private val silent666 = java.util.concurrent.ConcurrentLinkedQueue<CalendarEpisode>()
+    fun takeSilent666(): List<CalendarEpisode> = generateSequence { silent666.poll() }.toList()
+
+    /** 01/01/2027 : les épisodes de 10 à 30 jours, une fois par jour. Renvoie ceux qui doivent crier. */
+    internal suspend fun slowPass666(slow: List<CalendarEpisode>, bells: Set<String>, now: Long): List<CalendarEpisode> {
+        val prefs = appContext.getSharedPreferences("666tv_rythme_${profileManager.activeProfileId.value}", android.content.Context.MODE_PRIVATE)
+        fun nextAt(e: CalendarEpisode) = if (prefs.contains("n:${e.key}")) prefs.getLong("n:${e.key}", 0L) else null
+        val known = knownVf()
+        val cry = ArrayList<CalendarEpisode>()
+        val quiet = ArrayList<CalendarEpisode>()
+        val seen = ArrayList<CalendarEpisode>()
+        var asked = 0
+        val start = System.currentTimeMillis()
+        // d'abord ceux qui viennent d'entrer dans la phase lente, puis les plus en retard
+        for (e in slow.sortedBy { nextAt(it) ?: 0L }) {
+            if (isWatched(e)) { seen += e; continue }   // déjà regardé : ni cri ni enregistrement
+            if (e.key !in known) {
+                if (!Rythme666.due(nextAt(e), now)) continue
+                // au tour suivant (20 min) ; et jamais plus de 5 min, pour ne pas retarder les cris des épisodes récents
+                if (asked >= Rythme666.PER_TURN || System.currentTimeMillis() - start > 5 * 60_000L) continue
+                asked++
+                vfNegativeCache.remove(e.key)   // une vraie question, pas la réponse d'il y a 30 min
+                val state = checkVf(e)
+                if (state != VfState.AVAILABLE) { prefs.edit().putLong("n:${e.key}", Rythme666.next(state, System.currentTimeMillis())).apply(); continue }
+            }
+            if (Rythme666.quiet(prefs.contains("s:${e.seriesId}"), e.airInstant.toEpochMilli(), now)) quiet += e else cry += e
+        }
+        val settled = (cry + quiet + seen).map { it.key }.toSet()
+        // série « connue » quand tous ses épisodes lents ont eu leur premier passage
+        val waiting = slow.filter { it.key !in settled && nextAt(it) == null }.map { it.seriesId }.toSet()
+        prefs.edit().apply {
+            (bells - waiting).forEach { if (!prefs.contains("s:$it")) putLong("s:$it", now) }
+            settled.forEach { remove("n:$it") }
+            prefs.all.forEach { (k, v) -> if (k.startsWith("n:") && v is Long && now - v > 40L * 86_400_000L) remove(k) }
+        }.apply()
+        if (quiet.isNotEmpty() || seen.isNotEmpty()) store().edit { p ->
+            p[notifiedKey] = (p[notifiedKey].orEmpty() + (quiet + seen).flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_NOTIFIED)
+        }
+        if (quiet.isNotEmpty()) {
+            silent666 += quiet
+            com.nuvio.tv.core.tools.Announce666.log(appContext, "📺 VF déjà sorties, prises en compte sans cri : " +
+                quiet.joinToString(", ") { "${it.seriesName} S${it.season}E${it.episode}" }.take(400), "cloche")
+        }
+        return cry
     }
 
     /**
@@ -654,6 +702,8 @@ class CalendarRepository @Inject constructor(
         val VF_CHECKERS: List<String> get() = com.nuvio.tv.core.tools.PluginOrder666.order.map { it.lowercase() }
         const val MAX_SERIES = 120
         const val MAX_REMEMBERED = 400
+        /** 01/01/2027 : 30 jours au lieu de 10 → la mémoire « déjà crié » suit, sinon un vieil épisode recrierait. */
+        const val MAX_NOTIFIED = 1500
         const val META_TTL_MS = 6L * 60 * 60 * 1000
         const val VF_NEGATIVE_TTL_MS = 30L * 60 * 1000
     }

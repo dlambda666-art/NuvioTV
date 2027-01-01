@@ -290,6 +290,10 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("pause_$scraperId", now + 24 * 3_600_000L).apply()
     }
 
+    /** 01/01/2027 : ce cavalier est-il en pause (il ne peut pas répondre) ? */
+    fun isPaused(context: Context, scraperId: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("pause_$scraperId")
+
     /** Cavaliers dont la pause est finie (à remettre en marche). */
     fun duePauses(context: Context, now: Long = System.currentTimeMillis()): List<String> {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

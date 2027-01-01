@@ -246,6 +246,61 @@ class VfWatcher666 @Inject constructor(
         }
     }
 
+    // ---------- 01/01/2027 (problème 17) : les VF confirmées, revérifiées tous les 30 jours ----------
+
+    /** Quelques titres par passage, en douce. Règles : [Perime666]. Ne touche à aucun enregistrement. */
+    suspend fun perimePass(busy: () -> Boolean) {
+        val day = LocalDate.now().toString()
+        var today = if (prefs.getString("perime_day", null) == day) prefs.getInt("perime_n", 0) else 0
+        for (imdb in VfCheck666.stale(Perime666.PER_PASS)) {
+            if (busy() || today >= Perime666.PER_DAY) return
+            today++
+            prefs.edit().putString("perime_day", day).putInt("perime_n", today).apply()
+            val verdict = if (LocalCatalogs666.isWatched(imdb)) Perime666.Verdict.VF else recheck(imdb, busy) ?: return
+            val done = VfCheck666.rechecked(imdb, verdict)
+            if (done == Perime666.Suite.RETIRER) {
+                LocalCatalogs666.removeVf(imdb)
+                if (AutoRecord666.reopenFilm(context, imdb))
+                    prefs.edit().putStringSet("vf_known", prefs.getStringSet("vf_known", emptySet()).orEmpty() - imdb).apply()
+                Announce666.log(context, "VF retirée ($imdb) : deux vérifications complètes sans VF, à 7 jours d'écart. Elle reviendra si une VF sort.", "guetteur des sorties")
+            }
+        }
+    }
+
+    /** Tous les cavaliers sur un titre. Null : interrompu (un film est lancé), on refera. */
+    private suspend fun recheck(imdb: String, busy: () -> Boolean): Perime666.Verdict? {
+        val f = VfCheck666.fiche(imdb) ?: return Perime666.Verdict.INCOMPLET
+        if (f.platform) return Perime666.Verdict.VF   // toujours sur une grande plateforme qui double
+        val type = if (f.series) "tv" else "movie"
+        val order = PluginOrder666.order.map { it.lowercase() }
+        fun mine(l: List<com.nuvio.tv.domain.model.ScraperInfo>) = l.filter { it.id.substringAfterLast(':').lowercase() in order && it.supportsType(type) }
+        // un cavalier mis en pause par le Docteur Frank compte comme « n'a pas répondu »
+        val installed = mine(runCatching { pluginManager.scrapers.first() }.getOrDefault(emptyList()))
+        if (installed.any { Docteur666.isPaused(context, it.id) }) return Perime666.Verdict.INCOMPLET
+        // StreamFusion en dernier : il n'accepte que de rares questions
+        val all = mine(runCatching { pluginManager.enabledScrapers.first() }.getOrDefault(emptyList())).sortedBy { if (Background666.allowed(it.id)) 0 else 1 }
+        // une série : le 1er épisode et le dernier diffusé, sans VF tous les deux
+        val eps: List<Pair<Int?, Int?>> = if (!f.series) listOf(null to null)
+            else listOfNotNull<Pair<Int?, Int?>>(1 to 1, f.lastSeason?.let { it to f.lastEpisode }).distinct()
+        val titles = if (f.series) emptySet() else Titres666.of(imdb)
+        val avis = ArrayList<Perime666.Avis>()
+        var expected = 0
+        for ((s, e) in eps) for (c in all) {
+            if (busy()) return null
+            // StreamFusion : une seule question par titre (le dernier épisode), il bloque si on insiste
+            if (!Background666.allowed(c.id) && (s to e) != eps.last()) continue
+            expected++
+            if (!Background666.allowed(c.id) && !Background666.takeRare(c.id, "perime:$imdb:$s:$e")) continue
+            val a = Background666.ask { pluginManager.executeScraperChecked(c, imdb, type, s, e) }
+            if (a.why == "pas réglé") { expected--; continue }   // jamais configuré : il ne compte pas
+            val texts = a.results.filterNot { it.name?.contains("diagnostic", ignoreCase = true) == true }.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
+            val vf = texts.any { FrankVf666.episodeVf(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }
+            avis += Perime666.Avis(vf, texts.any { it.contains("VF ?") }, a.complete)
+            if (vf) return Perime666.Verdict.VF   // un incomplet n'arrête rien : un autre peut encore montrer la VF
+        }
+        return Perime666.verdict(avis, expected)
+    }
+
     // ---------- 666TVF (07/11) : le guetteur séries ----------
 
     /**
@@ -446,7 +501,7 @@ class VfWatcher666 @Inject constructor(
 
     private fun remember(id: String) {
         val k = prefs.getStringSet("vf_known", emptySet()).orEmpty()
-        prefs.edit().putStringSet("vf_known", (k.toList() + id).takeLast(600).toSet()).apply()
+        prefs.edit().putStringSet("vf_known", (k.toList() + id).takeLast(2000).toSet()).apply()
     }
 
     /** 11/12 : les films (imdb) venus de la liste horreur au dernier passage. */

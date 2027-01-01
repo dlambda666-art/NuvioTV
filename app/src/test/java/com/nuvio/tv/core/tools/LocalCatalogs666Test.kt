@@ -49,14 +49,13 @@ class LocalCatalogs666Test {
         assertEquals(emptyList<String>(), LocalCatalogs666.mergeSeed(old, emptyList(), now + 40 * day).map { it.id })
     }
 
-    // 12/11 piège : Scream 7 et Marty Supreme (VF trouvée cette semaine, sortis il y a des mois) ne s'enregistrent pas
-    @Test fun `nouveaute - sortie depuis moins de 3 mois seulement`() {
-        val today = java.time.LocalDate.parse("2026-11-12")
-        assertTrue(LocalCatalogs666.isRecentRelease(java.time.LocalDate.parse("2026-10-07"), today))    // Malfaisante
-        assertFalse(LocalCatalogs666.isRecentRelease(java.time.LocalDate.parse("2026-02-27"), today))   // Scream 7
-        assertFalse(LocalCatalogs666.isRecentRelease(java.time.LocalDate.parse("2025-12-25"), today))   // Marty Supreme
-        assertFalse(LocalCatalogs666.isRecentRelease(null, today))
-        assertFalse(LocalCatalogs666.isRecentRelease(java.time.LocalDate.parse("2026-12-01"), today))   // pas encore sorti
+    // 01/01/2027 : plus de limite de 3 mois (elle datait du 12/11) ; seulement l'année de sortie
+    @Test fun `enregistrement auto - films de 2025 et apres, meme des mois apres leur sortie`() {
+        val today = java.time.LocalDate.parse("2027-01-01")
+        for (d in listOf("2026-12-20", "2026-07-15", "2026-02-27", "2025-12-25", "2025-01-01")) assertTrue(d, LocalCatalogs666.isRecordableFilm(java.time.LocalDate.parse(d), today))
+        for (d in listOf("2024-12-31", "1997-09-12", "1955-04-27")) assertFalse(d, LocalCatalogs666.isRecordableFilm(java.time.LocalDate.parse(d), today))
+        assertFalse(LocalCatalogs666.isRecordableFilm(null, today))
+        assertFalse(LocalCatalogs666.isRecordableFilm(java.time.LocalDate.parse("2027-02-01"), today))   // pas encore sorti
     }
 
     @Test fun `piege Forbidden Fruits - a voir en VF garde 30 jours ce qui n'est ni enregistre ni vu`() {

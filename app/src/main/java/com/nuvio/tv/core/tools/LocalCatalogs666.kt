@@ -60,7 +60,7 @@ object LocalCatalogs666 {
     fun recordVf(id: String, type: String, name: String, poster: String?, now: Long = System.currentTimeMillis()) {
         val p = prefs() ?: return
         if (!id.startsWith("tt")) return
-        VfCheck666.confirm(id)   // trouvé en VF par le guetteur / la cloche : VF pour de bon
+        VfCheck666.confirm(id)   // trouvé en VF par le guetteur / la cloche (revérifié après 30 jours, voir Perime666)
         val t = if (type == "series" || type == "tv") "series" else "movie"
         synchronized(this) {
             val list = mergeWeek(readWeek(), Entry(id, t, name, poster, now), now)
@@ -197,6 +197,9 @@ object LocalCatalogs666 {
     /** 666TVF (13/11) : les films trouvés par le guetteur (pour les revérifier). */
     fun foundMovieIds(): List<String> = readWeek().filter { it.type == "movie" }.map { it.id }
 
+    /** 01/01/2027 : titre regardé jusqu'au bout (on ne regarde que de la VF) : sa VF n'est jamais remise en cause. */
+    fun isWatched(id: String): Boolean = prefs()?.getStringSet("watched_ids", emptySet()).orEmpty().contains(id)
+
     /** 666TVF (13/11) : retire un faux cri de « En VF cette semaine ». */
     fun removeVf(id: String) {
         val p = prefs() ?: return
@@ -320,9 +323,12 @@ object LocalCatalogs666 {
     private fun knownDate(imdbId: String): java.time.LocalDate? =
         prefs()?.getString("rel_$imdbId", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
 
-    /** Règle pure (testée) : une nouveauté = sortie depuis moins de 3 mois (date inconnue → non). */
-    fun isRecentRelease(date: java.time.LocalDate?, today: java.time.LocalDate): Boolean =
-        date != null && !date.isAfter(today) && !date.isBefore(today.minusMonths(3))
+    /**
+     * Règle pure (testée) — 01/01/2027 (David) : plus de limite de 3 mois, seulement l'année de sortie (2025 et après) ;
+     * une VF qui arrive des mois après s'enregistre. Pas encore sorti ou date inconnue → pas encore.
+     */
+    fun isRecordableFilm(date: java.time.LocalDate?, today: java.time.LocalDate): Boolean =
+        date != null && !date.isAfter(today) && Anciennete666.filmOk(date.year)
 
     private fun tmdb(path: String, key: String): JSONObject? {
         val sep = if ('?' in path) '&' else '?'

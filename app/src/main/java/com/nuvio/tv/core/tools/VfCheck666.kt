@@ -110,7 +110,10 @@ object VfCheck666 {
     private fun store(ids: List<String>, tag: Tag, recent: Boolean, platformOnly: Boolean = false) {
         val p = prefs() ?: return
         val v = "${tag.name}|${System.currentTimeMillis()}" + (if (recent) "|r" else "") + (if (platformOnly) "|p" else "")
-        p.edit().apply { ids.filter { it.isNotBlank() }.forEach { putString(key(it), v) } }.apply()
+        p.edit().apply { ids.filter { it.isNotBlank() }.forEach {
+            putString(key(it), v)
+            if (isVf(tag)) { remove("doute:" + key(it)); remove("retire:" + key(it)); remove("apres:" + key(it)) }   // 01/01/2027 : preuve neuve
+        } }.apply()
     }
 
     /** Identifiant IMDb connu d'un titre (tmdb:N → tt…), pour les affiches et le badge VF. */
@@ -198,9 +201,66 @@ object VfCheck666 {
         e.putBoolean("mig_2211", true).apply()
     }
 
-    fun confirm(id: String?) {
+    fun confirm(id: String?, heard: Boolean = false) {
         val i = id?.substringBefore(':')?.takeIf { it.startsWith("tt") } ?: return
+        val p = prefs() ?: return
+        if (!heard && Perime666.heard(p.getString(key(i), null))) return   // déjà entendue : rien de plus fort
         store(listOf(i), Tag.DUB, false)
+        if (heard) p.edit().putString(key(i), "${Tag.DUB.name}|${System.currentTimeMillis()}${Perime666.HEARD}").apply()
+    }
+
+    // ---------- VF périmées (01/01/2027, lot 3, problème 17 : règles dans Perime666) ----------
+
+    private fun tmdbKeys(imdb: String): List<String> =
+        prefs()?.all?.filter { (k, v) -> k.startsWith("imdb:tmdb:") && v == imdb }?.keys?.map { it.removePrefix("imdb:") }.orEmpty()
+
+    fun doubtAt(imdb: String): Long? = prefs()?.getLong("doute:" + key(imdb), 0L)?.takeIf { it > 0 }
+
+    /** Les titres à revérifier : d'abord ceux qui ont déjà une vérification sans VF, puis les plus anciens. */
+    fun stale(max: Int, now: Long = System.currentTimeMillis()): List<String> {
+        val p = prefs() ?: return emptyList()
+        return p.all.filter { (k, v) -> k.startsWith("tt") && v is String && p.getLong("apres:$k", 0L) <= now && Perime666.due(v, doubtAt(k), now) }
+            .keys.sortedWith(compareBy({ if (doubtAt(it) != null) 0 else 1 }, { Perime666.date(p.getString(it, null)) })).take(max)
+    }
+
+    /** Applique le résultat d'une vérification. Renvoie ce qui a été décidé. */
+    fun rechecked(imdb: String, verdict: Perime666.Verdict, now: Long = System.currentTimeMillis()): Perime666.Suite {
+        val p = prefs() ?: return Perime666.Suite.ATTENDRE
+        val k = key(imdb)
+        val s = Perime666.suite(verdict, doubtAt(k), now)
+        when (s) {
+            Perime666.Suite.GARDER -> confirm(imdb)
+            Perime666.Suite.DOUTE -> p.edit().putLong("doute:$k", now).remove("apres:$k").apply()
+            Perime666.Suite.ATTENDRE -> p.edit().putLong("apres:$k", now + if (verdict == Perime666.Verdict.DOUTEUX) Perime666.GAP_MS else Perime666.RETRY_MS).apply()
+            Perime666.Suite.RETIRER -> retire(imdb, now)
+        }
+        return s
+    }
+
+    private fun retire(imdb: String, at: Long) {
+        val ids = (listOf(imdb) + tmdbKeys(imdb)).filter { !Perime666.heard(prefs()?.getString(key(it), null)) }
+        store(ids, Tag.NONE, true)
+        prefs()?.edit()?.apply { ids.forEach { putLong("retire:" + key(it), at); remove("doute:" + key(it)); remove("apres:" + key(it)) } }?.apply()
+    }
+
+    /** Pour les essais sur simulateur seulement (toujours null dans l'appli). */
+    internal var essaiFiche: Fiche? = null
+    data class Fiche(val series: Boolean, val platform: Boolean, val lastSeason: Int?, val lastEpisode: Int?)
+
+    /** La fiche TMDB d'un titre à revérifier. Null = TMDB ne répond pas (rien n'est conclu). */
+    suspend fun fiche(imdb: String): Fiche? {
+        essaiFiche?.let { return it }
+        val f = tmdb("/find/$imdb?external_source=imdb_id") ?: return null
+        val movie = f.optJSONArray("movie_results")?.optJSONObject(0)?.optInt("id") ?: 0
+        val tv = f.optJSONArray("tv_results")?.optJSONObject(0)?.optInt("id") ?: 0
+        if (movie <= 0 && tv <= 0) return null
+        val series = movie <= 0
+        val d = tmdb(if (series) "/tv/$tv?append_to_response=watch/providers" else "/movie/$movie?append_to_response=watch/providers") ?: return null
+        val last = d.optJSONObject("last_episode_to_air")
+        return Fiche(series,
+            onDubbingPlatform(d.optJSONObject("watch/providers")?.optJSONObject("results")) &&
+                !platformProvisional(d.optString(if (series) "first_air_date" else "release_date"), LocalDate.now()),
+            last?.optInt("season_number")?.takeIf { it > 0 }, last?.optInt("episode_number")?.takeIf { it > 0 })
     }
 
     // ---------- vérification ----------
@@ -274,6 +334,8 @@ object VfCheck666 {
             if ((k.startsWith("tt") || k.startsWith("tmdb:")) && sv.startsWith("DUB")) out.put(k, sv)
             else if (k.startsWith("imdb:tmdb:")) out.put(k, sv)
         }
+        // 01/01/2027 : les retraits voyagent aussi, datés (une ancienne version les ignore)
+        prefs()?.all.orEmpty().forEach { (k, v) -> if (k.startsWith("retire:") && v is Long) out.put(k, v.toString()) }
         return out
     }
 
@@ -285,7 +347,23 @@ object VfCheck666 {
         json.keys().forEach { k ->
             val v = json.optString(k)
             if (k.startsWith("imdb:tmdb:")) { if (!p.contains(k)) e.putString(k, v) }
-            else if (v.startsWith("DUB") && p.getString(k, null)?.startsWith("DUB") != true) { e.putString(k, v); n++ }
+            else if (k.startsWith("retire:")) {
+                val id = k.removePrefix("retire:"); val at = v.toLongOrNull() ?: return@forEach
+                if (Perime666.acceptsRetire(p.getString(id, null), at)) {
+                    e.putString(id, "${Tag.NONE.name}|$at|r").putLong(k, at).remove("doute:$id").remove("apres:$id")
+                }
+            }
+            else if (v.startsWith("DUB")) {
+                // 01/01/2027 : la dernière information gagne (avant : une VF retirée ici revenait de l'autre Shield)
+                val here = p.getString(k, null)
+                val keep = Perime666.mergeVf(here, p.getLong("retire:$k", 0L).takeIf { it > 0 }, v)
+                // retirée là-bas après cette preuve (même envoi) : on ne la reprend pas
+                val gone = json.optString("retire:$k").toLongOrNull()
+                if (keep != null && keep != here && !(gone != null && Perime666.acceptsRetire(keep, gone))) {
+                    e.putString(k, keep).remove("doute:$k").remove("retire:$k").remove("apres:$k")
+                    if (!Perime666.isDub(here)) n++
+                }
+            }
         }
         e.apply()
         return n

@@ -108,7 +108,7 @@ class AutoRecord666 @Inject constructor(
             seen += ep.dayKey666
             list += Pending(ep.seriesId, ep.seriesName, ep.poster, ep.season, ep.episode, ep.title, 0, 0, ep.airInstant.toEpochMilli())
         }
-        prefs.edit().putStringSet("seen", seen.toList().takeLast(500).toSet()).apply()
+        prefs.edit().putStringSet("seen", seen.toList().takeLast(2000).toSet()).apply()
         save(list)
     }
 
@@ -167,7 +167,7 @@ class AutoRecord666 @Inject constructor(
             seen += f.imdbId
             list += FilmPending(f.imdbId, f.name, f.poster, 0, 0)
         }
-        prefs.edit().putStringSet("films_seen", seen.toList().takeLast(500).toSet()).apply()
+        prefs.edit().putStringSet("films_seen", seen.toList().takeLast(2000).toSet()).apply()
         saveFilms(list)
     }
 
@@ -419,6 +419,20 @@ class AutoRecord666 @Inject constructor(
                 for (i in 0 until arr.length()) arr.getJSONObject(i).let { if (it.optString("id") != imdbId) out.put(it) }
                 prefs.edit().putString("films", out.toString()).apply()
             }
+        }
+
+        /**
+         * 01/01/2027 (problème 17) : la VF de ce film a été retirée → si une vraie VF revient, elle crie et s'enregistre
+         * de nouveau. Rien ne change s'il est enregistré, en attente d'enregistrement ou déjà regardé.
+         * Renvoie vrai si le film peut de nouveau crier.
+         */
+        fun reopenFilm(context: Context, imdbId: String): Boolean {
+            val p = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
+            val waits = waiting(context).any { it.filmId == imdbId }
+            val recorded = runCatching { Record666.items.value.any { it.contentId?.substringBefore(':') == imdbId } }.getOrDefault(true)
+            if (waits || recorded || LocalCatalogs666.isWatched(imdbId)) return false
+            p.edit().putStringSet("films_seen", p.getStringSet("films_seen", emptySet()).orEmpty() - imdbId).apply()
+            return true
         }
 
         /**
