@@ -335,6 +335,24 @@ def s_maj():
         key(k)
     key('DPAD_CENTER',25); ok('les réglages reviennent',marked()); ok('les 7 sauvegardes sont intactes après la restauration',all(H().get(k)==v for k,v in h0.items())); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
 
+def s_retour():
+    """Après la restauration : quels fichiers de sauvegarde bougent, et quand ? Version publiée puis version d'essai."""
+    global U
+    for app in ('reference-2.0.183','lot1'):
+        info(f'=== 17. Restauration, {app}'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install(app); start(15); accueil(); stop(); mark()
+        for j in range(8): older(25); start(40); stop()
+        H=lambda:{k.split('/')[-1]:v for k,v in disque().items() if 'Sauvegardes' in k}
+        usine(); h0=H(); info(f'avant : {sorted(h0)}'); ok(f'{app} : 7 sauvegardes',len(h0)==7); start(5); ok(f'{app} : proposée',waitdialog())
+        for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
+            if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
+            key(k)
+        key('DPAD_CENTER',6)
+        for t in range(12):
+            h=H(); info(f'+{6+t*10} s : {len(h)} fichiers · disparus {[k for k in h0 if k not in h]} · modifiés {[k for k in h0 if k in h and h[k]!=h0[k]]} · nouveaux {[k for k in h if k not in h0]}'); time.sleep(8)
+        h=H(); gone=[k for k in h0 if k not in h]; new=[k for k in h if k not in h0]
+        ok(f'{app} : aucune sauvegarde modifiée',all(h[k]==h0[k] for k in h0 if k in h)); ok(f'{app} : seule la plus ancienne part, et seulement si une nouvelle est là',gone==[] or (gone==[sorted(h0)[0]] and len(new)==1 and len(h)==7),(gone,new))
+        ok(f'{app} : 3 copies vérifiées',sum(v.startswith('OK|') for v in etat().values())==3,etat()); stop()
+
 def s_compat():
     global U
     def choisir():
@@ -363,7 +381,7 @@ def s_douteux():
 
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'compat':(s_compat,),'douteux':(s_douteux,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
