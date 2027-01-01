@@ -1,0 +1,67 @@
+OK  disque USB virtuel monté
+INFO === 6. Liste des enregistrements
+OK  deux films enregistrés
+OK  copie de la liste à côté des films, sans aucun lien
+OK  liste abîmée : les deux fiches reviennent du disque, « Garder »
+OK  l’original illisible est mis de côté
+OK  liste abîmée, version d’avant présente : liste complète
+OK  réinitialisation d’usine : les films reviennent dans la liste, « Garder »
+OK  les deux films sont intacts sur le disque
+OK  aucun plantage de Frank (s_liste)
+INFO === 7. Reprise, même lien
+OK  enregistrement en route
+OK  reprend au dernier point sûr (32 Mo perdus au plus)
+OK  enregistrement fini après le redémarrage
+OK  fichier identique à l’original
+INFO === 9 bis. Mise à jour pendant un enregistrement de la 2.0.183
+OK  repris par la nouvelle version et fini
+OK  identique
+INFO === 9. Morceau d’un ancien lien
+OK  fini
+OK  exactement le second fichier
+OK  aucun plantage de Frank (s_reprise)
+BILAN 18/18 réussis
+OK  disque USB virtuel monté
+INFO === 12. Mise à jour 2.0.183 -> lot 1 avec des films et des sauvegardes existants
+OK  réglages d’essai posés
+OK  6 films enregistrés par la vraie 2.0.183
+OK  films identiques à l’original avant la mise à jour
+KO  vraie sauvegarde de la 2.0.183 sur le disque  -> 
+KO  tous les fichiers d’essai sont là  -> ['Android/data/com.nuvio.tv/files/666TVF/666tv_memoire.json', 'Android/data/com.nuvio.tv/files/666TVF/Autre format.mp4', 'Android/data/com.nuvio.tv/files/666TVF/Garde.mkv', 'Android/data/com.nuvio.tv/files/666TVF/Jamais vu (2020).mkv', 'Android/data/com.nuvio.tv/files/666TVF/Pas dans la liste (1999).mkv', 'Android/data/com.nuvio.tv/files/666TVF/Rate.mkv.part', 'Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270101-130909.zip', 'Android/data/com.nuvio.tv/files/666TVF/Vu il y a 2 h.mkv', 'Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json', 'Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json.avant', 'Android/data/com.nuvio.tv/files/666TVF/Élite S01E05.mkv', 'Film perso.mkv', 'Mes photos/vacances.jpg', 'Movies/.thumbnails/.database_uuid', 'Music/.thumbnails/.database_uuid', 'Pictures/.thumbnails/.database_uuid']
+OK  mise à jour installée par-dessus
+OK  juste après l’installation : aucun fichier disparu
+OK  juste après l’installation : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  pas de fenêtre de restauration
+OK  réglages toujours là
+OK  première ouverture : aucun fichier disparu
+OK  première ouverture : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+KO  toutes les fiches gardées, l’oublié retrouvé en « Garder »  -> (7, 7)
+OK  aucun film passé en « incomplet »
+OK  3 copies vérifiées
+OK  après la sauvegarde du jour : aucun fichier disparu
+OK  après la sauvegarde du jour : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  l’ancienne copie de Téléchargements est intacte
+OK  Frank toujours ouvert
+OK  après redémarrage et 12 min : aucun fichier disparu
+OK  après redémarrage et 12 min : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+KO  liste inchangée  -> 
+OK  8 sauvegardes plus tard : tous les films et fichiers identiques
+OK  8 sauvegardes plus tard : la copie de l’autre Shield est intacte
+INFO === 13. Restaurer une sauvegarde de la 2.0.183 avec la nouvelle version
+OK  réglages bien vides avant
+OK  l’ancienne sauvegarde est reconnue et proposée
+OK  l’ancienne sauvegarde remet les réglages
+KO  elle est intacte après la restauration  -> 
+OK  aucun film touché par la restauration
+OK  aucun plantage de Frank (s_maj)
+BILAN 26/31 réussis
+OK  disque USB virtuel monté
+INFO === 16. Lot 2 : fichiers louches, après mise à jour depuis la version publiée
+OK  enregistrés par la version publiée (le clip passe « terminé »)
+OK  mise à jour : l’ancien clip est signalé, le vrai film non
+OK  aucun fichier touché
+OK  nouveau clip : gardé, à vérifier
+OK  archive : jamais « terminé »
+OK  louches regardés depuis longtemps : toujours pas effacés
+OK  aucun plantage de Frank (s_douteux)
+BILAN 8/8 réussis
