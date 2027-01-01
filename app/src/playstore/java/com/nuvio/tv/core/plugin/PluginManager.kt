@@ -71,6 +71,14 @@ class PluginManager {
         episode: Int?
     ): List<LocalScraperResult> = emptyList()
 
+    suspend fun executeScraperChecked(
+        scraper: ScraperInfo,
+        tmdbId: String,
+        mediaType: String,
+        season: Int?,
+        episode: Int?
+    ): com.nuvio.tv.core.tools.Reponse666.Reponse = com.nuvio.tv.core.tools.Reponse666.Reponse(emptyList(), sure = true, complete = true)
+
     @Volatile var health666: Boolean = false
 
     suspend fun testScraper(scraperId: String): Result<Pair<List<LocalScraperResult>, TestDiagnostics>> =

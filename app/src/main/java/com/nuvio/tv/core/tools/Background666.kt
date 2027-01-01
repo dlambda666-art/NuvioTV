@@ -43,6 +43,17 @@ object Background666 {
         return true
     }
 
+    /** 01/01 (lot 2) : le temps laissé à un cavalier, compté quand vient SON tour (Comet666 a besoin de 55 s, il s'arrête à 60). */
+    const val ASK_MS = 65_000L
+
+    /** Une question à un cavalier, à son tour. Jamais d'exception : une panne est une réponse « pas sûre ». */
+    suspend fun ask(ask: suspend () -> Reponse666.Reponse): Reponse666.Reponse = paced {
+        kotlinx.coroutines.withTimeoutOrNull(ASK_MS) {
+            try { ask() } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { Reponse666.Reponse(emptyList(), sure = false, why = "erreur (${e.javaClass.simpleName})") }
+        } ?: Reponse666.Reponse(emptyList(), sure = false, why = "ne répond pas (60 s)")
+    }
+
     private val lock = Mutex()
     private var last = 0L
 

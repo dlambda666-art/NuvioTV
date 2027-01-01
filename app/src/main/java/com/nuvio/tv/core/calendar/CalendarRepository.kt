@@ -72,7 +72,8 @@ data class CalendarEpisode(
     fun hasAired(now: Instant = Instant.now()): Boolean = !airInstant.isAfter(now)
 }
 
-enum class VfState { UNKNOWN, CHECKING, AVAILABLE, NOT_YET, NO_CHECKER }
+/** UNVERIFIED (01/01, lot 2) : un cavalier était en panne, on ne sait pas. Ce n'est PAS « pas encore de VF ». */
+enum class VfState { UNKNOWN, CHECKING, AVAILABLE, NOT_YET, NO_CHECKER, UNVERIFIED }
 
 /**
  * 666TV : calendrier des sorties.
@@ -110,6 +111,8 @@ class CalendarRepository @Inject constructor(
 
     private val episodeCache = ConcurrentHashMap<String, CachedEpisodes>()
     private val vfNegativeCache = ConcurrentHashMap<String, Long>()
+    /** 01/01 (lot 2) : épisodes dont la dernière vérification a buté sur une panne (même délai avant de redemander). */
+    private val vfTrouble = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val metaSemaphore = Semaphore(6)
     private val vfSemaphore = Semaphore(2)
 
@@ -389,7 +392,7 @@ class CalendarRepository @Inject constructor(
             return@withContext VfState.AVAILABLE
         }
         vfNegativeCache[episode.key]?.let { at ->
-            if (System.currentTimeMillis() - at < VF_NEGATIVE_TTL_MS) return@withContext VfState.NOT_YET
+            if (System.currentTimeMillis() - at < VF_NEGATIVE_TTL_MS) return@withContext if (episode.key in vfTrouble) VfState.UNVERIFIED else VfState.NOT_YET
         }
         val checkers = pluginManager.enabledScrapers.first()
             .mapNotNull { scraper ->
@@ -405,6 +408,8 @@ class CalendarRepository @Inject constructor(
             .filter { s -> s.id.substringAfterLast(':').lowercase() in VF_CHECKERS && !com.nuvio.tv.core.tools.Background666.allowed(s.id) }
         if (checkers.isEmpty() && rareCheckers666.isEmpty()) return@withContext VfState.NO_CHECKER
         val whyLines666 = ArrayList<String>()
+        var trouble = false
+        var answered = false   // au moins un cavalier a vraiment répondu
         val found = vfSemaphore.withPermit {
             // Même demande qu'à l'ouverture de l'épisode : id TMDB, sinon id IMDb (WWE, UFC…),
             // et la même numérotation saison/épisode.
@@ -429,13 +434,13 @@ class CalendarRepository @Inject constructor(
                     com.nuvio.tv.core.debrid.PluginKeys666.putAirDate(
                         ps, pe, episode.airInstant.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate().toString()
                     )
-                    val raw666 = withTimeoutOrNull(30_000) {
-                        com.nuvio.tv.core.tools.Background666.paced {
-                            pluginManager.executeScraper(scraper, requestId, "tv", ps, pe)
-                        }
+                    val answer666 = com.nuvio.tv.core.tools.Background666.ask {
+                        pluginManager.executeScraperChecked(scraper, requestId, "tv", ps, pe)
                     }
-                    if (raw666 == null) why666 += VfWhy666.scraperLine(label666, 0, emptyMap(), "ne répond pas (30 s)", null)
-                    val results = raw666.orEmpty()
+                    // 01/01 (lot 2, problème 6) : « rien » n'est cru que si le cavalier a vraiment répondu
+                    if (!answer666.sure) trouble = true
+                    if (answer666.complete) answered = true
+                    val results = answer666.results
                     // 26/11 : on compte ce qui est écarté et pourquoi (pour le Rapport)
                     val rejected666 = LinkedHashMap<String, Int>()
                     val sure = results.filter { result ->
@@ -475,12 +480,16 @@ class CalendarRepository @Inject constructor(
                         val hashes = sure.mapNotNull { r ->
                             r.infoHash?.lowercase() ?: Regex("btih:([0-9a-fA-F]{40})").find(r.url)?.groupValues?.get(1)?.lowercase()
                         }
-                        val cached = anyCached666(hashes)
+                        val check666 = anyCached666(hashes)
+                        if (check666 == null) trouble = true   // le débrideur n'a pas répondu : on ne sait pas
+                        val cached = check666 == true
                         if (cached) trace666(episode, scraper.id, sure.firstOrNull { !it.infoHash.isNullOrBlank() }?.let { listOfNotNull(it.name, it.title).joinToString(" ") }.orEmpty(), "torrent en cache")
-                        if (raw666 != null) {
+                        run {
                             val readyNoName = sure.count { it.url.startsWith("http", ignoreCase = true) }
                             val outcome = when {
                                 cached -> "✓ torrent en cache chez le débrideur"
+                                check666 == null -> "⚠ PAS PU VÉRIFIER : le débrideur ne répond pas"
+                                !answer666.sure -> "⚠ PAS PU VÉRIFIER : ${answer666.why ?: "pas de réponse"}"
                                 results.isEmpty() -> "rien trouvé"
                                 sure.isEmpty() -> "rien de valable"
                                 hashes.isNotEmpty() -> "${hashes.size} torrent(s) VF mais PAS ENCORE en cache chez le débrideur"
@@ -492,6 +501,7 @@ class CalendarRepository @Inject constructor(
                         cached
                     }
                 }.onFailure {
+                    trouble = true
                     Log.d(TAG, "VF check ${scraper.id} failed for ${episode.key}: ${it.message}")
                     why666 += VfWhy666.scraperLine(label666, 0, emptyMap(), "erreur (${it.javaClass.simpleName})", null)
                 }.getOrDefault(false)
@@ -512,12 +522,13 @@ class CalendarRepository @Inject constructor(
             if (rare.isEmpty() && rareCheckers666.isNotEmpty()) why666 += "StreamFusion : pas interrogé cette fois (une question toutes les 4 h par épisode, 10 min entre deux, pour éviter le blocage 429)"
             false
         }
+        if (!answered) trouble = true
         runCatching {
             val d = episode.airInstant.atZone(java.time.ZoneId.of("Europe/Paris")).toLocalDate()
             VfWhy666.record(
                 appContext,
                 "${episode.seriesName} S${episode.season}E${episode.episode} (${"%02d/%02d".format(d.dayOfMonth, d.monthValue)})",
-                if (found) "✓ cri : VF dispo" else "pas de cri (pas encore de VF sûre)",
+                if (found) "✓ cri : VF dispo" else if (trouble) "pas pu vérifier (cavalier en panne), nouvel essai dans 30 min" else "pas de cri (pas encore de VF sûre)",
                 whyLines666
             )
         }
@@ -525,8 +536,9 @@ class CalendarRepository @Inject constructor(
             rememberVf(episode)
             VfState.AVAILABLE
         } else {
+            if (trouble) vfTrouble.add(episode.key) else vfTrouble.remove(episode.key)
             vfNegativeCache[episode.key] = System.currentTimeMillis()
-            VfState.NOT_YET
+            if (trouble) VfState.UNVERIFIED else VfState.NOT_YET
         }
     }
 
@@ -541,10 +553,11 @@ class CalendarRepository @Inject constructor(
         }
     }
 
-    private suspend fun anyCached666(hashes: List<String>): Boolean {
+    /** Null : le débrideur n'a pas répondu. */
+    private suspend fun anyCached666(hashes: List<String>): Boolean? {
         if (hashes.isEmpty()) return false
         val account = runCatching { debridSettingsDataStore.settings.first().activeResolverCredential }.getOrNull() ?: return false
-        val cached = runCatching { localDebridService.checkCached(account, hashes.distinct().take(40)) }.getOrNull() ?: return false
+        val cached = runCatching { localDebridService.checkCached(account, hashes.distinct().take(40)) }.getOrNull() ?: return null
         return cached.isNotEmpty()
     }
 

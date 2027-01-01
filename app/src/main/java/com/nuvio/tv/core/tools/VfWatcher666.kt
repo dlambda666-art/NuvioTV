@@ -80,17 +80,30 @@ class VfWatcher666 @Inject constructor(
         if (!resuming) prefs.edit().putBoolean("pass_open", true).remove("done").remove("found_names").apply()
         val done = prefs.getStringSet("done", emptySet()).orEmpty().toMutableSet()
         val found = prefs.getString("found_names", null)?.split("\n")?.filter { it.isNotBlank() }?.toMutableList() ?: mutableListOf()
+        // 01/01 (lot 2, problème 6) : films pas vérifiés parce qu'un cavalier était en panne, et cavaliers morts ce passage-ci
+        val missed = LinkedHashSet<String>()
+        val retry = prefs.getInt("film_pannes", 0) > 0
+        val oldMissed = if (retry) prefs.getStringSet("film_missed", emptySet()).orEmpty() else emptySet()
+        val oldBad = prefs.getStringSet("film_bad", emptySet()).orEmpty()
+        val down = Down666(strict = retry)
         for (id in list) {
             if (id in done) continue
+            // nouvel essai d'un film : seulement les cavaliers qui étaient en panne (les autres ont déjà répondu)
+            val toAsk = if (id in oldMissed) cavaliers.filter { it.id in oldBad }.ifEmpty { cavaliers } else cavaliers
+            if (down.all(toAsk.map { it.id })) { missed += id; continue }   // plus personne ne répond : on n'insiste pas
             // fiche / liste de flux ouverte ou film lancé : pause, reprise au prochain passage (20 min)
             if (busy()) { save(done, found); return null }
             // VF sûre ; le cri seulement en 1080p / 4K (jamais 720p ni CAM).
             var sure = false
-            val cry = cavaliers.any { scraper ->
-                if (busy()) return@any false
-                val res = withTimeoutOrNull(30_000) {
-                    runCatching { Background666.paced { pluginManager.executeScraper(scraper, id, "movie", null, null) } }.getOrNull()
-                }.orEmpty()
+            var complete = true
+            var answered = false   // au moins un cavalier a vraiment répondu
+            val cry = toAsk.any { scraper ->
+                if (busy()) { complete = false; return@any false }
+                if (down.skip(scraper.id)) { complete = false; return@any false }
+                val answer = Background666.ask { pluginManager.executeScraperChecked(scraper, id, "movie", null, null) }
+                if (!down.note(scraper.id, answer)) complete = false
+                if (answer.complete) answered = true
+                val res = answer.results
                 // 20/12 (Breeder 2026 a crié avec les fichiers du Breeder de 2020) : pas les fichiers d'une autre année
                 val year666 = names[id]?.released?.year
                 val texts = res.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
@@ -102,7 +115,7 @@ class VfWatcher666 @Inject constructor(
             // 666TVF (13/11) : Clayface a crié en plein cinéma (French-Stream : VF en CAM). Un film étranger
             // encore en salle, sans aucune sortie VOD / Blu-ray : une « VF » en HD n'est qu'un son de salle ou un faux.
             if (cry && cinemaOnly(names[id]?.tmdbId ?: 0)) { done += id; continue }
-            if (sure || cry) found += names[id]?.name ?: id
+            if ((sure || cry) && (names[id]?.name ?: id) !in found) found += names[id]?.name ?: id
             if (cry) {
                 val c = names[id]
                 // Premier passage avec les sorties TMDB : ce qui est déjà en VF depuis longtemps ne crie pas
@@ -115,13 +128,49 @@ class VfWatcher666 @Inject constructor(
                 }
                 remember(id)
             }
-            done += id
+            // « rien trouvé » n'est cru que si tous les cavaliers ont vraiment répondu
+            if (cry || (complete && answered)) done += id else missed += id
             if (busy()) { save(done, found); return null }   // pause : reprise au prochain passage
         }
         save(done, found)
+        // 01/01 (lot 2) : panne → les films pas vérifiés sont refaits dans 30 min, 1 h, 2 h (pas dans 12 h)
+        prefs.edit().putStringSet("film_missed", missed).putStringSet("film_bad", down.bad.toSet()).apply()
+        if (missed.isNotEmpty() && postpone("film_pannes", "at", INTERVAL_MS, "${missed.size} film(s) pas pu être vérifiés (${down.why()})", "guetteur des sorties")) return null
+        prefs.edit().remove("film_pannes").apply()
         prefs.edit().putLong("at", System.currentTimeMillis()).putInt("last_found", found.size)
             .putBoolean("tmdb_baseline", true).putBoolean("horror_baseline", true).putBoolean("pass_open", false).apply()
         return Run(checked = done.size, found = found)
+    }
+
+    /** Les cavaliers qui ne répondent plus du tout pendant un passage : après 3 pannes de suite, on ne les dérange plus. */
+    private class Down666(private val strict: Boolean = false) {
+        private val row = HashMap<String, Int>()
+        private val half = HashMap<String, Int>()
+        private var last: String? = null
+        /** Ceux qui n'ont pas pu répondre complètement pendant ce passage. */
+        val bad = LinkedHashSet<String>()
+        /** [strict] (nouvel essai) : une panne partielle toujours là (YggReborn…) suffit, inutile de tout redemander. */
+        fun skip(id: String) = (row[id] ?: 0) >= 3 || (strict && (half[id] ?: 0) >= 5)
+        fun all(ids: List<String>) = ids.isNotEmpty() && ids.all { skip(it) }
+        /** Note la réponse ; vrai si on peut croire ce cavalier. */
+        fun note(id: String, r: Reponse666.Reponse): Boolean {
+            row[id] = if (r.dead || (!r.sure && r.why?.startsWith("ne répond pas") == true)) (row[id] ?: 0) + 1 else 0
+            half[id] = if (r.sure) 0 else (half[id] ?: 0) + 1
+            if (!r.sure) bad += id
+            if (!r.sure) last = id.substringAfterLast(':').removeSuffix("666") + " : " + (r.why ?: "pas de réponse")
+            return r.sure
+        }
+        fun why() = last ?: "cavalier en panne"
+    }
+
+    /** Programme le nouvel essai d'un passage raté. Faux après 3 essais : on reprend le rythme normal. */
+    private fun postpone(triesKey: String, atKey: String, interval: Long, what: String, who: String): Boolean {
+        val tries = prefs.getInt(triesKey, 0)
+        val wait = Reponse666.retryDelay(tries)
+        if (wait == null) { Announce666.log(context, "⚠ Guetteur : $what · toujours en panne, on réessaie au prochain passage normal", who); return false }
+        prefs.edit().putInt(triesKey, tries + 1).putLong(atKey, System.currentTimeMillis() - interval + wait).apply()
+        Announce666.log(context, "⚠ Guetteur : $what · nouvel essai dans ${if (wait < 3_600_000L) "30 min" else "${wait / 3_600_000L} h"}", who)
+        return true
     }
 
     private fun addFresh(f: Found) {
@@ -157,23 +206,33 @@ class VfWatcher666 @Inject constructor(
         val all = runCatching { pluginManager.enabledScrapers.first() }.getOrDefault(emptyList())
             .filter { s -> s.id.substringAfterLast(':').lowercase() in order && Background666.allowed(s.id) }
             .sortedBy { s -> order.indexOf(s.id.substringAfterLast(':').lowercase()) }
+        val down = Down666(strict = true)
         for ((imdb, type) in todo) {
             if (busy()) return
             val tv = type == "series"
-            val scraper = all.firstOrNull { it.supportsType(if (tv) "tv" else "movie") } ?: return
-            val res = withTimeoutOrNull(30_000) {
-                runCatching {
-                    Background666.paced { pluginManager.executeScraper(scraper, imdb, if (tv) "tv" else "movie", if (tv) 1 else null, if (tv) 1 else null) }
-                }.getOrNull()
+            // 01/01 (lot 2) : le 1er cavalier ; s'il n'est pas réglé ou mort depuis plus d'un jour, le suivant
+            var got: Reponse666.Reponse? = null
+            for (scraper in all.filter { it.supportsType(if (tv) "tv" else "movie") }) {
+                if (down.skip(scraper.id)) return   // plus rien ne répond : les titres restent à vérifier
+                if (busy()) return
+                val a = Background666.ask {
+                    pluginManager.executeScraperChecked(scraper, imdb, if (tv) "tv" else "movie", if (tv) 1 else null, if (tv) 1 else null)
+                }
+                got = a
+                down.note(scraper.id, a)
+                if (a.complete || !a.sure) break
             }
-            if (res == null && busy()) return
-            val texts = res.orEmpty().map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
+            val answer = got ?: return
+            if (!answer.complete && busy()) return
+            val texts = answer.results.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
             Groups666.observe(texts)
             // 30/12 (Cat Cam) : les noms du film ne sont demandés que si un « CAM » est vu
             val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) }) Titres666.of(imdb) else emptySet()
             if (texts.any { FrankVf666.isSureVfRelease(it) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
             // 22/11 : le cavalier a répondu sans aucune release VF → une VF « plateforme » à confirmer sort des listes
-            else if (res != null) VfCheck666.refute(imdb)
+            // 01/01 (lot 2, problème 6) : … mais seulement s'il a VRAIMENT répondu ; sinon on revérifie plus tard
+            else if (answer.complete) VfCheck666.refute(imdb)
+            else { VfCheck666.streamPostponed(imdb, type); continue }
             VfCheck666.streamChecked(imdb, type)
         }
     }
@@ -199,15 +258,22 @@ class VfWatcher666 @Inject constructor(
             .sortedBy { s -> order.indexOf(s.id.substringAfterLast(':').lowercase()) }
         if (cavaliers.isEmpty()) return
         val done = prefs.getStringSet("series_done", emptySet()).orEmpty().toMutableSet()
+        var missed = 0
+        val down = Down666(strict = prefs.getInt("series_pannes", 0) > 0)
         for (c in cands) {
             val key = seasonKey(c)
             if (key in done) continue
+            if (down.all(cavaliers.map { it.id })) { missed++; continue }
+            var complete = true
+            var answered = false
             if (busy()) { prefs.edit().putStringSet("series_done", done).apply(); return }   // reprise au prochain tour
             val cry = cavaliers.any { scraper ->
                 if (busy()) return@any false
-                val res = withTimeoutOrNull(30_000) {
-                    runCatching { Background666.paced { pluginManager.executeScraper(scraper, c.imdbId, "tv", c.season, 1) } }.getOrNull()
-                }.orEmpty()
+                if (down.skip(scraper.id)) { complete = false; return@any false }
+                val answer = Background666.ask { pluginManager.executeScraperChecked(scraper, c.imdbId, "tv", c.season, 1) }
+                if (!down.note(scraper.id, answer)) complete = false
+                if (answer.complete) answered = true
+                val res = answer.results
                 res.any { r -> isSeriesCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), c.season) }
             }
             if (busy()) { prefs.edit().putStringSet("series_done", done).apply(); return }
@@ -219,8 +285,13 @@ class VfWatcher666 @Inject constructor(
                 }
                 rememberSeason(key)
             }
-            done += key
+            if (cry || (complete && answered)) done += key else missed++
         }
+        if (missed > 0) {
+            prefs.edit().putStringSet("series_done", done).apply()
+            if (postpone("series_pannes", "series_at", INTERVAL_MS, "$missed série(s) pas pu être vérifiées (${down.why()})", "guetteur des séries")) return
+        }
+        prefs.edit().remove("series_pannes").apply()
         prefs.edit().putLong("series_at", System.currentTimeMillis()).putBoolean("series_baseline", true)
             .remove("series_done").apply()
     }
@@ -278,17 +349,24 @@ class VfWatcher666 @Inject constructor(
                 .filter { s -> s.id.substringAfterLast(':').lowercase() in order && s.supportsType("movie") && Background666.allowed(s.id) }
                 .sortedBy { s -> order.indexOf(s.id.substringAfterLast(':').lowercase()) }
             if (cavaliers.isEmpty()) return
+            val down = Down666()
+            var missed = 0
             for (p in todo) {
                 if (busy()) return   // reprise au prochain tour (20 min), ple_at pas mis à jour
+                var complete = true
+                var answered = false
                 val cry = cavaliers.any { scraper ->
-                    if (busy()) return@any false
-                    val res = withTimeoutOrNull(30_000) {
-                        runCatching { Background666.paced { pluginManager.executeScraper(scraper, p.imdbId, "movie", null, null) } }.getOrNull()
-                    }.orEmpty()
+                    if (busy()) { complete = false; return@any false }
+                    val answer = Background666.ask { pluginManager.executeScraperChecked(scraper, p.imdbId, "movie", null, null) }
+                    if (!down.note(scraper.id, answer)) complete = false
+                    if (answer.complete) answered = true
+                    val res = answer.results
                     res.any { r -> isCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), listOf(p.title)) }
                 }
                 val day = LocalDate.now().toString()
-                if (!cry && prefs.getString("ple_log_${p.tmdbId}", null) != day) {
+                if (!answered) complete = false
+                if (!cry && !complete) { if (busy()) return; missed++ }
+                if (!cry && complete && prefs.getString("ple_log_${p.tmdbId}", null) != day) {
                     prefs.edit().putString("ple_log_${p.tmdbId}", day).apply()
                     Announce666.log(context, "🤼 Guetteur : ${p.title} cherché, pas encore de VF 1080p (on recommence toutes les 2 h)", "guetteur des PLE")
                 }
@@ -299,6 +377,8 @@ class VfWatcher666 @Inject constructor(
                     Announce666.log(context, "🤼 Guetteur : ${p.title} trouvé en VF", "guetteur des PLE")
                 }
             }
+            if (missed > 0 && postpone("ple_pannes", "ple_at", PLE_INTERVAL_MS, "$missed PLE pas pu être vérifiés (${down.why()})", "guetteur des PLE")) return
+            prefs.edit().remove("ple_pannes").apply()
         }
         prefs.edit().putLong("ple_at", System.currentTimeMillis()).apply()
     }

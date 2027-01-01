@@ -122,6 +122,11 @@ object Rapport666 {
         }
         line()
 
+        // 01/01 (lot 2) : cavaliers en panne pendant les vérifications (une panne n'est plus « pas de VF »)
+        line("== Cavaliers en panne (48 h) ==")
+        runCatching { Reponse666.lines(context) }.getOrDefault(emptyList()).ifEmpty { listOf("(aucune)") }.forEach { line(it) }
+        line()
+
         // 26/11 (David : pas de cri pour Raw / NXT) : pourquoi le cri « VF dispo » est venu, ou pas
         line("== Cri VF : dernières vérifications (pourquoi) ==")
         val why = runCatching { com.nuvio.tv.core.calendar.VfWhy666.entries(context) }.getOrDefault(emptyList()).take(8)

@@ -286,6 +286,7 @@ private fun VfChip(state: VfState) {
     val (text, color) = when (state) {
         VfState.AVAILABLE -> "🇫🇷 VF dispo" to Color(0xFF3D7D15)
         VfState.NOT_YET -> "VF pas encore" to Color(0xFF6D4C41)
+        VfState.UNVERIFIED -> "VF : pas pu vérifier" to Color(0xFF7A5A12)
         VfState.CHECKING -> "VF ? …" to Color(0xFF424242)
         VfState.NO_CHECKER -> "Plugins 666 désactivés" to Color(0xFF424242)
         VfState.UNKNOWN -> return

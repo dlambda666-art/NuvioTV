@@ -816,10 +816,38 @@ class PluginManager @Inject constructor(
         season: Int?,
         episode: Int?
     ): List<LocalScraperResult> {
-        return when (scraper.type) {
+        return executeScraperChecked(scraper, tmdbId, mediaType, season, episode).results
+    }
+
+    /**
+     * 01/01 (lot 2, problème 6) : pareil, en disant si la réponse est complète. « Rien » après une panne n'est pas
+     * « pas de VF » (voir Reponse666). Les cavaliers eux-mêmes ne changent pas.
+     */
+    suspend fun executeScraperChecked(
+        scraper: ScraperInfo,
+        tmdbId: String,
+        mediaType: String,
+        season: Int?,
+        episode: Int?
+    ): com.nuvio.tv.core.tools.Reponse666.Reponse {
+        val trace = com.nuvio.tv.core.tools.Reponse666.Trace()
+        val from = System.currentTimeMillis()
+        val results = when (scraper.type) {
             RepositoryType.EXTERNAL_DEX -> executeExternalDexScraper(scraper, tmdbId, mediaType, season, episode)
-            RepositoryType.NUVIO_JS -> executeJsScraper(scraper, tmdbId, mediaType, season, episode)
+            RepositoryType.NUVIO_JS -> executeJsScraper(scraper, tmdbId, mediaType, season, episode, trace)
         }
+        if (scraper.type != RepositoryType.NUVIO_JS) return com.nuvio.tv.core.tools.Reponse666.Reponse(results, sure = true, complete = true)
+        val (etat, why) = com.nuvio.tv.core.tools.Reponse666.judge(
+            scraper.id.substringAfterLast(':').lowercase(), trace.calls.toList(), trace.settings,
+            trace.broken ?: if (results.any { it.title.startsWith("💥") }) "a planté" else null, System.currentTimeMillis() - from
+        )
+        // recherche abandonnée par l'appli (écran quitté, film lancé) : ce n'est pas une panne du cavalier
+        val cancelled = kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.isActive == false
+        val blocking = !cancelled && com.nuvio.tv.core.tools.Reponse666.note(scraper.id, mediaType, season, episode, etat, why)
+        return com.nuvio.tv.core.tools.Reponse666.Reponse(
+            results, sure = !cancelled && !blocking, why = why, dead = etat == com.nuvio.tv.core.tools.Reponse666.Etat.PANNE,
+            complete = !cancelled && etat == com.nuvio.tv.core.tools.Reponse666.Etat.COMPLETE
+        )
     }
 
     private suspend fun executeJsScraper(
@@ -827,12 +855,14 @@ class PluginManager @Inject constructor(
         tmdbId: String,
         mediaType: String,
         season: Int?,
-        episode: Int?
+        episode: Int?,
+        trace: com.nuvio.tv.core.tools.Reponse666.Trace? = null
     ): List<LocalScraperResult> {
         return try {
             val code = dataStore.getScraperCode(scraper.id)
             if (code.isNullOrBlank()) {
                 Log.w(TAG, "No code found for scraper: ${scraper.name}")
+                trace?.broken = "pas encore téléchargé"
                 return emptyList()
             }
 
@@ -864,6 +894,7 @@ class PluginManager @Inject constructor(
                 // 01/12 : pendant le test du jour (Matrix), Comet666 dit aussi ce que donne chaque source
                 if (health666 && tmdbId == "603") it + ("__health" to true) else it
             }
+            trace?.settings = settings
             
             Log.d(TAG, "Executing scraper: ${scraper.name}")
             val results = withTimeoutOrNull(SCRAPER_TIMEOUT_MS) {
@@ -877,13 +908,15 @@ class PluginManager @Inject constructor(
                         season = season,
                         episode = episode,
                         scraperId = scraper.id,
-                        scraperSettings = settings
+                        scraperSettings = settings,
+                        trace = trace
                     )
                 }
             }
 
             if (results == null) {
                 Log.w(TAG, "Scraper ${scraper.name} timed out after ${SCRAPER_TIMEOUT_MS}ms")
+                trace?.broken = "délai dépassé"
                 return emptyList()
             }
 
@@ -892,6 +925,7 @@ class PluginManager @Inject constructor(
 
         } catch (e: Exception) {
             Log.e(TAG, "Failed to execute scraper ${scraper.name}: ${e.message}", e)
+            trace?.broken = if (e is kotlinx.coroutines.CancellationException) "délai dépassé" else "a planté"
             emptyList()
         }
     }

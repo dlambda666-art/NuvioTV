@@ -222,9 +222,10 @@ class PluginRuntime @Inject constructor() {
         season: Int?,
         episode: Int?,
         scraperId: String,
-        scraperSettings: Map<String, Any> = emptyMap()
+        scraperSettings: Map<String, Any> = emptyMap(),
+        trace: com.nuvio.tv.core.tools.Reponse666.Trace? = null
     ): List<LocalScraperResult> = withTimeout(PLUGIN_TIMEOUT_MS) {
-        executePluginInternal(code, tmdbId, mediaType, season, episode, scraperId, scraperSettings)
+        executePluginInternal(code, tmdbId, mediaType, season, episode, scraperId, scraperSettings, trace)
     }
 
     private suspend fun executePluginInternal(
@@ -234,7 +235,8 @@ class PluginRuntime @Inject constructor() {
         season: Int?,
         episode: Int?,
         scraperId: String,
-        scraperSettings: Map<String, Any>
+        scraperSettings: Map<String, Any>,
+        trace: com.nuvio.tv.core.tools.Reponse666.Trace? = null
     ): List<LocalScraperResult> {
         val documentCache = ConcurrentHashMap<String, Document>()
         val loadedDocIds = java.util.Collections.synchronizedList(mutableListOf<String>())
@@ -270,6 +272,8 @@ class PluginRuntime @Inject constructor() {
                             null
                         }
                         function("error") { args ->
+                            // 01/01 (lot 2) : le cavalier a planté (message de getStaticCallCode) → pas une vraie réponse
+                            if (args.firstOrNull()?.toString()?.startsWith("getStreams error:") == true) trace?.broken = "a planté"
                             Log.e("Plugin:$scraperId", args.joinToString(" ") { it?.toString() ?: "null" })
                             null
                         }
@@ -293,9 +297,10 @@ class PluginRuntime @Inject constructor() {
                         val headersJson = args.getOrNull(2)?.toString() ?: "{}"
                         val body = args.getOrNull(3)?.toString() ?: ""
                         try {
-                            performNativeFetch(url, method, headersJson, body, inFlightCalls)
+                            performNativeFetch(url, method, headersJson, body, inFlightCalls, trace)
                         } catch (t: Throwable) {
                             Log.e(TAG, "Async fetch bridge error for $method $url: ${t.message}")
+                            trace?.call(url, 0, "", NetCause666.describe(t))
                             gson.toJson(
                                 mapOf(
                                     "ok" to false,
@@ -320,10 +325,11 @@ class PluginRuntime @Inject constructor() {
                         val body = args.getOrNull(3)?.toString() ?: ""
                         kotlinx.coroutines.withContext(Dispatchers.IO) {
                             try {
-                                performNativeFetch(url, method, headersJson, body, inFlightCalls)
+                                performNativeFetch(url, method, headersJson, body, inFlightCalls, trace)
                             } catch (t: Throwable) {
                                 if (t is kotlinx.coroutines.CancellationException) throw t
                                 Log.e(TAG, "Async fetch error for $method $url: ${t.message}")
+                                trace?.call(url, 0, "", NetCause666.describe(t))
                                 gson.toJson(
                                     mapOf(
                                         "ok" to false, "status" to 0, "statusText" to NetCause666.describe(t),
@@ -549,7 +555,8 @@ class PluginRuntime @Inject constructor() {
         method: String,
         headersJson: String,
         body: String,
-        inFlightCalls: MutableSet<Call>
+        inFlightCalls: MutableSet<Call>,
+        trace: com.nuvio.tv.core.tools.Reponse666.Trace? = null
     ): String {
         Log.d(TAG, "Fetch: $method $url body=${body.take(200)}")
         return try {
@@ -627,6 +634,7 @@ class PluginRuntime @Inject constructor() {
                     val charset = bodyContentType?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
                     val responseBody = decodeBodyToSafeString(decodedRead.bytes, charset)
                     val responseHeaders = httpResponse.headers.toPluginResponseHeaders()
+                    trace?.call(url, httpResponse.code, responseBody, httpResponse.message)
 
                     val result = mapOf(
                         "ok" to httpResponse.isSuccessful,
@@ -646,6 +654,7 @@ class PluginRuntime @Inject constructor() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Fetch error: ${e.message}")
+            trace?.call(url, 0, "", NetCause666.describe(e))
             gson.toJson(mapOf(
                 "ok" to false,
                 "status" to 0,

@@ -227,6 +227,8 @@ class HomeViewModel @Inject constructor(
                     )
                     val st = runCatching { calendarRepository.checkVf(ep) }.getOrNull()
                     if (st == com.nuvio.tv.core.calendar.VfState.NOT_YET) hidden += nextUpKey666(i)
+                    // 01/01 (lot 2) : cavalier en panne → rien ne change : caché s'il l'était déjà, jamais caché à cause d'une panne
+                    else if (st == com.nuvio.tv.core.calendar.VfState.UNVERIFIED && nextUpKey666(i) in noVfYet666.value) hidden += nextUpKey666(i)
                 }
                 noVfYet666.value = hidden
                 delay(5 * 60_000L)

@@ -136,15 +136,29 @@ object VfCheck666 {
         }
     }
 
-    /** Titres à faire vérifier par les cavaliers (imdb, type), au plus [max]. */
-    fun pendingStreamChecks(max: Int): List<Pair<String, String>> =
-        prefs()?.getStringSet("stream_queue", emptySet()).orEmpty().take(max)
+    /** Titres à faire vérifier par les cavaliers (imdb, type), au plus [max]. Après une panne, pas avant l'heure du nouvel essai. */
+    fun pendingStreamChecks(max: Int, now: Long = System.currentTimeMillis()): List<Pair<String, String>> {
+        val p = prefs() ?: return emptyList()
+        return p.getStringSet("stream_queue", emptySet()).orEmpty()
+            .filter { (p.getString("panne:$it", null)?.substringAfter('|')?.toLongOrNull() ?: 0L) <= now }.take(max)
             .map { it.substringBefore('|') to it.substringAfter('|', "movie") }
+    }
+
+    /**
+     * 01/01 (lot 2, problème 6) : le cavalier était en panne → le verdict ne bouge pas, le titre reste à vérifier :
+     * dans 30 min, 1 h, 2 h, puis toutes les 12 h.
+     */
+    fun streamPostponed(imdb: String, type: String, now: Long = System.currentTimeMillis()) {
+        val p = prefs() ?: return
+        val k = "panne:$imdb|$type"
+        val tries = p.getString(k, null)?.substringBefore('|')?.toIntOrNull() ?: 0
+        p.edit().putString(k, "${tries + 1}|${now + (Reponse666.retryDelay(tries) ?: (12L * 3600 * 1000))}").apply()
+    }
 
     fun streamChecked(imdb: String, type: String) {
         val p = prefs() ?: return
         synchronized(this) {
-            p.edit().putStringSet("stream_queue", p.getStringSet("stream_queue", emptySet()).orEmpty() - "$imdb|$type").apply()
+            p.edit().putStringSet("stream_queue", p.getStringSet("stream_queue", emptySet()).orEmpty() - "$imdb|$type").remove("panne:$imdb|$type").apply()
         }
     }
 

@@ -36,6 +36,8 @@ class AutoRecord666 @Inject constructor(
 
     /** 20/12 : la raison du dernier essai raté (affichée dans Enregistrements et dans l'annonce d'abandon). */
     @Volatile private var lastWhy: String? = null
+    /** 01/01 (lot 2) : un cavalier était en panne pendant la dernière recherche de liens. */
+    @Volatile private var lastTrouble: String? = null
 
     // 666TVF (14/11) : un enregistrement dont le lien est mort va chercher tout seul un lien neuf
     init { Record666.relinker = { r -> freshLink(r) } }
@@ -78,7 +80,9 @@ class AutoRecord666 @Inject constructor(
         val air: Long = 0L,
         val why: String? = null,
         /** 20/12 : abandonné après 8 essais (gardé visible, « OK : relancer »), 0 sinon. */
-        val gaveUp: Long = 0L
+        val gaveUp: Long = 0L,
+        /** 01/01 (lot 2) : essais perdus à cause d'une panne (ne comptent pas dans les 8). */
+        val pannes: Int = 0
     ) {
         val key get() = "$seriesId:$season:$episode"
     }
@@ -132,7 +136,7 @@ class AutoRecord666 @Inject constructor(
             Pending(
                 o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null },
                 o.getInt("s"), o.getInt("e"), o.optString("title").ifBlank { null },
-                o.optInt("tries"), o.optLong("next"), o.optLong("air"), o.optString("why").ifBlank { null }, o.optLong("gave")
+                o.optInt("tries"), o.optLong("next"), o.optLong("air"), o.optString("why").ifBlank { null }, o.optLong("gave"), o.optInt("pannes")
             )
         }
     }.getOrDefault(emptyList())
@@ -142,14 +146,14 @@ class AutoRecord666 @Inject constructor(
         list.forEach { p ->
             arr.put(JSONObject().put("id", p.seriesId).put("name", p.seriesName).put("poster", p.poster ?: "")
                 .put("s", p.season).put("e", p.episode).put("title", p.title ?: "")
-                .put("tries", p.tries).put("next", p.nextAt).put("air", p.air).put("why", p.why ?: "").put("gave", p.gaveUp))
+                .put("tries", p.tries).put("next", p.nextAt).put("air", p.air).put("why", p.why ?: "").put("gave", p.gaveUp).put("pannes", p.pannes))
         }
         prefs.edit().putString("pending", arr.toString()).apply()
     }
 
     // ---------- Films trouvés en VF par le guetteur (04/11) ----------
 
-    data class FilmPending(val imdbId: String, val name: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String? = null, val gaveUp: Long = 0L)
+    data class FilmPending(val imdbId: String, val name: String, val poster: String?, val tries: Int, val nextAt: Long, val why: String? = null, val gaveUp: Long = 0L, val pannes: Int = 0)
 
     /** Le guetteur vient de crier pour ces films : on les enregistre aussi (Shield du bas). */
     fun offerFilms(films: List<VfWatcher666.Found>) {
@@ -196,14 +200,14 @@ class AutoRecord666 @Inject constructor(
         val arr = JSONArray(prefs.getString("films", "[]"))
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            FilmPending(o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null }, o.optLong("gave"))
+            FilmPending(o.getString("id"), o.optString("name"), o.optString("poster").ifBlank { null }, o.optInt("tries"), o.optLong("next"), o.optString("why").ifBlank { null }, o.optLong("gave"), o.optInt("pannes"))
         }
     }.getOrDefault(emptyList())
 
     private fun saveFilms(list: List<FilmPending>) {
         val arr = JSONArray()
         list.forEach { f ->
-            arr.put(JSONObject().put("id", f.imdbId).put("name", f.name).put("poster", f.poster ?: "").put("tries", f.tries).put("next", f.nextAt).put("why", f.why ?: "").put("gave", f.gaveUp))
+            arr.put(JSONObject().put("id", f.imdbId).put("name", f.name).put("poster", f.poster ?: "").put("tries", f.tries).put("next", f.nextAt).put("why", f.why ?: "").put("gave", f.gaveUp).put("pannes", f.pannes))
         }
         prefs.edit().putString("films", arr.toString()).apply()
     }
@@ -217,11 +221,14 @@ class AutoRecord666 @Inject constructor(
             if (f.nextAt > now) continue
             val id = Record666.idFor(f.imdbId, null, null, null)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { dropFilm(f); continue }
-            lastWhy = null
+            lastWhy = null; lastTrouble = null
             val msg = runCatching { tryRecordFilm(f) }.getOrElse { Log.w(TAG, "auto film ${f.imdbId}", it); null }
             if (msg != null) {
                 dropFilm(f)
                 Announce666.log(context, journal(msg, f.name), "enregistrement")
+            } else if (lastTrouble != null && f.pannes < MAX_PANNES) {
+                // 01/01 (lot 2, problème 6) : cavalier en panne → cet essai ne compte pas
+                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(pannes = f.pannes + 1, nextAt = now + (Reponse666.retryDelay(f.pannes) ?: RETRY_MS), why = lastTrouble) else it })
             } else if (f.tries + 1 >= MAX_TRIES) {
                 saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK) else it })
                 Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
@@ -236,11 +243,13 @@ class AutoRecord666 @Inject constructor(
     private suspend fun tryRecordFilm(f: FilmPending): String? {
         val place = Record666.place(context) ?: return null
         var last: List<Stream> = emptyList()
+        val from = System.currentTimeMillis()
         withTimeoutOrNull(180_000) {
             streamRepository.getStreamsFromAllAddons("movie", f.imdbId, null, null).collect { r ->
                 if (r is NetworkResult.Success) last = r.data.flatMap { it.streams }
             }
         }
+        lastTrouble = Reponse666.trouble("movie", from)
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         val title = f.name.replace(Regex("""\s*\((\d{4})\)\s*$"""), "")
         val year = Regex("""\((\d{4})\)\s*$""").find(f.name)?.groupValues?.get(1)
@@ -281,11 +290,13 @@ class AutoRecord666 @Inject constructor(
             val p = runCatching { renumbered(p0, recent(p0.seriesId)) }.getOrNull()?.also { replace(p0, it) } ?: p0
             val id = Record666.idFor(p.seriesId, null, p.season, p.episode)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { drop(p); continue }
-            lastWhy = null
+            lastWhy = null; lastTrouble = null
             val msg = runCatching { tryRecord(p) }.getOrElse { Log.w(TAG, "auto ${p.key}", it); null }
             if (msg != null) {
                 drop(p)
                 Announce666.log(context, journal(msg, "${p.seriesName} S${p.season}E${p.episode}"), "enregistrement")
+            } else if (lastTrouble != null && p.pannes < MAX_PANNES) {
+                replace(p, p.copy(pannes = p.pannes + 1, nextAt = now + (Reponse666.retryDelay(p.pannes) ?: RETRY_MS), why = lastTrouble))
             } else if (p.tries + 1 >= MAX_TRIES) {
                 replace(p, p.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK))
                 Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
@@ -319,11 +330,13 @@ class AutoRecord666 @Inject constructor(
             lastWhy = "lien du cri refusé : $msg"
         }
         var last: List<Stream> = emptyList()
+        val from = System.currentTimeMillis()
         withTimeoutOrNull(180_000) {
             streamRepository.getStreamsFromAllAddons("series", videoId, p.season, p.episode).collect { r ->
                 if (r is NetworkResult.Success) last = r.data.flatMap { it.streams }
             }
         }
+        lastTrouble = Reponse666.trouble("series", from)
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         lastWhy = whyNone(last, room, false, season = p.season, episode = p.episode)
         // 29/12 (David : le Raw enregistré cette nuit n'était pas le bon épisode) : émission datée → seulement un
@@ -411,7 +424,7 @@ class AutoRecord666 @Inject constructor(
             fun redo(key: String, match: (JSONObject) -> Boolean) = runCatching {
                 val arr = JSONArray(prefs.getString(key, "[]"))
                 for (i in 0 until arr.length()) arr.getJSONObject(i).let {
-                    if (match(it)) it.put("tries", 0).put("next", 0L).put("gave", 0L).put("why", "")
+                    if (match(it)) it.put("tries", 0).put("pannes", 0).put("next", 0L).put("gave", 0L).put("why", "")
                 }
                 prefs.edit().putString(key, arr.toString()).apply()
             }
@@ -468,6 +481,8 @@ class AutoRecord666 @Inject constructor(
         }
 
         const val MAX_TRIES = 8
+        /** 01/01 (lot 2) : au plus 24 essais « gratuits » pour panne (environ 3 jours), ensuite ils comptent. */
+        const val MAX_PANNES = 24
         /** 20/12 : un abandonné reste 14 jours à l'écran (le temps de le relancer), puis s'efface. */
         const val GAVE_UP_KEEP_MS = 14L * 24 * 3600 * 1000
         const val RETRY_MS = 3L * 3600 * 1000
