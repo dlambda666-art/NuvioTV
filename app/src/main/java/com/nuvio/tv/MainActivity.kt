@@ -1550,7 +1550,11 @@ open class MainActivity : ComponentActivity() {
                                     }
                                     // 666TVF : nouvel épisode VF annoncé → enregistré tout seul ; vus effacés après 3 jours
                                     if (com.nuvio.tv.core.tools.Record666.enabledHere()) {
-                                        runCatching { autoRecord666.offer(found + calendarRepository.takeSilent666()) }
+                                        // 01/01/2027 : une seule fois, les épisodes quotidiens criés mais jamais mis de côté (voisin bloquant)
+                                        val dailyOnce666 = getSharedPreferences("666tv_auto_rec", android.content.Context.MODE_PRIVATE)
+                                        val missed666 = if (dailyOnce666.getBoolean("daily_once", false)) emptyList()
+                                            else runCatching { calendarRepository.missedDaily666() }.getOrNull()?.also { if (calendarRepository.episodes().isNotEmpty()) dailyOnce666.edit().putBoolean("daily_once", true).apply() }.orEmpty()
+                                        runCatching { autoRecord666.offer(found + calendarRepository.takeSilent666() + missed666, calendarRepository.episodes(daysBack = 45, daysAhead = 3)) }
                                         // 13/12 (David) : le gala UFC qui crie s'enregistre aussi
                                         found.filter { it.seriesId.startsWith("sport:") }.forEach { g ->
                                             runCatching { autoRecord666.offerGala(g.seriesName) }

@@ -302,13 +302,13 @@ object StreamAutoPlaySelector {
         }.toList()
 
     /** Vrai si le texte porte une date qui n'est pas celle de l'épisode (± 1 jour 1/2). */
-    fun dateMismatch(text: String, airDate: String?): Boolean {
+    fun dateMismatch(text: String, airDate: String?, tolerance: Long = 2): Boolean {
         val target = airDate?.take(10)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: return false
         val dates = datesIn(text)
         if (dates.isEmpty()) return false
         // 18/11 (bis) : ± 2 jours (date américaine du lundi, date de mise en ligne, date de la fiche en heure
         // d'Europe…) ; un épisode hebdomadaire plus ancien est 7 jours avant, il reste écarté.
-        return dates.none { kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(target, it)) <= 2 }
+        return dates.none { kotlin.math.abs(java.time.temporal.ChronoUnit.DAYS.between(target, it)) <= tolerance }
     }
 
     /** 18/11 : message quand l'épisode daté n'a pas encore de fichier du bon jour (null si pas d'émission datée). */
@@ -373,8 +373,15 @@ object StreamAutoPlaySelector {
      * Règle pure (testée) — 23/12 (Raw : la fiche dit E51, Lumio et le calendrier disent E52 pour le même soir) :
      * le texte porte une date, et c'est celle de l'émission (± 2 jours).
      */
-    fun rightDay666(text: String, airDate: String?): Boolean =
-        airDate != null && hasDate(text) && !dateMismatch(text, airDate)
+    fun rightDay666(text: String, airDate: String?, tolerance: Long = 2): Boolean =
+        airDate != null && hasDate(text) && !dateMismatch(text, airDate, tolerance)
+
+    /**
+     * 01/01/2027 — règle pure (testée) : série quotidienne → SxxEyy exact, ou la date exacte (pas celle du voisin).
+     * Un lien sans numéro ni date reste accepté comme avant, sauf s'il en existe des datés ([dated]).
+     */
+    fun rightDaily666(stream: Stream, text: String, season: Int, episode: Int, airDay: String, dated: Boolean): Boolean =
+        episodeRank(stream, season, episode) == 0 || (if (hasDate(text)) rightDay666(text, airDay, 0) else !dated)
 
     /** 18/12 : dans un groupe, les cavaliers menteurs (VF) ou faibles à cette heure passent après les autres. */
     private fun learnedLast666(group: AddonStreams): AddonStreams {

@@ -15,4 +15,13 @@ class RightDay666Test {
         assertFalse(StreamAutoPlaySelector.rightDay666("Wwe Raw Saison 34 (2026) 1080p", "2026-12-21"))
         assertFalse(StreamAutoPlaySelector.rightDay666("WWE.RAW.2026.12.21.MULTI.VFF.1080p", null))
     }
+
+    // 01/01/2027 : série quotidienne
+    @Test fun `quotidienne - jamais le fichier de la veille ou du lendemain`() {
+        fun f(t: String) = com.nuvio.tv.domain.model.Stream(name = t, title = null, description = null, url = "https://x/f.mkv", ytId = null, infoHash = null, fileIdx = null,
+            externalUrl = null, behaviorHints = null, addonName = "Lumio666", addonLogo = null)
+        fun ok(t: String, dated: Boolean = true) = StreamAutoPlaySelector.rightDaily666(f(t), t, 1, 2, "2026-12-08", dated)
+        assertTrue(ok("Q.2026.12.08.VFF.1080p")); assertTrue(ok("Q.S01E02.VFQ.1080p")); assertTrue(ok("Q.S01.VFF.1080p", dated = false))
+        assertFalse(ok("Q.2026.12.07.VFF.1080p")); assertFalse(ok("Q.2026.12.09.VFF.1080p")); assertFalse(ok("Q.S01.VFF.1080p"))
+    }
 }

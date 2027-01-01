@@ -247,6 +247,7 @@ object Announce666 {
                 box.addView(row)
                 loadPoster(app, url) { bmp -> img.post { img.setImageBitmap(bmp) } }
             }
+            if (lines.size > 4) box.addView(text("… et ${lines.size - 4} autre(s)", 16f, Color.WHITE))   // 01/01/2027
             box.addView(text("Disparaît toute seule · Détails dans le Calendrier FrankenStream", 13f, Color.rgb(0xC8, 0xC2, 0xBC)))   // 13/12 : plus clair, lisible sur fond transparent
             // 12/12 (allègement) : plus de Frank qui surgit ni de chestburster qui perce la carte : un bandeau simple
             val boxHolder: android.view.View = box
@@ -289,13 +290,18 @@ object Announce666 {
      * redémarrage) et réaffichées dans Frank jusqu'à OK.
      */
     fun saveUnseen(context: Context, list: List<com.nuvio.tv.core.calendar.CalendarEpisode>) = runCatching {
+        val p = context.getSharedPreferences("666tv_annonces_vues", Context.MODE_PRIVATE)
+        // 01/01/2027 : l'heure du cri, gardée d'une fois à l'autre (une VF peut crier 30 jours après la diffusion)
+        val at = runCatching { org.json.JSONArray(p.getString("unseen", "[]")) }.getOrNull()?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.associate { "${it.optString("id")}|${it.optInt("s")}|${it.optInt("e")}" to it.optLong("at") }
+        }.orEmpty()
         val arr = org.json.JSONArray()
         list.forEach { e ->
-            arr.put(org.json.JSONObject().put("id", e.seriesId).put("name", e.seriesName).put("poster", e.poster ?: "")
+            arr.put(org.json.JSONObject().put("at", at["${e.seriesId}|${e.season}|${e.episode}"]?.takeIf { it > 0 } ?: System.currentTimeMillis()).put("id", e.seriesId).put("name", e.seriesName).put("poster", e.poster ?: "")
                 .put("s", e.season).put("e", e.episode).put("title", e.title ?: "").put("air", e.airInstant.toEpochMilli())
                 .put("addon", e.addonBaseUrl ?: "").put("video", e.videoId ?: ""))
         }
-        context.getSharedPreferences("666tv_annonces_vues", Context.MODE_PRIVATE).edit().putString("unseen", arr.toString()).apply()
+        p.edit().putString("unseen", arr.toString()).apply()
     }
 
     fun loadUnseen(context: Context, now: Long = System.currentTimeMillis()): List<com.nuvio.tv.core.calendar.CalendarEpisode> = runCatching {
@@ -303,8 +309,9 @@ object Announce666 {
         val arr = org.json.JSONArray(raw)
         (0 until arr.length()).map { arr.getJSONObject(it) }.mapNotNull { o ->
             val air = o.optLong("air")
-            // une annonce de plus de 7 jours n'a plus d'intérêt
-            if (now - air > KEEP_DAYS * 86_400_000L && air > 0) return@mapNotNull null
+            // une annonce de plus de 7 jours n'a plus d'intérêt (comptés depuis le cri, pas depuis la diffusion)
+            val since = o.optLong("at").takeIf { it > 0 } ?: air
+            if (now - since > KEEP_DAYS * 86_400_000L && since > 0) return@mapNotNull null
             com.nuvio.tv.core.calendar.CalendarEpisode(
                 seriesId = o.optString("id"), seriesName = o.optString("name"), poster = o.optString("poster").ifBlank { null },
                 season = o.optInt("s"), episode = o.optInt("e"), title = o.optString("title").ifBlank { null },

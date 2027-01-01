@@ -95,7 +95,7 @@ class AutoRecord666 @Inject constructor(
         set(v) { prefs.edit().putBoolean("on", v).apply() }
 
     /** La cloche vient d'annoncer ces épisodes en VF : on les met de côté pour les enregistrer. */
-    fun offer(episodes: List<CalendarEpisode>) {
+    fun offer(episodes: List<CalendarEpisode>, around: List<CalendarEpisode> = emptyList()) {
         if (!enabled || !Record666.enabledHere()) return
         val real = episodes.filter { !it.seriesId.contains(':') && it.seriesId.startsWith("tt") && it.season > 0 && it.episode > 0 }
         if (real.isEmpty()) return
@@ -103,7 +103,8 @@ class AutoRecord666 @Inject constructor(
         val list = pending().toMutableList()
         real.forEach { ep ->
             // 11/11 : même épisode numéroté autrement (TMDB au lieu de Cinemeta) → pas deux enregistrements
-            if (ep.key in seen || ep.dayKeys666.any { it in seen }) return@forEach
+            // 01/01/2027 : mais l'épisode de la veille ou du lendemain est un autre épisode (voir Voisins666)
+            if (ep.key in com.nuvio.tv.core.calendar.Voisins666.already(around.filter { it.seriesId == ep.seriesId } + real, seen)) return@forEach
             seen += ep.key
             seen += ep.dayKey666
             list += Pending(ep.seriesId, ep.seriesName, ep.poster, ep.season, ep.episode, ep.title, 0, 0, ep.airInstant.toEpochMilli())
@@ -290,11 +291,12 @@ class AutoRecord666 @Inject constructor(
             if (expired(p0.gaveUp, now)) { drop(p0); continue }
             if (p0.nextAt > now) continue
             // 11/11 : numéroté par TMDB (Cinemeta en panne) → le vrai numéro, retrouvé par le jour de diffusion
-            val p = runCatching { renumbered(p0, recent(p0.seriesId)) }.getOrNull()?.also { replace(p0, it) } ?: p0
+            val near = runCatching { recent(p0.seriesId) }.getOrDefault(emptyList())
+            val p = runCatching { renumbered(p0, near) }.getOrNull()?.also { replace(p0, it) } ?: p0
             val id = Record666.idFor(p.seriesId, null, p.season, p.episode)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { drop(p); continue }
             lastWhy = null; lastTrouble = null
-            val msg = runCatching { tryRecord(p) }.getOrElse { Log.w(TAG, "auto ${p.key}", it); null }
+            val msg = runCatching { tryRecord(p, isDaily(p, near)) }.getOrElse { Log.w(TAG, "auto ${p.key}", it); null }
             if (msg != null) {
                 drop(p)
                 Announce666.log(context, journal(msg, "${p.seriesName} S${p.season}E${p.episode}"), "enregistrement")
@@ -315,7 +317,7 @@ class AutoRecord666 @Inject constructor(
     private fun replace(old: Pending, new: Pending) = save(pending().map { if (it.key == old.key) new else it })
 
     /** Renvoie le message de Record666.enqueue si lancé, sinon null. */
-    private suspend fun tryRecord(p: Pending): String? {
+    private suspend fun tryRecord(p: Pending, daily: Boolean = false): String? {
         val place = Record666.place(context) ?: return null
         val videoId = "${p.seriesId}:${p.season}:${p.episode}"
         // 23/12 : d'abord le lien exact qui a fait crier (bon épisode, bonne date, VF sûre), tout de suite
@@ -349,7 +351,12 @@ class AutoRecord666 @Inject constructor(
         // fichier qui porte la date de diffusion (± 2 jours) ; un fichier sans date ou d'une autre semaine est écarté
         val air666 = p.air.takeIf { it > 0L }?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
         val dated666 = air666 != null && last.any { StreamAutoPlaySelector.hasDate(textOf(it)) }
-        val candidates = pickAll(last, p.season, p.episode, room, vfTitles = vfTitles).filter { !dated666 || StreamAutoPlaySelector.rightDay666(textOf(it), air666) }
+        // 01/01/2027 : série quotidienne → jamais le fichier de la veille ou du lendemain
+        val day = com.nuvio.tv.core.calendar.Voisins666.nameDay(java.time.Instant.ofEpochMilli(p.air)).toString()
+        val candidates = pickAll(last, p.season, p.episode, room, vfTitles = vfTitles).filter {
+            if (daily && p.air > 0) StreamAutoPlaySelector.rightDaily666(it, textOf(it), p.season, p.episode, day, dated666)
+            else !dated666 || StreamAutoPlaySelector.rightDay666(textOf(it), air666)
+        }
         if (dated666 && candidates.isEmpty()) lastWhy = "pas encore de fichier VF daté du jour de diffusion"
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
@@ -395,9 +402,9 @@ class AutoRecord666 @Inject constructor(
             if (answer.startsWith("⬇")) "⬇ Enregistrement auto lancé : $name" else "✓ $answer, rien lancé : $name"
 
         /** 666TVF (06/11) : oublie des épisodes notés sous une mauvaise numérotation (et leurs attentes). */
-        fun forget(context: Context, keys: Set<String>) {
+        fun forget(context: Context, keys: Set<String>, days: Set<String> = emptySet()) {
             val p = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
-            val seen = p.getStringSet("seen", emptySet()).orEmpty() - keys
+            val seen = p.getStringSet("seen", emptySet()).orEmpty() - keys - days
             val pend = runCatching {
                 val arr = JSONArray(p.getString("pending", "[]")); val out = JSONArray()
                 for (i in 0 until arr.length()) {
@@ -475,11 +482,17 @@ class AutoRecord666 @Inject constructor(
             if (mine.isEmpty() || mine.any { it.season == p.season && it.episode == p.episode }) return null
             val match = if (p.air > 0) {
                 val day = java.time.Instant.ofEpochMilli(p.air).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-                mine.firstOrNull { e -> e.dayKeys666.contains("${p.seriesId}@$day") }
+                // 01/01/2027 : le même jour d'abord ; à ±1 jour seulement si ce n'est pas l'épisode voisin d'une série quotidienne
+                mine.firstOrNull { e -> e.twinRank666 < 0 && e.dayKey666 == "${p.seriesId}@$day" }
+                    ?: mine.firstOrNull { e -> e.dayKeys666.contains("${p.seriesId}@$day") && !com.nuvio.tv.core.calendar.Voisins666.daily(e, cal) }
             } else mine.maxByOrNull { it.airInstant }
             match ?: return null
             return p.copy(season = match.season, episode = match.episode, title = match.title ?: p.title, air = match.airInstant.toEpochMilli())
         }
+
+        /** 01/01/2027 : cet épisode en attente a-t-il un voisin à un ou deux jours (série quotidienne) ? */
+        fun isDaily(p: Pending, cal: List<CalendarEpisode>): Boolean =
+            cal.firstOrNull { it.key == p.key }?.let { com.nuvio.tv.core.calendar.Voisins666.daily(it, cal) } == true
 
         fun waiting(context: Context): List<Waiting> {
             val prefs = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)

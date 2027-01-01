@@ -41,6 +41,8 @@ class Panne666Test {
     private lateinit var activity: Activity
     private lateinit var server: ServerSocket
     @Volatile private var mode = "vide"
+    /** Série quotidienne : les épisodes dont la VF est sortie. */
+    @Volatile private var dispo = setOf<Int>()
     private val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val film = "tt7654321"
 
@@ -65,6 +67,9 @@ class Panne666Test {
         mode == "panne" -> 502 to "Bad gateway"
         mode == "maintenance" -> 200 to "<!DOCTYPE html><html>Maintenance</html>"
         mode == "vf" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/v.mkv"}]}"""
+        mode == "quotidienne" -> 200 to Regex("tt7100001[:%3A]+1[:%3A]+(\\d+)").find(path)?.groupValues?.get(1)?.toInt().let { n ->
+            if (n == null || n !in dispo) """{"streams":[]}""" else """{"streams":[{"name":"Lumio 1080p","title":"Quotidienne.S01E0$n.${listOf("VFF", "VFQ", "FRENCH", "MULTi.VF")[n % 4]}.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/q$n.mkv"}]}"""
+        }
         mode == "episode" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.S02E03.VFQ.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/e.mkv"}]}"""
         else -> 200 to """{"streams":[]}"""
     }
@@ -265,6 +270,39 @@ class Panne666Test {
         auto.runOnce({ false }); val r = Record666.items.value.firstOrNull { it.contentId == film }; say("VF arrivée → ${r?.label} ${r?.status} · file ${p.getString("films", "")}")
         assertTrue("enregistrement lancé", r != null); assertEquals("[]", p.getString("films", ""))
         Record666.delete(context, r!!.id); Unit
+    }
+
+    /** De la vraie cloche jusqu'à la vraie file d'enregistrement : 8 épisodes, un par jour, VF en ordre et en retard. */
+    @Test fun l_serie_quotidienne_un_cri_un_enregistrement_par_episode() = runBlocking {
+        assumeTrue(Record666.place(context)?.usb == true); Record666.init(context)
+        Thread.sleep(40_000)   // la cloche de l'appli a fait son premier tour (le suivant est 20 min après)
+        val id = "tt7100001"; val cal: CalendarRepository = field(activity, "calendarRepository"); val auto: AutoRecord666 = field(activity, "autoRecord666")
+        val p = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE); val now = System.currentTimeMillis()
+        val rythme = context.getSharedPreferences("666tv_rythme_1", Context.MODE_PRIVATE)
+        field<com.nuvio.tv.domain.repository.WatchProgressRepository>(cal, "watchProgressRepository").saveProgress(
+            com.nuvio.tv.domain.model.WatchProgress(id, "series", "Quotidienne", null, null, null, "$id:1:99", 1, 99, null, 60_000, 3_000_000, now), false)
+        val eps = (1..8).map { CalendarEpisode(seriesId = id, seriesName = "Quotidienne", poster = null, season = 1, episode = it, title = null,
+            airInstant = Instant.ofEpochMilli(now - (27 - 2 * it) * 12L * 3600_000), addonBaseUrl = null, videoId = "$id:1:$it") }
+        val cache: MutableMap<String, Any> = field(cal, "episodeCache")
+        val box = Class.forName("com.nuvio.tv.core.calendar.CalendarRepository\$CachedEpisodes").declaredConstructors.first { it.parameterCount == 2 }.apply { isAccessible = true }
+        fun garde() { cache[id] = box.newInstance(System.currentTimeMillis(), eps) }
+        garde(); cal.toggleBell(id); p.edit().remove("pending").remove("seen").commit(); mode = "quotidienne"
+        suspend fun tour(vararg n: Int): List<Int> {
+            dispo = n.toSet(); garde(); cal.clearVfNegativeCache(); rythme.edit().apply { rythme.all.keys.filter { it.startsWith("n:") }.forEach { remove(it) } }.commit()
+            val cri = cal.newVfEpisodesToAnnounce().filter { it.seriesId == id }
+            auto.offer(cri + cal.takeSilent666(), cal.episodes(daysBack = 45, daysAhead = 3))
+            return cri.map { it.episode }.sorted().also { say("VF de ${dispo} → cri $it · file ${auto.pending().map { x -> x.episode }}") }
+        }
+        assertEquals(listOf(4), tour(4)); assertEquals("le lendemain et le surlendemain, au même tour", listOf(5, 6), tour(4, 5, 6))
+        assertEquals("la veille, en retard", listOf(3), tour(3, 4, 5, 6)); assertEquals("plus de 10 jours", listOf(1, 2), tour(1, 2, 3, 4, 5, 6))
+        assertEquals(listOf(7, 8), tour(1, 2, 3, 4, 5, 6, 7, 8)); assertEquals("aucun double cri", emptyList<Int>(), tour(1, 2, 3, 4, 5, 6, 7, 8))
+        assertEquals("tous mis de côté", (1..8).toList(), auto.pending().map { it.episode }.sorted())
+        // criés par l'ancienne version mais jamais mis de côté : retrouvés une fois
+        garde(); assertEquals((1..8).toList(), cal.missedDaily666().filter { it.seriesId == id }.map { it.episode }.sorted())
+        auto.runOnce({ false }, { eps }); val r = Record666.items.value.filter { it.contentId == id }
+        say("enregistrements : " + r.sortedBy { it.episode }.map { "${it.label} ← ${it.url.substringAfterLast('/')}" })
+        assertEquals("un enregistrement par épisode, avec son propre fichier", (1..8).map { it to "q$it.mkv" }, r.map { it.episode to it.url.substringAfterLast('/') }.sortedBy { it.first })
+        r.forEach { Record666.delete(context, it.id) }; cal.toggleBell(id); p.edit().remove("pending").remove("seen").commit(); Unit
     }
 
     @Test fun k_episode_passage_du_dixieme_jour() = runBlocking {
