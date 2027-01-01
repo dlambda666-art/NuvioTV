@@ -1,0 +1,97 @@
+19504 jugements
+== ENREGISTREMENT
+('ep', 'autre addon', 'episode', 'non', 'true→false') 115
+       Lost.S01E02.1080p.WEB-DL.H264-NTb
+       American.Horror.Story.S13E13.iTA.ENG.1080p.WEB-DL.H264-NTb
+       The.Simpsons.S01E11.The.Crepes.of.Wrath.SUBFRENCH.1080p.BluRay.x264-SPARKS
+       District.31.S06E12.SUBFRENCH.2160p.UHD.BluRay.x265-FW
+('ep', 'autre addon', 'existant', '?', 'true→false') 36
+       High.Potential.S01E05.1080p.WEB-DL.DDP5.1.H.264
+       Show.S04E01.MULTi.1080p.WEB-Mixio
+       American.Horror.Story.S13E13.VOSTFR.1080p.WEB
+       The.Twilight.Zone.S01E06.MULTi.1080p.WEB-TEAM
+('ep', 'autre addon', 'piege ep', 'non', 'true→false') 72
+       Friends.S02E05.The.French.Toast.1080p.WEB-DL.H264-NTb
+       Friends.S02E05.The.French.Toast.1080p.AMZN.WEB-DL.DDP5.1-GRP
+       The.French.Chef.S01E02.2160p.UHD.BluRay.x265-FW
+       Columbo.S02E03.French.Leave.1080p.BluRay.x264-SPARKS
+('ep', 'cavalier', 'piege ep', 'non', 'true→false') 48
+       Comet666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL.H264-NTb.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Friends.S02E05.The.French.Toast.1080p.AMZN.WEB-DL.DDP5.1-GRP.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p The.French.Chef.S01E02.2160p.UHD.BluRay.x265-FW.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Columbo.S02E03.French.Leave.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+('ep', 'vrai cavalier', 'réel', '?', 'true→false') 4
+       Lumio666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Lumio
+       Wastream666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Wastream
+       Case4666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Case4
+       StreamFusion666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · StreamFusion
+('film', 'autre addon', 'existant', '?', 'false→true') 7
+       18-12 nouveautes des trackers - film en VF sure 1080p garde, le reste ecarte
+       vraie VF en 1080p, HDLight ou 4K - ca crie
+       L Odyssee - HDLight VF sans 1080p ecrit crie, capture cine jamais
+       episode 1 de la nouvelle saison en VF sure 1080p crie
+('film', 'autre addon', 'film', 'VF', 'false→true') 360
+       Cat.Cam.2025.VF.1080p.WEB-DL.H264-NTb
+       Malfaisante.2026.VF.2160p.UHD.BluRay.x265-FW
+       Affection.2025.VF.1080p.WEB-DL.H264-NTb
+       Starbuck.2011.VF.2160p.UHD.BluRay.x265-FW
+('film', 'autre addon', 'piege', 'non', 'true→false') 288
+       The.French.Dispatch.2021.1080p.WEB-DL.H264-NTb
+       French.Exit.2020.1080p.BluRay.x264-SPARKS
+       The.French.Lieutenants.Woman.1981.2160p.UHD.BluRay.x265-FW
+       French.2024.1080p.AMZN.WEB-DL.DDP5.1-GRP
+('film', 'cavalier', 'existant', '?', 'false→true') 7
+       Comet666 1080p 18-12 nouveautes des trackers - film en VF sure 1080p garde, le reste ecarte.mkv / 🇫🇷 VF · HDR / 4 Go · C
+       Comet666 1080p vraie VF en 1080p, HDLight ou 4K - ca crie.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p L Odyssee - HDLight VF sans 1080p ecrit crie, capture cine jamais.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p episode 1 de la nouvelle saison en VF sure 1080p crie.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+('film', 'cavalier', 'film', 'VF', 'false→true') 324
+       Comet666 1080p Resident.Evil.2026.VF.1080p.WEB-DL.H264-NTb.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Runner.2026.VF.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Affection.2025.VF.2160p.UHD.BluRay.x265-FW.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Starbuck.2011.VF.1080p.AMZN.WEB-DL.DDP5.1-GRP.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+('film', 'cavalier', 'piege', 'non', 'true→false') 288
+       Comet666 1080p The.French.Dispatch.2021.1080p.WEB-DL.H264-NTb.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p French.Exit.2020.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p The.French.Lieutenants.Woman.1981.2160p.UHD.BluRay.x265-FW.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p French.2024.1080p.AMZN.WEB-DL.DDP5.1-GRP.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+('film', 'vrai cavalier', 'réel', '?', 'false→true') 4
+       Lumio666 1080p Resident.Evil.2026.VF.1080p.WEB-AA.mkv / 🇫🇷 VF / 5.0 Go · Lumio
+       Wastream666 1080p Resident.Evil.2026.VF.1080p.WEB-AA.mkv / 🇫🇷 VF / 5.0 Go · Wastream
+       Case4666 1080p Resident.Evil.2026.VF.1080p.WEB-AA.mkv / 🇫🇷 VF / 5.0 Go · Case4
+       StreamFusion666 1080p Resident.Evil.2026.VF.1080p.WEB-AA.mkv / 🇫🇷 VF / 5.0 Go · StreamFusion
+('film', 'vrai cavalier', 'réel', '?', 'true→false') 8
+       Lumio666 1080p The.French.Dispatch.2021.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF / 5.0 Go · Lumio
+       Wastream666 1080p The.French.Dispatch.2021.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF / 5.0 Go · Wastream
+       Case4666 1080p The.French.Dispatch.2021.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF / 5.0 Go · Case4
+       StreamFusion666 1080p The.French.Dispatch.2021.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF / 5.0 Go · StreamFusion
+== CRI épisode
+('ep', 'autre addon', 'episode', 'non', 'true→false') 75
+       Lost.S01E02.1080p.WEB-DL.H264-NTb
+       American.Horror.Story.S13E13.iTA.ENG.1080p.WEB-DL.H264-NTb
+       The.Simpsons.S01E11.The.Crepes.of.Wrath.ENGLISH.1080p.BluRay.x264-SPARKS
+       District.31.S06E12.ENGLISH.2160p.UHD.BluRay.x265-FW
+('ep', 'autre addon', 'existant', '?', 'true→false') 29
+       High.Potential.S01E05.1080p.WEB-DL.DDP5.1.H.264
+       WWE.RAW.2026.12.21.2160p.WEB.MULTI
+       Remuxed.Show.S01E01.1080p
+       The.Twilight.Zone.S01E05.MULTi.1080p.WEB-TEAM
+('ep', 'autre addon', 'piege ep', 'non', 'true→false') 48
+       Friends.S02E05.The.French.Toast.1080p.WEB-DL.H264-NTb
+       Friends.S02E05.The.French.Toast.1080p.AMZN.WEB-DL.DDP5.1-GRP
+       The.French.Chef.S01E02.2160p.UHD.BluRay.x265-FW
+       Columbo.S02E03.French.Leave.1080p.BluRay.x264-SPARKS
+('ep', 'cavalier', 'piege ep', 'non', 'true→false') 48
+       Comet666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL.H264-NTb.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Friends.S02E05.The.French.Toast.1080p.AMZN.WEB-DL.DDP5.1-GRP.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p The.French.Chef.S01E02.2160p.UHD.BluRay.x265-FW.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+       Comet666 1080p Columbo.S02E03.French.Leave.1080p.BluRay.x264-SPARKS.mkv / 🇫🇷 VF · HDR / 4 Go · Comet
+('ep', 'vrai cavalier', 'réel', '?', 'true→false') 4
+       Lumio666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Lumio
+       Wastream666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Wastream
+       Case4666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · Case4
+       StreamFusion666 1080p Friends.S02E05.The.French.Toast.1080p.WEB-DL-NTb.mkv / 🇫🇷 VF / 5.0 Go · StreamFusion
+VRAIES VF REFUSÉES après : 0 []
+VRAIES VF refusées avant : 684 ['Cat.Cam.2025.VF.1080p.WEB-DL.H264-NTb', 'Cat Cam (2025) VF 1080p.WEB-DL.H264-NTb', 'Cat.Cam.VF.2025.1080p.WEB-DL.H264-NTb', 'Cat.Cam.2025.VOF.1080p.WEB-DL.H264-NTb']
+VO acceptées après : 5 ['Lost.S01E02.MULTi.2160p.UHD.BluRay.x265-FW', 'American.Horror.Story.S13E13.MULTi.2160p.UHD.BluRay.x265-FW', 'The.Simpsons.S01E11.The.Crepes.of.Wrath.MULTi.2160p.UHD.BluRay.x265-FW', 'District.31.S06E12.MULTi.2160p.UHD.BluRay.x265-FW', 'Serie.S01E01.Le.Titre.Francais.MULTi.2160p.UHD.BluRay.x265-FW']
+VO acceptées avant : 816
