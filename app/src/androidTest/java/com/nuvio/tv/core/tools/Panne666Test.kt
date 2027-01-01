@@ -54,9 +54,14 @@ class Panne666Test {
     }
 
     private fun answer(path: String): Pair<Int, String> = when {
-        path.endsWith("manifest.json") && "/cfg" !in path -> 200 to """{"name":"Essai","version":"1.0.0","scrapers":[{"id":"lumio666","name":"Lumio666","version":"1.0.0","filename":"lumio666.js","supportedTypes":["movie","tv"],"enabled":true}]}"""
-        path.endsWith("lumio666.js") -> 200 to shell("cat /data/local/tmp/lumio666.js")
+        path.endsWith("manifest.json") && "/cfg" !in path -> 200 to "{\"name\":\"Essai\",\"version\":\"1.0.0\",\"scrapers\":[" +
+            (if (path.startsWith("/deux")) listOf("lumio666", "wastream666") else listOf("lumio666")).joinToString(",") {
+                """{"id":"$it","name":"$it","version":"1.0.0","filename":"$it.js","supportedTypes":["movie","tv"],"enabled":true}"""
+            } + "]}"
+        path.endsWith("666.js") -> 200 to shell("cat /data/local/tmp/" + path.substringAfterLast('/'))
         path.endsWith("manifest.json") -> 200 to """{"id":"x","name":"Lumio","version":"1.0.0"}"""
+        mode == "wastream" && "/cfg2" in path -> 502 to "Bad gateway"
+        mode == "un" && "tt9000001" in path -> 502 to "Bad gateway"
         mode == "panne" -> 502 to "Bad gateway"
         mode == "maintenance" -> 200 to "<!DOCTYPE html><html>Maintenance</html>"
         mode == "vf" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/v.mkv"}]}"""
@@ -89,16 +94,21 @@ class Panne666Test {
         context.getSharedPreferences("666tv_outils", Context.MODE_PRIVATE).edit().putString("bk_line", Coffre666.OLD_LINE).putLong("last_backup", System.currentTimeMillis()).commit()
         shell("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
         activity = inst.startActivitySync(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        install("")
+    }
+
+    private fun install(root: String) {
         runBlocking {
             val pm: PluginManager = field(watcher, "pluginManager")
             val store: PluginDataStore = field(pm, "dataStore")
             pm.repositories.first().forEach { pm.removeRepository(it.id) }
-            val r = pm.addRepository("http://127.0.0.1:${server.localPort}/manifest.json")
+            val r = pm.addRepository("http://127.0.0.1:${server.localPort}$root/manifest.json")
             assertTrue("cavalier installé : $r", r.isSuccess)
             store.setScraperSettings("lumio666", mapOf("url" to "http://127.0.0.1:${server.localPort}/cfg/manifest.json"))
+            store.setScraperSettings("wastream666", mapOf("url" to "http://127.0.0.1:${server.localPort}/cfg2/manifest.json"))
             pm.setPluginsEnabled(true); pm.refreshCavalierSlots()
             val on = pm.enabledScrapers.first().map { it.id }
-            say("cavaliers actifs : $on"); assertTrue("$on", on.size == 1 && on[0].endsWith("lumio666"))
+            say("cavaliers actifs : $on"); assertTrue("$on", on.size == (if (root.isEmpty()) 1 else 2))
         }
         context.getSharedPreferences("666tv_pannes", Context.MODE_PRIVATE).edit().clear().commit()
         asked.clear()
@@ -155,6 +165,53 @@ class Panne666Test {
         now(); mode = "vide"; auto.runOnce({ false }); say("vide → ${one()}")
         assertEquals("une vraie réponse compte", 8, one().getInt("tries")); assertTrue(one().getLong("gave") > 0)
         p.edit().remove("films").commit(); Unit
+    }
+
+    // ---------- le guetteur ----------
+
+    private val guet get() = context.getSharedPreferences("666tv_guetteur", Context.MODE_PRIVATE)
+    private fun minutes(key: String, interval: Long) = (guet.getLong(key, 0L) + interval - System.currentTimeMillis()) / 60_000
+    private val films = (1..4).map { "tt900000$it" }
+    private fun films(m: String): VfWatcher666.Run? = runBlocking {
+        mode = m; asked.clear(); guet.edit().remove("at").commit()
+        watcher.dailyRun { false }.also { say("$m → $it · demandes ${asked.size} (Wastream ${asked.count { a -> "/cfg2" in a }}) · prochain dans ${minutes("at", VfWatcher666.INTERVAL_MS)} min · ${guet.getInt("film_pannes", 0)} panne(s)") }
+    }
+    private fun neuf() {
+        guet.edit().clear().putBoolean("named_v2", true).putBoolean("tmdb_v1", true).putBoolean("tmdb_baseline", true).putBoolean("horror_baseline", true)
+            .putLong("cinema_clean_at", System.currentTimeMillis()).putLong("tracker_at", System.currentTimeMillis()).commit()
+        watcher.essai666 = films
+    }
+
+    @Test fun f_guetteur_films() {
+        neuf()
+        assertEquals("panne : passage pas fini", null, films("panne")); assertEquals("après 3 pannes de suite on n'insiste pas", 3, asked.size)
+        assertTrue("nouvel essai dans 30 min", minutes("at", VfWatcher666.INTERVAL_MS) in 28..30)
+        assertEquals(null, films("panne")); assertTrue("puis 1 h", minutes("at", VfWatcher666.INTERVAL_MS) in 58..60)
+        assertEquals(null, films("panne")); assertTrue("puis 2 h", minutes("at", VfWatcher666.INTERVAL_MS) in 118..120)
+        assertEquals("puis le rythme normal", 0, films("panne")!!.checked); assertTrue(minutes("at", VfWatcher666.INTERVAL_MS) in 715..720)
+        neuf()
+        assertEquals("un seul film en panne", null, films("un")); assertEquals(4, asked.size)
+        assertEquals("seul celui-là est redemandé", 4, films("vide")!!.checked); assertEquals(1, asked.size); assertTrue("tt9000001" in asked.single())
+        assertEquals(0, guet.getInt("film_pannes", 0))
+        neuf(); val r = films("vf")!!; assertEquals("la VF est toujours criée", 4, r.found.size)
+    }
+
+    @Test fun g_guetteur_deux_cavaliers() {
+        install("/deux"); neuf()
+        assertEquals("un des deux en panne : pas de conclusion", null, films("wastream"))
+        assertEquals("seul celui qui était en panne est redemandé", 4, films("vide")!!.checked); assertEquals(4, asked.size); assertTrue(asked.all { "/cfg2" in it })
+        // mort depuis plus d'un jour : il ne bloque plus
+        neuf(); context.getSharedPreferences("666tv_pannes", Context.MODE_PRIVATE).edit().putLong("since_wastream666", System.currentTimeMillis() - 25 * 3600_000L).commit()
+        assertEquals(4, films("wastream")!!.checked)
+    }
+
+    @Test fun h_guetteur_ple() = runBlocking {
+        guet.edit().clear().putLong("ple_cal2_at", System.currentTimeMillis())
+            .putString("ple_cal2", """[{"id":"tt9000009","t":"WWE Survivor Series","d":"${java.time.LocalDate.now().minusDays(1)}","p":"","tm":99}]""").commit()
+        mode = "panne"; watcher.plePass { false }; say("PLE panne → ${guet.all}")
+        assertEquals("pas de « pas encore de VF »", null, guet.getString("ple_log_99", null)); assertTrue(minutes("ple_at", VfWatcher666.PLE_INTERVAL_MS) in 28..30)
+        guet.edit().remove("ple_at").commit(); mode = "vide"; watcher.plePass { false }
+        assertTrue("vraie réponse : noté", guet.getString("ple_log_99", null) != null); assertTrue(minutes("ple_at", VfWatcher666.PLE_INTERVAL_MS) in 118..120)
     }
 
     // ---------- étape 1 : l'écran Enregistrements ----------

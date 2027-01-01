@@ -36,6 +36,9 @@ class VfWatcher666 @Inject constructor(
 
     private data class Cand(val name: String, val poster: String?, val released: LocalDate? = null, val tmdbId: Int = 0)
 
+    /** Pour les essais sur simulateur seulement : films à vérifier (toujours null dans l'appli). */
+    internal var essai666: List<String>? = null
+
     /** Null si pas encore l'heure, ou passage mis en pause (il reprendra). */
     suspend fun dailyRun(busy: () -> Boolean): Run? {
         // 666TVF : la version qui nomme les films refait un passage complet une fois (29/10)
@@ -56,6 +59,7 @@ class VfWatcher666 @Inject constructor(
         if (System.currentTimeMillis() - prefs.getLong("at", 0L) < INTERVAL_MS) return null
         val names = LinkedHashMap<String, Cand>()
         // 18/12 : d'abord les films passés en VF sur les trackers (YggReborn, C411), comme ceux que David voit sur Flemmix
+        essai666?.forEach { names[it] = Cand(it, null) }
         runCatching { trackerCandidates666() }.getOrDefault(emptyList()).forEach { (id, cand) ->
             if (id !in names && names.size < MAX_CANDIDATES) names[id] = cand
         }
@@ -99,7 +103,7 @@ class VfWatcher666 @Inject constructor(
             var answered = false   // au moins un cavalier a vraiment répondu
             val cry = toAsk.any { scraper ->
                 if (busy()) { complete = false; return@any false }
-                if (down.skip(scraper.id)) { complete = false; return@any false }
+                if (down.skip(scraper.id)) { if (scraper.id in down.bad) complete = false; return@any false }
                 val answer = Background666.ask { pluginManager.executeScraperChecked(scraper, id, "movie", null, null) }
                 if (!down.note(scraper.id, answer)) complete = false
                 if (answer.complete) answered = true
@@ -269,7 +273,7 @@ class VfWatcher666 @Inject constructor(
             if (busy()) { prefs.edit().putStringSet("series_done", done).apply(); return }   // reprise au prochain tour
             val cry = cavaliers.any { scraper ->
                 if (busy()) return@any false
-                if (down.skip(scraper.id)) { complete = false; return@any false }
+                if (down.skip(scraper.id)) { if (scraper.id in down.bad) complete = false; return@any false }
                 val answer = Background666.ask { pluginManager.executeScraperChecked(scraper, c.imdbId, "tv", c.season, 1) }
                 if (!down.note(scraper.id, answer)) complete = false
                 if (answer.complete) answered = true
