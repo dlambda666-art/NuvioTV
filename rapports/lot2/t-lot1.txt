@@ -32,4 +32,4 @@ ECHEC SearchViewModelSuggestionsTest | the strip order does not depend on which 
 ECHEC SearchViewModelSuggestionsTest | each catalog's best match leads the strip | java.lang.AssertionError: expected:<[Slow West, Slow Horses, Slotherhouse, Slo Pitch, Slo Light, Miss Sloane]> but was:<[]>
 ECHEC SearchViewModelSuggestionsTest | an intermediate batch that ranks to nothing leaves the strip standing | java.lang.AssertionError: expected:<[The Wolf of Wall Street]> but was:<[]>
 ECHEC SearchViewModelSuggestionsTest | narrowing keeps the addon's order | java.lang.AssertionError: expected:<[Slow West, Slow Horses]> but was:<[]>
-BILAN 1856 tests 34 echecs 1 ignores
+BILAN 1864 tests 34 echecs 1 ignores

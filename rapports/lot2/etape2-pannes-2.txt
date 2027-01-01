@@ -1,0 +1,61 @@
+INFO Android 11 AOSP TV on x86
+INFO private mounted null public:7,209 mounted 766B-1422 emulated;0 mounted null
+INFO ['app-full-debug-androidTest.apk', 'app-full-x86-debug.apk']
+INFO app-full-debug-androidTest.apk All files should be loaded. Notifying the device.
+INFO app-full-x86-debug.apk All files should be loaded. Notifying the device.
+INFO com.nuviodebug.com.test/androidx.test.runner.AndroidJUnitRunner
+INFO banc/essai/lumio666.js: 1 file pushed, 0 skipped. 284.8 MB/s (24721 bytes in 0.000s)
+OK  a_listes_vf_une_panne_ne_change_rien (19 s)
+INFO    cavaliers actifs : [63e5d9c3-6477-43d8-8e61-2aeaae192122:lumio666]
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 0
+INFO    maintenance → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vide → NONE · à vérifier : [] · demandes : 1
+INFO    panne → NONE · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 12:56) · revenu]
+OK  b_listes_vf_cavalier_trop_lent (40 s)
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 12:56) · revenu]
+INFO    cavaliers actifs : [7c40d687-d41a-4a44-822a-510dcea035b0:lumio666]
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+OK  c_calendrier_pas_pu_verifier (14 s)
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+INFO    cavaliers actifs : [cb7c8e1b-3639-4074-9a0d-15d1d4bc646f:lumio666]
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+OK  d_enregistrement_auto_la_panne_ne_compte_pas (9 s)
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+INFO    cavaliers actifs : [ee86d782-ad5d-4304-a052-22850da4ba46:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798810028896,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":0,"why":"aucun lien trouvé","gave":1798808229037,"pannes":1}
+OK  e_ecran_enregistrements_a_verifier (48 s)
+INFO    cavaliers actifs : [ee86d782-ad5d-4304-a052-22850da4ba46:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798810028896,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":0,"why":"aucun lien trouvé","gave":1798808229037,"pannes":1}
+INFO    cavaliers actifs : [3a0e6368-21e8-4d4e-b8f9-de2035fe4467:lumio666]
+INFO    ENREGISTREMENTS|Clé USB · 0,5 Go libres sur 0,5 Go · clé en FAT32 : 4 Go max par fichier|Prêts à regarder, même sans internet|Film louche|⚠ à vérifier|OK : regarder · appui long sur OK : la fiche / reprendre du début / garder / supprimer · vu → effacé 3 jours après|ENREGISTREMENTS|Clé USB · 0,5 Go l
+INFO    Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 Go. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.|📌  Garder (jamais effacé tout seul)|✓  C'est bon, enlever l'alerte|🗑  Supprimer|Annuler|▶  Reprendre du début|Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 G
+OK  f_guetteur_films (60 s)
+INFO    cavaliers actifs : [2b3935e3-967d-4577-a07a-8bc16ca01cff:lumio666]
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 30 min · 1 panne(s)
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 60 min · 2 panne(s)
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 119 min · 3 panne(s)
+INFO    panne → Run(checked=0, found=[]) · demandes 3 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    un → null · demandes 4 (Wastream 0) · prochain dans 30 min · 1 panne(s)
+INFO    vide → Run(checked=4, found=[]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+OK  g_guetteur_deux_cavaliers (52 s)
+INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    cavaliers actifs : [123e9f0c-d509-4dbf-a075-16a9523b477d:lumio666]
+INFO    cavaliers actifs : [08005699-4399-45b4-8ef8-763600f21f28:lumio666, 08005699-4399-45b4-8ef8-763600f21f28:wastream666]
+INFO    wastream → null · demandes 7 (Wastream 3) · prochain dans 29 min · 1 panne(s)
+INFO    vide → Run(checked=4, found=[]) · demandes 4 (Wastream 4) · prochain dans 720 min · 0 panne(s)
+INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+OK  h_guetteur_ple (11 s)
+INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+INFO    cavaliers actifs : [b2fedbec-ca3f-4665-b06a-90d284889de0:lumio666]
+INFO    PLE panne → {ple_at=1798802999669, ple_cal2_at=1798808399340, ple_pannes=1, ple_cal2=[{"id":"tt9000009","t":"WWE Survivor Series","d":"2026-12-31","p":"","tm":99}]}
+INFO dossier photos ls: /sdcard/Android/data/com.nuviodebug.com/files/: Permission denied
+BILAN 0 échec(s) : []
