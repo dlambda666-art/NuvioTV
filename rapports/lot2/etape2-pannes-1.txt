@@ -1,0 +1,41 @@
+INFO Android 11 AOSP TV on x86
+INFO private mounted null public:7,209 mounted 20F3-140D emulated;0 mounted null
+INFO ['app-full-debug-androidTest.apk', 'app-full-x86-debug.apk']
+INFO app-full-debug-androidTest.apk All files should be loaded. Notifying the device.
+INFO app-full-x86-debug.apk All files should be loaded. Notifying the device.
+INFO com.nuviodebug.com.test/androidx.test.runner.AndroidJUnitRunner
+INFO banc/essai/lumio666.js: 1 file pushed, 0 skipped. 158.9 MB/s (24721 bytes in 0.000s)
+OK  a_listes_vf_une_panne_ne_change_rien (20 s)
+INFO    cavaliers actifs : [61d48be6-7b1d-4fdd-b8f3-119bc2e89a4b:lumio666]
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 0
+INFO    maintenance → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vide → NONE · à vérifier : [] · demandes : 1
+INFO    panne → NONE · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 12:34) · revenu]
+OK  b_listes_vf_cavalier_trop_lent (41 s)
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 12:34) · revenu]
+INFO    cavaliers actifs : [c5661c6f-1091-4ec5-9fe6-3081bfdaacfe:lumio666]
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+OK  c_calendrier_pas_pu_verifier (13 s)
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+INFO    cavaliers actifs : [e09253ae-a2c4-4183-b883-e64617c0fae5:lumio666]
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+OK  d_enregistrement_auto_la_panne_ne_compte_pas (8 s)
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+INFO    cavaliers actifs : [8fc6244f-0724-4183-97b2-c28fd4afc189:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798808762167,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":0,"why":"aucun lien trouvé","gave":1798806962427,"pannes":1}
+OK  e_ecran_enregistrements_a_verifier (51 s)
+INFO    cavaliers actifs : [8fc6244f-0724-4183-97b2-c28fd4afc189:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798808762167,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":0,"why":"aucun lien trouvé","gave":1798806962427,"pannes":1}
+INFO    cavaliers actifs : [e52a8858-5ca8-45da-a8ba-16827a403752:lumio666]
+INFO    ENREGISTREMENTS|Clé USB · 0,5 Go libres sur 0,5 Go · clé en FAT32 : 4 Go max par fichier|Prêts à regarder, même sans internet|Film louche|⚠ à vérifier|OK : regarder · appui long sur OK : la fiche / reprendre du début / garder / supprimer · vu → effacé 3 jours après|ENREGISTREMENTS|Clé USB · 0,5 Go l
+INFO    Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 Go. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.|📌  Garder (jamais effacé tout seul)|✓  C'est bon, enlever l'alerte|🗑  Supprimer|Annuler|▶  Reprendre du début|Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 G
+INFO dossier photos ls: /sdcard/Android/data/com.nuviodebug.com/files/: Permission denied
+BILAN 0 échec(s) : []
