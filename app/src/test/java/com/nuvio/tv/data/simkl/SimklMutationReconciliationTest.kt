@@ -159,7 +159,8 @@ class SimklMutationReconciliationTest {
         assertEquals(SimklListStatus.WATCHING, entry.status)
         assertEquals("tv", entry.animeType)
         assertEquals("2023-11-14T22:13:20Z", entry.seasons.single().episodes.single().watchedAt)
-        assertFalse(receipt.requiresReconciliation)
+        // depuis le 04/08 (« Fix optimistic CW entries for anime in Simkl ») : séries et animés sont toujours revérifiés
+        assertTrue(receipt.requiresReconciliation)
     }
 
     @Test

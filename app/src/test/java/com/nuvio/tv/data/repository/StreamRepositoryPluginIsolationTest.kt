@@ -178,7 +178,9 @@ class StreamRepositoryPluginIsolationTest {
                 tmdbService = tmdbService,
                 debridStreamPresentation = presentation,
                 localDebridAvailabilityService = availability,
-                allDebrid666 = mockk(relaxed = true)
+                allDebrid666 = mockk(relaxed = true) {
+                    every { apiKey } returns MutableStateFlow("")
+                }
             ),
             api = api,
             tmdbService = tmdbService,

@@ -46,7 +46,7 @@ class PostPlayRecommendationStateTest {
     }
 
     @Test
-    fun `loaded recommendation holds natural completion until overlay evaluation`() {
+    fun `only a loading or visible recommendation holds natural completion`() {
         val recommendation = PostPlayRecommendation(
             id = "tmdb:1",
             contentType = "movie",
@@ -61,7 +61,10 @@ class PostPlayRecommendationStateTest {
             runtime = null
         )
 
-        assertTrue(PostPlayRecommendationUiState(recommendation = recommendation).blocksNaturalCompletion)
+        // depuis le 01/09 (« Fix mpv stuck on last frame ») : une recommandation seulement chargée ne retient plus la fin du film
+        assertFalse(PostPlayRecommendationUiState(recommendation = recommendation).blocksNaturalCompletion)
+        assertTrue(PostPlayRecommendationUiState(isLoadingRecommendation = true).blocksNaturalCompletion)
+        assertTrue(PostPlayRecommendationUiState(recommendation = recommendation, isVisible = true).blocksNaturalCompletion)
     }
 
     @Test
@@ -85,7 +88,9 @@ class PostPlayRecommendationStateTest {
         assertFalse(state.copy(isVisible = false).canReturnToPlayer)
         assertFalse(returned.isVisible)
         assertTrue(returned.hasReturnedToPlayer)
-        assertTrue(returned.blocksNaturalCompletion)
+        // revenu au film : il doit pouvoir se terminer, sans rester bloqué sur la dernière image (01/09)
+        assertFalse(returned.blocksNaturalCompletion)
+        assertFalse(returned.copy(isLoadingRecommendation = true).blocksNaturalCompletion)
     }
 
     @Test

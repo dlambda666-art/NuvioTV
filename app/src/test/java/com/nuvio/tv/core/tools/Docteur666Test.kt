@@ -21,6 +21,9 @@ class Docteur666Test {
         // depuis le 02/12 : une réponse illisible devient le diagnostic, mais jamais une action
         val flou = Docteur666.parseAnswer("pas de json")!!
         assertEquals("rien", flou.action); assertNull(flou.target); assertEquals(false, flou.bug)
+    }
+
+    @Test fun `un diagnostic vide n est pas une reponse`() {
         assertNull(Docteur666.parseAnswer("{\"diagnostic\":\"\"}"))
     }
 
