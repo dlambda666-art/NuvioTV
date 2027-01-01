@@ -282,7 +282,10 @@ object Record666 {
     private fun checkOld(context: Context, dir: File) {
         val found = HashMap<String, String?>()
         _items.value.filter { it.status == Status.DONE && !it.checked && it.file.parentFile == dir && it.path !in erasing && it.file.isFile }.forEach { r ->
-            found[r.id] = Entier666.doubt(r.file.length(), if (r.announced > 0) r.announced else r.total, r.episode != null, Entier666.content(r.file))
+            val size = r.file.length()
+            // avant, « total » devenait la taille du fichier reçu : elle ne prouve alors rien (un petit clip passerait)
+            val announced = if (r.announced > 0) r.announced else r.total.takeIf { it > size } ?: 0L
+            found[r.id] = Entier666.doubt(size, announced, r.episode != null, Entier666.content(r.file))
         }
         if (found.isEmpty()) return
         update(context) { l -> l.map { if (it.id in found && it.status == Status.DONE) it.copy(checked = true, doubt = found[it.id]) else it } }
