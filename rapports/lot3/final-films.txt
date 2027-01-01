@@ -1,0 +1,18 @@
+OK  disque USB virtuel monté
+OK  deux films enregistrés
+OK  copie de la liste à côté des films, sans aucun lien
+OK  liste abîmée : les deux fiches reviennent du disque, « Garder »
+OK  l’original illisible est mis de côté
+OK  liste abîmée, version d’avant présente : liste complète
+OK  réinitialisation d’usine : les films reviennent dans la liste, « Garder »
+OK  les deux films sont intacts sur le disque
+OK  aucun plantage de Frank (s_liste)
+OK  enregistrement en route
+OK  reprend au dernier point sûr (32 Mo perdus au plus)
+OK  enregistrement fini après le redémarrage
+OK  fichier identique à l’original
+OK  repris par la nouvelle version et fini
+OK  identique
+OK  fini
+OK  exactement le second fichier
+OK  aucun plantage de Frank (s_reprise)

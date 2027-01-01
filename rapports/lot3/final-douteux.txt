@@ -1,0 +1,8 @@
+OK  disque USB virtuel monté
+OK  enregistrés par la version publiée (le clip passe « terminé »)
+OK  mise à jour : l’ancien clip est signalé, le vrai film non
+OK  aucun fichier touché
+OK  nouveau clip : gardé, à vérifier
+OK  archive : jamais « terminé »
+OK  louches regardés depuis longtemps : toujours pas effacés
+OK  aucun plantage de Frank (s_douteux)

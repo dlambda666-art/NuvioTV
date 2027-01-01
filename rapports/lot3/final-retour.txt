@@ -1,0 +1,14 @@
+OK  disque USB virtuel monté
+OK  réglages d’essai posés
+OK  reference-2.0.183 : 7 sauvegardes
+OK  reference-2.0.183 : proposée
+OK  reference-2.0.183 : aucune sauvegarde modifiée
+OK  reference-2.0.183 : seule la plus ancienne part, et seulement si une nouvelle est là
+OK  reference-2.0.183 : 3 copies vérifiées
+OK  réglages d’essai posés
+OK  lot1 : 7 sauvegardes
+OK  lot1 : proposée
+OK  lot1 : aucune sauvegarde modifiée
+OK  lot1 : seule la plus ancienne part, et seulement si une nouvelle est là
+OK  lot1 : 3 copies vérifiées
+OK  aucun plantage de Frank (s_retour)
