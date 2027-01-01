@@ -1,0 +1,37 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : E888-0824
+OK  disque USB virtuel monté
+INFO === 14. En bas : seule une sauvegarde de la 2.0.183 existe, sur le disque
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+OK  réglages d’essai posés
+OK  sauvegarde de la 2.0.183, ancien format
+INFO installation lot1 : All files should be loaded. Notifying the device.
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86.zip']
+INFO avant | disque=['frank-generic_x86.zip'] | Téléchargements=[] | appli=[]
+OK  une seule sauvegarde, l’ancienne
+OK  réglages vides avant
+OK  reconnue et proposée
+OK  Frank a redémarré
+OK  réglages de la 2.0.183 remis
+OK  le fichier de sauvegarde est intact
+OK  Frank rouvert sans fenêtre
+INFO === 15. En haut : pas de disque, sauvegarde de la 2.0.183 dans Téléchargements et dans l’appli
+INFO disque débranché
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+OK  réglages d’essai posés
+INFO Téléchargements=['666tv-sauvegarde.zip']
+OK  sauvegarde de la 2.0.183 sans disque
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  mise à jour installée
+OK  réglages là, aucune fenêtre
+OK  ancienne sauvegarde intacte après la mise à jour
+OK  réglages vides avant
+OK  reconnue et proposée sans disque
+OK  Frank a redémarré
+OK  réglages de la 2.0.183 remis, sans disque
+OK  ancienne sauvegarde toujours intacte
+OK  aucun plantage de Frank (s_compat)
+BILAN 21/21 réussis
