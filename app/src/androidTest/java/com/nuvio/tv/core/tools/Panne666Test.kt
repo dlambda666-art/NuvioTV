@@ -302,7 +302,14 @@ class Panne666Test {
         auto.runOnce({ false }, { eps }); val r = Record666.items.value.filter { it.contentId == id }
         say("enregistrements : " + r.sortedBy { it.episode }.map { "${it.label} ← ${it.url.substringAfterLast('/')}" })
         assertEquals("un enregistrement par épisode, avec son propre fichier", (1..8).map { it to "q$it.mkv" }, r.map { it.episode to it.url.substringAfterLast('/') }.sortedBy { it.first })
-        r.forEach { Record666.delete(context, it.id) }; cal.toggleBell(id); p.edit().remove("pending").remove("seen").commit(); Unit
+        r.forEach { Record666.delete(context, it.id) }; p.edit().remove("pending").remove("seen").commit()
+        // la même série, mais toute la saison sortie le même jour
+        val bloc = com.nuvio.tv.core.calendar.markTwins666(eps.map { it.copy(airInstant = Instant.ofEpochMilli(now - 3 * day)) })
+        auto.offer(bloc, bloc); assertEquals((1..8).toList(), auto.pending().map { it.episode }.sorted())
+        auto.runOnce({ false }, { bloc }); val r2 = Record666.items.value.filter { it.contentId == id }
+        say("saison d'un coup : " + r2.sortedBy { it.episode }.map { "${it.label} ← ${it.url.substringAfterLast('/')}" })
+        assertEquals((1..8).map { it to "q$it.mkv" }, r2.map { it.episode to it.url.substringAfterLast('/') }.sortedBy { it.first })
+        r2.forEach { Record666.delete(context, it.id) }; cal.toggleBell(id); p.edit().remove("pending").remove("seen").commit(); Unit
     }
 
     @Test fun k_episode_passage_du_dixieme_jour() = runBlocking {

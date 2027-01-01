@@ -706,7 +706,7 @@ class StreamScreenViewModel @Inject constructor(
                             .firstOrNull { it is com.nuvio.tv.core.network.NetworkResult.Success || it is com.nuvio.tv.core.network.NetworkResult.Error }
                             ?.let { (it as? com.nuvio.tv.core.network.NetworkResult.Success)?.data }
                     }
-                    meta?.videos?.let { vs -> StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
+                    meta?.videos?.let { vs -> if (StreamAutoPlaySelector.datedShow666) StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
                     val released = meta?.videos
                         ?.firstOrNull { it.id == videoId || (it.season == season && it.episode == episode) }
                         ?.released?.let { StreamAutoPlaySelector.usableAirDate666(it) }
@@ -1057,7 +1057,7 @@ class StreamScreenViewModel @Inject constructor(
         val metaId = contentId?.takeIf { it.isNotBlank() } ?: videoId.substringBefore(":")
         val released = runCatching {
             metaRepository.getCachedMeta(contentType, metaId)?.videos
-                ?.also { vs -> StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
+                ?.also { vs -> if (StreamAutoPlaySelector.datedShow666) StreamAutoPlaySelector.noteTwinsFromMeta666(vs.mapNotNull { v -> v.released?.let { r -> Triple(v.season ?: 0, v.episode ?: 0, r) } }) }
                 ?.firstOrNull { it.id == videoId || (it.season == season && it.episode == episode) }
                 ?.released
         }.getOrNull()?.take(10)?.takeIf { Regex("\\d{4}-\\d{2}-\\d{2}").matches(it) }

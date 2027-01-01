@@ -136,11 +136,12 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 18/12 : les épisodes jumeaux (RAW 1751 / 1752) survivent aux redémarrages
         runCatching {
             val jp = getSharedPreferences("666tv_jumeaux", MODE_PRIVATE)
+            if (jp.contains("j")) jp.edit().remove("j").apply()   // 01/01/2027 : notés aussi pour des séries normales ; le calendrier les réapprend
             com.nuvio.tv.core.player.StreamAutoPlaySelector.loadTwins666(
-                (jp.getString("j", "") ?: "").split(';').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+                (jp.getString("j2", "") ?: "").split(';').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
             )
             com.nuvio.tv.core.player.StreamAutoPlaySelector.twinSaver666 = { m ->
-                jp.edit().putString("j", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+                jp.edit().putString("j2", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
             }
         }
         runCatching { com.nuvio.tv.core.tools.Lien666.start(this) }

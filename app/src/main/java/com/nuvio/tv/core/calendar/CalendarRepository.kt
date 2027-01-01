@@ -761,7 +761,9 @@ fun markTwins666(list: List<CalendarEpisode>): List<CalendarEpisode> {
     groups.forEach { (k, g) ->
         g.map { it.episode }.distinct().sorted().forEachIndexed { i, e ->
             rank["${k.first}:${k.second}:$e"] = i
-            com.nuvio.tv.core.player.StreamAutoPlaySelector.rememberTwin666(k.second, e, k.third.minusDays(1).plusDays(i.toLong()).toString())
+            // 01/01/2027 : la date exigée dans le nom du fichier, seulement pour les émissions datées (WWE, UFC…). Une saison
+            // sortie d'un coup (S01E01 à E08 le même jour) bloquait l'enregistrement de TOUTES les séries à ces numéros.
+            if (CalendarVfRule666.isDatedShow(g.first().seriesName)) com.nuvio.tv.core.player.StreamAutoPlaySelector.rememberTwin666(k.second, e, k.third.minusDays(1).plusDays(i.toLong()).toString())
         }
     }
     return list.map { ep -> rank[ep.key]?.let { ep.copy(twinRank666 = it) } ?: ep }

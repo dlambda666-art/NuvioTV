@@ -74,4 +74,23 @@ class Jumeaux666Test {
         assertEquals(0, StreamAutoPlaySelector.episodeRank(st, 34, 51))
         assertFalse(StreamAutoPlaySelector.otherEpisode666(st, 34, 51, true, "2026-12-14"))
     }
+
+    // 01/01/2027 : une saison sortie d'un coup ne doit rien bloquer
+    @Test
+    fun `saison entiere le meme jour - chaque episode garde ses fichiers, ici et dans les autres series`() {
+        fun s(t: String) = com.nuvio.tv.domain.model.Stream(name = t, title = null, description = null, url = "https://x/f.mkv", ytId = null, infoHash = null, fileIdx = null,
+            externalUrl = null, behaviorHints = null, addonName = "Lumio666", addonLogo = null)
+        val cal = markTwins666((1..8).map { CalendarEpisode("tt5", "Saison Complete", null, 3, it, null, Instant.parse("2026-12-11T08:00:00Z"), null) })
+        assertEquals((0..7).toList(), cal.map { it.twinRank666 })
+        for (e in 1..8) for (l in listOf("VF", "VFF", "VFQ", "MULTi.VF")) for (nom in listOf("Saison.Complete", "Autre.Serie")) {
+            val f = s("$nom.S03E0$e.$l.1080p.WEB")
+            assertEquals(0, StreamAutoPlaySelector.episodeRank(f, 3, e))
+            assertEquals(listOf(f), com.nuvio.tv.core.tools.AutoRecord666.pickAll(listOf(f), 3, e, Long.MAX_VALUE))
+        }
+        assertEquals(2, StreamAutoPlaySelector.episodeRank(s("Saison.Complete.S03E02.VFF.1080p"), 3, 1))
+        // chacun crie et s'enregistre
+        val noted = HashSet<String>(); val cris = ArrayList<Int>()
+        for (n in 1..8) cal.filter { it.episode <= n && it.key !in com.nuvio.tv.core.calendar.Voisins666.already(cal, noted) }.forEach { cris += it.episode; noted += it.key; noted += it.dayKey666 }
+        assertEquals((1..8).toList(), cris)
+    }
 }
