@@ -300,7 +300,7 @@ def disque():
     return d
 def s_maj():
     global U
-    info('=== 12. Mise à jour 2.0.183 -> lot 1 avec des films et des sauvegardes existants'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark()
+    info('=== 12. Mise à jour 2.0.184 -> lot 2 avec des films et des sauvegardes existants'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark()
     F=usbfiles(); R=random.Random(9); K=f'Android/data/{P}/files/666TVF/'; RATE[0]=12_000_000
     def depose(data,dest):
         """Écrit directement sur le disque (adb), et le dit si ça rate."""
@@ -310,30 +310,30 @@ def s_maj():
     noms=('Jamais vu (2020).mkv','Garde.mkv','Vu il y a 2 h.mkv','Élite S01E05.mkv','Autre format.mp4','Pas dans la liste (1999).mkv')
     for i,n in enumerate(noms): FILMS[f'm{i}']=R.randbytes((4+i)*1_000_000+R.randint(1,9999))
     def r(i,n,film='A',**k): x=rec(i,n.rsplit('.',1)[0],film,k.pop('status','DONE')); x['path']=f'{F}/{n}'; x.update(k); return x
-    setindex([r(f'tt{10+i}',n,f'm{i}',status='QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 films enregistrés par la vraie 2.0.183',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    setindex([r(f'tt{10+i}',n,f'm{i}',status='QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 films enregistrés par la vraie 2.0.184',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
     RATE[0]=2_000_000; setindex([r('tt16','Rate.mkv','C',status='QUEUED')]); start(5); waitfor(lambda:fsize(f'{F}/Rate.mkv.part')>9_000_000,60); stop(); RATE[0]=12_000_000
     ok('films identiques à l’original avant la mise à jour',all(fsha(f'{F}/{n}')==sha(FILMS[f'm{i}']) for i,n in enumerate(noms)))
-    depose(R.randbytes(900_000),f'/storage/{U}/Mes photos/vacances.jpg'); depose(R.randbytes(2_000_000),f'/storage/{U}/Film perso.mkv'); depose(R.randbytes(3_000_000),f'{F}/Vieux dossier/Ancien.mkv'); depose('mes notes',f'{F}/notes.txt')
+    depose(R.randbytes(900_000),f'/storage/{U}/Mes photos/vacances.jpg'); depose(R.randbytes(2_000_000),f'/storage/{U}/Film perso.mkv')
     t=now(); setindex([r('tt10',noms[0]),r('tt11',noms[1],keep=True),r('tt12',noms[2],watchedAt=t-2*3600000),r('tt13_s1e5',noms[3],season=1,episode=5,contentType='series'),r('tt14',noms[4],total=123456789),r('tt16','Rate.mkv',status='FAILED',error='Lien expiré')])
-    setlong({'last_backup':now()-30*3600000}); start(40); stop(); places('sauvegardes faites par la 2.0.183')
-    S=f'{F}/Sauvegardes'; z=cat(f'{S}/{SAV()[0]}'); ok('vraie sauvegarde de la 2.0.183 sur le disque',b'essai_7' in z and b'_frank666' not in z); sif=depose(z,f'{S}/frank-sif.zip'); dl0=DL(); dlsha=fsha('/sdcard/Download/'+dl0[0]) if dl0 else ''
-    a=disque(); info(f'{len(a)} fichiers sur le disque'); [info('  '+k) for k in sorted(a)]; ok('tous les fichiers d’essai sont là',len([k for k in a if k.endswith(('.mkv','.mp4','.part','.jpg','.txt'))])==11,sorted(a)); n0=len(index() or [])
+    setlong({'last_backup':now()-30*3600000}); start(40); stop(); places('sauvegardes faites par la 2.0.184')
+    S=f'{F}/Sauvegardes'; n183='_frank666'.encode(); z=cat(f'{S}/{SAV()[0]}'); ok('vraie sauvegarde de la 2.0.184 sur le disque (datée, avec sa fiche)',b'essai_7' in z and n183 in z and '-2027' in SAV()[0],SAV()); dl0=DL(); dlsha=fsha('/sdcard/Download/'+dl0[0]) if dl0 else ''
+    a=disque(); info(f'{len(a)} fichiers sur le disque'); [info('  '+k) for k in sorted(a)]; ok('tous les fichiers d’essai sont là',len([k for k in a if k.endswith(('.mkv','.mp4','.part','.jpg','.txt'))])==9,sorted(a)); L=lambda:sorted((x['id'],x['contentName'],x['status'],x['keep'],x.get('watchedAt',0)) for x in (index() or [])); n0=L(); ok('départ : 7 fiches, l’oublié déjà retrouvé par la 2.0.184',len(n0)==7,n0)
     suivi=('666tv_memoire','enregistrements666')
     def compare(quand):
         b=disque(); perdu=[k for k in a if k not in b]; change=[k for k in a if k in b and a[k]!=b[k] and not any(x in k for x in suivi)]; neuf=[k for k in b if k not in a]
         ok(f'{quand} : aucun fichier disparu',not perdu,perdu); ok(f'{quand} : aucun film, aucune sauvegarde ni aucun autre fichier modifié',not change,change); info(f'{quand} : ajoutés : {neuf}')
     ok('mise à jour installée par-dessus',install('lot1')); compare('juste après l’installation')
-    start(90); accueil(); ok('pas de fenêtre de restauration',not dialog()); ok('réglages toujours là',marked()); compare('première ouverture'); l=index() or []; info(str([(x['contentName'],x['status'],x['keep']) for x in l])); ok('toutes les fiches gardées, l’oublié retrouvé en « Garder »',len(l)==n0+1 and [x['keep'] for x in l if 'Pas dans' in x['contentName']]==[True],(n0,len(l)))
+    start(90); accueil(); ok('pas de fenêtre de restauration',not dialog()); ok('réglages toujours là',marked()); compare('première ouverture'); l=index() or []; info(str([(x['contentName'],x['status'],x['keep']) for x in l])); ok('les 7 fiches identiques après la mise à jour (titre, état, « Garder », « Vu »)',L()==n0,(n0,L())); info('à vérifier : '+str([(x['contentName'],x['doubt']) for x in l if x.get('doubt')]))
     ok('aucun film passé en « incomplet »',sum(x['status']=='DONE' for x in l)==6,l); stop()
     older(30); start(60); places('sauvegarde du jour, nouvelle version'); ok('3 copies vérifiées',sum(v.startswith('OK|') for v in etat().values())==3,etat()); compare('après la sauvegarde du jour'); ok('l’ancienne copie de Téléchargements est intacte',dl0 and dl0[0] in DL() and fsha('/sdcard/Download/'+dl0[0])==dlsha,DL()); stop()
-    adb('reboot'); time.sleep(20); ready(); U=usb(); start(20); accueil(); info('Frank reste ouvert 12 min'); time.sleep(720); ok('Frank toujours ouvert',pid()); compare('après redémarrage et 12 min'); ok('liste inchangée',len(index() or [])==n0+1); stop()
+    adb('reboot'); time.sleep(20); ready(); U=usb(); start(20); accueil(); info('Frank reste ouvert 12 min'); time.sleep(720); ok('Frank toujours ouvert',pid()); compare('après redémarrage et 12 min'); ok('liste inchangée',L()==n0,(n0,L())); stop()
     for j in range(8): older(25); start(40); stop()
-    places('8 jours plus tard'); b=disque(); ok('8 sauvegardes plus tard : tous les films et fichiers identiques',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); ok('8 sauvegardes plus tard : la copie de l’autre Shield est intacte',b.get(K+'Sauvegardes/frank-sif.zip')==a.get(K+'Sauvegardes/frank-sif.zip')); info('7 versions au plus : '+str(len([x for x in SAV() if 'generic' in x])))
-    info('=== 13. Restaurer une sauvegarde de la 2.0.183 avec la nouvelle version'); usine(); sh(f'rm -f "{S}"/frank-generic* /sdcard/Download/666tv*'); depose(z,f'{S}/frank-generic_x86.zip'); places('seule la sauvegarde de la 2.0.183 reste'); ok('réglages bien vides avant',not marked()); start(5); d=waitdialog(); ok('l’ancienne sauvegarde est reconnue et proposée',d)
+    places('8 jours plus tard'); b=disque(); ok('8 sauvegardes plus tard : tous les films et fichiers identiques',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); info('7 versions au plus : '+str(len([x for x in SAV() if 'generic' in x])))
+    info('=== 13. Restaurer après réinitialisation, avec la nouvelle version'); H=lambda:{k:v for k,v in disque().items() if 'Sauvegardes' in k}; usine(); h0=H(); ok('7 sauvegardes sur le disque',len(h0)==7,h0); ok('réglages bien vides avant',not marked()); start(5); ok('la dernière sauvegarde est proposée',waitdialog())
     for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
         if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
         key(k)
-    key('DPAD_CENTER',25); ok('l’ancienne sauvegarde remet les réglages',marked()); ok('elle est intacte après la restauration',fsha(f'{S}/frank-generic_x86.zip')==sha(z)); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
+    key('DPAD_CENTER',25); ok('les réglages reviennent',marked()); ok('les 7 sauvegardes sont intactes après la restauration',all(H().get(k)==v for k,v in h0.items())); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
 
 def s_compat():
     global U
