@@ -1,0 +1,36 @@
+OK  disque USB virtuel monté
+INFO === 12. Mise à jour 2.0.184 -> lot 2 avec des films et des sauvegardes existants
+OK  réglages d’essai posés
+OK  6 films enregistrés par la vraie 2.0.184
+OK  films identiques à l’original avant la mise à jour
+OK  vraie sauvegarde de la 2.0.184 sur le disque (datée, avec sa fiche)
+OK  tous les fichiers d’essai sont là
+OK  départ : 7 fiches, l’oublié déjà retrouvé par la 2.0.184
+OK  mise à jour installée par-dessus
+OK  juste après l’installation : aucun fichier disparu
+OK  juste après l’installation : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  pas de fenêtre de restauration
+OK  réglages toujours là
+OK  première ouverture : aucun fichier disparu
+OK  première ouverture : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  les 7 fiches identiques après la mise à jour (titre, état, « Garder », « Vu »)
+INFO à vérifier : [('Jamais vu (2020)', 'tout petit fichier (3 Mo)'), ('Garde', 'tout petit fichier (4 Mo)'), ('Vu il y a 2 h', 'tout petit fichier (5 Mo)'), ('Élite S01E05', 'tout petit fichier (6 Mo)'), ('Autre format', '7 Mo au lieu de 117 Mo'), ('Pas dans la liste (1999)', 'tout petit fichier (8 Mo)')]
+OK  aucun film passé en « incomplet »
+OK  3 copies vérifiées
+OK  après la sauvegarde du jour : aucun fichier disparu
+OK  après la sauvegarde du jour : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  l’ancienne copie de Téléchargements est intacte
+OK  Frank toujours ouvert
+OK  après redémarrage et 12 min : aucun fichier disparu
+OK  après redémarrage et 12 min : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  liste inchangée
+OK  8 sauvegardes plus tard : tous les films et fichiers identiques
+INFO === 13. Restaurer après réinitialisation, avec la nouvelle version
+OK  7 sauvegardes sur le disque
+OK  réglages bien vides avant
+OK  la dernière sauvegarde est proposée
+OK  les réglages reviennent
+OK  les 7 sauvegardes sont intactes après la restauration
+OK  aucun film touché par la restauration
+OK  aucun plantage de Frank (s_maj)
+BILAN 32/32 réussis
