@@ -1,0 +1,39 @@
+OK  comet666        tout répond, rien         → COMPLETE  [13 appels]
+OK  comet666        YggReborn en panne        → PARTIELLE (YggReborn HTTP 503)  [13 appels]
+OK  comet666        C411 en panne             → PARTIELLE (C411 pas de réponse)  [13 appels]
+OK  comet666        YggReborn 1 fois sur 2    → PARTIELLE (YggReborn HTTP 502)  [13 appels]
+OK  comet666        C411 clé refusée          → PARTIELLE (C411 refusé par le site)  [13 appels]
+OK  comet666        YggReborn trop de demandes→ PARTIELLE (YggReborn HTTP 429)  [13 appels]
+OK  comet666        Torrentio seul en panne   → COMPLETE  [13 appels]
+OK  comet666        panne totale              → PANNE (HTTP 502)  [13 appels]
+OK  comet666        coupure internet          → PANNE (pas de réponse)  [13 appels]
+OK  comet666        page de maintenance       → PANNE (page web à la place de la réponse)  [13 appels]
+OK  lumio666        tout répond, rien         → COMPLETE  [1 appels]
+OK  lumio666        panne totale              → PANNE (HTTP 502)  [1 appels]
+OK  lumio666        coupure internet          → PANNE (pas de réponse)  [1 appels]
+OK  lumio666        page de maintenance       → PANNE (page web à la place de la réponse)  [1 appels]
+OK  lumio666        pas réglé                 → ABSENT (pas réglé)  [0 appels]
+OK  wastream666     tout répond, rien         → COMPLETE  [1 appels]
+OK  wastream666     panne totale              → PANNE (HTTP 502)  [1 appels]
+OK  wastream666     coupure internet          → PANNE (pas de réponse)  [1 appels]
+OK  wastream666     page de maintenance       → PANNE (page web à la place de la réponse)  [1 appels]
+OK  wastream666     pas réglé                 → ABSENT (pas réglé)  [0 appels]
+OK  case4666        tout répond, rien         → COMPLETE  [1 appels]
+OK  case4666        panne totale              → PANNE (HTTP 502)  [1 appels]
+OK  case4666        coupure internet          → PANNE (pas de réponse)  [1 appels]
+OK  case4666        page de maintenance       → PANNE (page web à la place de la réponse)  [1 appels]
+OK  case4666        pas réglé                 → ABSENT (pas réglé)  [0 appels]
+OK  streamfusion666 tout répond, rien         → COMPLETE  [1 appels]
+OK  streamfusion666 panne totale              → PANNE (HTTP 502)  [1 appels]
+OK  streamfusion666 coupure internet          → PANNE (pas de réponse)  [1 appels]
+OK  streamfusion666 page de maintenance       → PANNE (page web à la place de la réponse)  [1 appels]
+OK  streamfusion666 pas réglé                 → ABSENT (pas réglé)  [0 appels]
+OK  test : Comet - YggReborn ou C411 en panne, meme une seule demande - jamais pas de VF
+OK  test : Comet - tout repond, rien trouve - on peut croire rien
+OK  test : Comet - autres cas
+OK  test : les autres cavaliers
+OK  test : une vraie reponse ou pas
+OK  test : nouvel essai 30 min, 1 h, 2 h, puis rythme normal
+OK  test : un cavalier mort depuis plus d'un jour ne bloque plus les autres, sauf Comet
+OK  test : recherche de liens - la panne est retrouvee, et disparait quand ca remarche
+TOUT EST OK

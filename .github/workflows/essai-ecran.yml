@@ -2,11 +2,11 @@ name: Essai écran Sauvegarde (sans publication)
 on:
   push:
     branches: [essai-lot1-2.0.183]
-    paths: [".github/workflows/essai-ecran.yml", "essai/ecran.py", "essai/sans_doublon.py"]
+    paths: [".github/workflows/essai-ecran.yml", "essai/pannes.py", "essai/sans_doublon.py"]
 permissions:
   contents: read
   actions: read
-env: { REPRENDRE: '53041401550' }
+env: { REPRENDRE: '' }
 jobs:
   compile:
     name: Compile de l'appli d'essai
@@ -16,7 +16,7 @@ jobs:
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "02093e8298c4b4380d68982076da386ffa844e52", path: src }
+        with: { ref: "4858ee98cd150e8acb181c907c72186ad94c815b", path: src }
       - uses: actions/checkout@v4
         with: { path: banc, fetch-depth: 1 }
       - uses: actions/setup-java@v4
@@ -29,7 +29,7 @@ jobs:
           export NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks NUVIO_RELEASE_KEY_ALIAS=essai NUVIO_RELEASE_KEY_PASSWORD=android NUVIO_RELEASE_STORE_PASSWORD=android
           sed -i 's/include("arm64-v8a", "armeabi-v7a")/include("x86")/' app/build.gradle.kts
           # seulement notre test : les autres (d'origine) ne sont pas le sujet
-          find app/src/androidTest -name '*.kt' ! -name 'EcranSauvegarde666Test.kt' -delete
+          find app/src/androidTest -name '*.kt' ! -name 'Panne666Test.kt' -delete
           ./gradlew -Ptv666VersionName=2.0.184 -Ptv666VersionCode=9001 :app:assembleFullDebug :app:assembleFullDebugAndroidTest
           find app/build/outputs/apk -name '*.apk' -exec cp {} ../ \; ; ls -l ../*.apk
       - uses: actions/upload-artifact@v4
@@ -60,7 +60,7 @@ jobs:
           echo no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
       - name: Essai
-        run: python3 -u banc/essai/ecran.py
+        run: python3 -u banc/essai/pannes.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "rapport-ecran-sauvegarde-${{ github.run_number }}", path: resultats, retention-days: 90 }
