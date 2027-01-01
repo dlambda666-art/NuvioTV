@@ -18,7 +18,9 @@ class Docteur666Test {
         assertEquals("rien", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rm -rf\"}")!!.action)
         assertEquals("rien", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"pause\",\"cible\":\"null\"}")!!.action)
         assertEquals("pause", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"pause\",\"cible\":\"wastream666\"}")!!.action)
-        assertNull(Docteur666.parseAnswer("pas de json"))
+        // depuis le 02/12 : une réponse illisible devient le diagnostic, mais jamais une action
+        val flou = Docteur666.parseAnswer("pas de json")!!
+        assertEquals("rien", flou.action); assertNull(flou.target); assertEquals(false, flou.bug)
         assertNull(Docteur666.parseAnswer("{\"diagnostic\":\"\"}"))
     }
 

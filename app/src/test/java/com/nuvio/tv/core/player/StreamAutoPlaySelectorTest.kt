@@ -132,13 +132,13 @@ class StreamAutoPlaySelectorTest {
         val regexMatch = stream(
             addonName = "AddonB",
             url = "https://example.com/b.m3u8",
-            name = "2160p Remux"
+            name = "2160p WEB"   // depuis le 01/12 un REMUX ne se lance jamais tout seul
         )
 
         val selected = StreamAutoPlaySelector.selectAutoPlayStream(
             streams = listOf(nonMatch, regexMatch),
             mode = StreamAutoPlayMode.REGEX_MATCH,
-            regexPattern = "2160p|Remux",
+            regexPattern = "2160p|WEB",
             source = StreamAutoPlaySource.ALL_SOURCES,
             installedAddonNames = setOf("AddonA", "AddonB"),
             selectedAddons = emptySet(),

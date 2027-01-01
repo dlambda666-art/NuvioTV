@@ -155,7 +155,10 @@ class CollectionsDataStoreSourceMigrationTest {
             ]
         """.trimIndent()
 
-        val result = store.validateCollectionsJson(json)
+        val context = mockk<Context>()
+        io.mockk.every { context.getString(com.nuvio.tv.R.string.collections_import_error_missing_trakt_list_id, *anyVararg()) } returns "missing Trakt list ID"
+        val strict = CollectionsDataStore(context, mockk<ProfileDataStoreFactory>(relaxed = true), mockk<ProfileManager>(relaxed = true))
+        val result = strict.validateCollectionsJson(json)
 
         assertTrue(!result.valid)
         assertTrue(result.error?.contains("Trakt list ID") == true)

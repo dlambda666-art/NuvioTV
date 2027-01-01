@@ -47,12 +47,13 @@ private val CATALOG = listOf("Alpha", "Beasts of No Nation", HYPHENATED_TITLE, S
 
 /** Answered by the catalog that holds nothing useful, and matching nothing typed here. */
 private val UNRELATED = listOf("Alpha", "Beasts of No Nation")
-private const val UNRELATED_CATALOG = "unrelated"
-private const val MATCHING_CATALOG = "matching"
+// depuis le 11/11 les suggestions viennent de la recherche en français de la Shield (SearchFr666 : deux listes)
+private const val UNRELATED_CATALOG = "fr-films"
+private const val MATCHING_CATALOG = "fr-series"
 
 /** Two catalogs answering "slo" the way Cinemeta does, each best match first. */
-private const val MOVIE_CATALOG = "movie"
-private const val SERIES_CATALOG = "series"
+private const val MOVIE_CATALOG = "fr-films"
+private const val SERIES_CATALOG = "fr-series"
 private val SLO_CATALOGS = linkedMapOf(
     MOVIE_CATALOG to listOf("Slow West", "Slotherhouse", "Miss Sloane", "Slo Light"),
     SERIES_CATALOG to listOf("Slow Horses", "Slo Pitch", "Slo Pitch")
@@ -335,7 +336,7 @@ class SearchViewModelSuggestionsTest {
     fun `titles of the same rank keep the addon's order`() = runTest {
         val viewModel = newViewModel(
             catalogTitles = mapOf(
-                "top" to listOf("The Lost World: Jurassic Park", "Jurassic Park", "Jurassic World", "Jurassic Fight Club")
+                MOVIE_CATALOG to listOf("The Lost World: Jurassic Park", "Jurassic Park", "Jurassic World", "Jurassic Fight Club")
             )
         )
 
@@ -586,7 +587,7 @@ class SearchViewModelSuggestionsTest {
         ): Flow<NetworkResult<CatalogRow>> = flow {
             emit(NetworkResult.Loading)
             if (catalogId in slowCatalogs) delay(100)
-            emit(NetworkResult.Success(row(catalogId, catalogTitles.getValue(catalogId))))
+            emit(NetworkResult.Success(row(catalogId, catalogTitles[catalogId].orEmpty())))
         }
 
         private fun row(catalogId: String, titles: List<String>): CatalogRow = CatalogRow(

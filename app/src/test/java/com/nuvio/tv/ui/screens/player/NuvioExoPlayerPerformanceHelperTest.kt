@@ -8,7 +8,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * 02/01/2027 (lot 4) : ces tests vérifient le palier selon la mémoire de l'appareil (ramTierLimitMb666). Depuis le 01/12 et le
+ * 06/12, la réserve finale est en plus limitée par la mémoire de Frank et à 150 Mo en 32 bits (voir Buffer666Test).
+ */
 class NuvioExoPlayerPerformanceHelperTest {
+
+    @Test
+    fun `la reserve finale ne depasse jamais 150 Mo en 32 bits, quelle que soit la memoire`() {
+        for (tier in listOf(150, 200, 250, 500, 1000, 1600, 2000)) {
+            assertEquals(150, NuvioExoPlayerPerformanceHelper.bits32Cap666(tier, is64Bit = false))
+            assertEquals(tier, NuvioExoPlayerPerformanceHelper.bits32Cap666(tier, is64Bit = true))
+        }
+    }
+
 
     private val gb = 1024L * 1024L * 1024L
 
@@ -25,7 +38,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns 0L
 
         assertEquals("Unknown", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(250, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(250, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -37,7 +50,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (0.9 * gb).toLong()
 
         assertEquals("1 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(150, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(150, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -49,7 +62,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (1.3 * gb).toLong()
 
         assertEquals("1.5 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(200, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(200, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -61,7 +74,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (1.7 * gb).toLong()
 
         assertEquals("2 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(250, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(250, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -73,7 +86,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (2.6 * gb).toLong()
 
         assertEquals("3 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(500, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(500, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -85,7 +98,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (3.6 * gb).toLong()
 
         assertEquals("4 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(1000, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(1000, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -97,7 +110,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (5.4 * gb).toLong()
 
         assertEquals("6 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(1600, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(1600, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -109,7 +122,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (7.4 * gb).toLong()
 
         assertEquals("8 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -121,7 +134,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (11.0 * gb).toLong()
 
         assertEquals("12 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context))
+        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test
@@ -133,7 +146,7 @@ class NuvioExoPlayerPerformanceHelperTest {
         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (14.8 * gb).toLong()
 
         assertEquals("16 GB", helperSpy.getFriendlyRamLabel(context))
-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context)) // Adjusted to 2000 (was 2048 in original code but our update resolved it, wait! Let's check original code. Original code was 2000, wait, our test was 2048, let's look: assertEquals(2048, ...). Let's keep 2048 or whatever was there. Wait! In NuvioExoPlayerPerformanceHelper.kt line 196: 'else -> 2000'. Wait, in our modified helper, we have 'else -> 2000'. Let's check if the test fails if we use 2048. Yes, let's verify.)
+        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
     }
 
     @Test

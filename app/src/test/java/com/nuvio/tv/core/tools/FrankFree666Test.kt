@@ -60,8 +60,8 @@ class FrankFree666Test {
         assertEquals(LocalCatalogs666.POURTOI, (FrankFree666.fallbackFor(aio("x2", "movie"), "Pour toi, Lambda", "Pour toi") as AddonCatalogCollectionSource).addonId)
         assertEquals("14895", tmdb(FrankFree666.fallbackFor(aio("x3", "movie"), "Cannibal", "Horreur")!!).filters.withKeywords)
         assertEquals("1990-12-31", tmdb(FrankFree666.fallbackFor(aio("x4", "movie"), "Classiques de l'horreur en VF", "Horreur")!!).filters.releaseDateLte)
-        val soon = tmdb(FrankFree666.fallbackFor(aio("x5", "movie"), "Prochainement", "🎟", java.time.LocalDate.of(2026, 11, 9))!!)
-        assertEquals("2026-11-10", soon.filters.releaseDateGte)
+        // depuis le 09/11 : « Prochainement » est tenu sur la Shield
+        assertEquals(LocalCatalogs666.UPCOMING, (FrankFree666.fallbackFor(aio("x5", "movie"), "Prochainement", "🎟") as AddonCatalogCollectionSource).addonId)
         assertEquals("primary_release_date.desc", tmdb(FrankFree666.fallbackFor(aio("x6", "movie"), "Derniers Films", "🆕")!!).sortBy)
     }
     @Test fun `liste en panne au nom inconnu - pas remplacee au hasard`() {

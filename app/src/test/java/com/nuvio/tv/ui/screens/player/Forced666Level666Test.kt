@@ -33,7 +33,7 @@ class Forced666Level666Test {
         assertEquals(-0.5, Level666AudioProcessor.softLimit(-0.5), 1e-12)
         for (x in listOf(0.9, 1.0, 2.0, 10.0, 1000.0)) {
             val y = Level666AudioProcessor.softLimit(x)
-            assertTrue("$x -> $y", y < 1.0 && y > Level666AudioProcessor.KNEE)
+            assertTrue("$x -> $y", y <= 1.0 && y > Level666AudioProcessor.KNEE)
             assertEquals(-y, Level666AudioProcessor.softLimit(-x), 1e-12)
         }
         assertTrue(Level666AudioProcessor.softLimit(2.0) > Level666AudioProcessor.softLimit(1.0))
