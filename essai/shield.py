@@ -333,7 +333,7 @@ def s_maj():
     for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
         if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
         key(k)
-    key('DPAD_CENTER',25); ok('les réglages reviennent',marked()); ok('les 7 sauvegardes sont intactes après la restauration',all(H().get(k)==v for k,v in h0.items())); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
+    key('DPAD_CENTER',25); ok('les réglages reviennent',marked()); h=H(); parti=[k for k in h0 if k not in h]; neuf=[k for k in h if k not in h0]; info(f'après la restauration : partis {parti} · nouveaux {neuf}'); ok('sauvegardes après la restauration : aucune modifiée ; la plus ancienne ne part que si une nouvelle est écrite',all(h[k]==v for k,v in h0.items() if k in h) and (parti==[] or (parti==[sorted(h0)[0]] and len(neuf)==1 and len(h)==7)),(parti,neuf)); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
 
 def s_retour():
     """Après la restauration : quels fichiers de sauvegarde bougent, et quand ? Version publiée puis version d'essai."""
