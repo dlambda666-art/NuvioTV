@@ -27,7 +27,7 @@ object CalendarVfRule666 {
     /** 26/11 : la raison pour laquelle un résultat ne compte pas (pour le Rapport), ou null s'il compte. */
     fun rejectReason(text: String, quality: String?, season: Int?, episode: Int?, airDates: Set<LocalDate>,
                      titles: Collection<String> = emptyList()): String? {
-        if (UNSURE.containsMatchIn(text)) return "VF pas sûre"
+        if (UNSURE.containsMatchIn(text) && !com.nuvio.tv.core.tools.FrankVf666.strongVf(text)) return "VF pas sûre"
         // 01/01 (lot 3) : « The.French.Toast » en anglais, étiqueté VF par le cavalier à cause du titre
         if (com.nuvio.tv.core.tools.TitreVf666.fooled(text, titles)) return "« French » du titre, pas une VF"
         if (season != null && episode != null) {
@@ -42,6 +42,8 @@ object CalendarVfRule666 {
         }
         val q = listOfNotNull(quality, text).joinToString(" ")
         if (LOW.containsMatchIn(q) && !HD.containsMatchIn(q)) return "720p ou moins"
+        // 01/01 (lot 3, problème 4) : sans aucune mention de VF, ce n'est pas une preuve
+        if (!com.nuvio.tv.core.tools.FrankVf666.episodeVf(text, titles)) return "sans mention de VF"
         return null
     }
 

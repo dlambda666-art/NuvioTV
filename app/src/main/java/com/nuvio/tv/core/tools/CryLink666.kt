@@ -52,4 +52,7 @@ object CryLink666 {
 
     /** Règle pure (testée) : le lien du cri est bon à enregistrer (1080p, jamais 4K ni 720p). */
     fun recordable(text: String): Boolean = "1080" in text && !UHD.containsMatchIn(text) && !LOW.containsMatchIn(text)
+
+    /** 01/01 (lot 3, problème 4) : … et en VF prouvée (un lien gardé par une ancienne version est revérifié aussi). */
+    fun recordable(text: String, titles: Collection<String>): Boolean = recordable(text) && FrankVf666.episodeVf(text, titles)
 }

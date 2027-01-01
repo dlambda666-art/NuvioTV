@@ -101,6 +101,15 @@ object Groups666 {
         fr.sorted() to other.sorted()
     }
 
+    /** 01/01 (lot 3) : ce nom de fichier vient-il d'une équipe qui met la VF (apprise sur la Shield) ? */
+    fun isFrench(release: String?): Boolean {
+        val g = groupOf(release) ?: return false
+        return when (synchronized(groups) { groups[g]?.let { classify(it) } }) { "fr" -> true; "other" -> false; else -> g in BASE }
+    }
+    /** La même base que les cavaliers (GROUPS_FR_SEED). */
+    private val BASE: Set<String> = ("0VERFLOW 2D ALN AMEN ARTEFAC ASUGAR BATGIRL BLL BOUBA BOUC BRAD BYOR CHRISJ72 FW HEEL SKY FTMVHD TFA QTZ " +
+            "LIBERTY NORRIS FRATERNITY EXTREME SUPPLY MYSTERIOUS LAZARUS TLUB REBIRTH HYPERION FAN2 TTK CHEW").split(' ').toSet()
+
     fun knownCount(): Int = synchronized(groups) { groups.size }
 
     private fun saveSoon(force: Boolean = false) {

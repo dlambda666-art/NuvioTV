@@ -241,7 +241,7 @@ object VfCheck666 {
         if (imdb.startsWith("tt")) prefs()?.edit()?.putString("imdb:tmdb:$tmdbId", imdb)?.apply()
         val date = d.optString(if (series) "first_air_date" else "release_date")
         val year = date.take(4).toIntOrNull()
-        val recent = year != null && year >= LocalDate.now().year - 1
+        val recent = year != null && year >= Anciennete666.MIN_YEAR
         // 1. pas encore sorti
         if (date.isBlank() || date > LocalDate.now().plusDays(1).toString()) { store(ids, Tag.NONE, true); return Tag.NONE }
         // 2. grande plateforme qui double

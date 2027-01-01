@@ -54,7 +54,7 @@ class AutoRecord666 @Inject constructor(
             flow.collect { res -> if (res is NetworkResult.Success) last = res.data.flatMap { it.streams } }
         }
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes() + r.total.coerceAtLeast(0L))
-        val candidates = if (series) pickAll(last, r.season, r.episode, room) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), setOf(r.contentName) + Titres666.of(r.contentId))
+        val candidates = if (series) pickAll(last, r.season, r.episode, room, vfTitles = listOfNotNull(r.contentName, r.episodeTitle)) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), setOf(r.contentName) + Titres666.of(r.contentId))
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 // 28/12 : un débrideur qui ne répond pas ne bloque plus tout (45 s par lien)
@@ -163,7 +163,7 @@ class AutoRecord666 @Inject constructor(
         val seen = prefs.getStringSet("films_seen", emptySet())!!.toMutableSet()
         val list = filmsPending().toMutableList()
         real.forEach { f ->
-            if (f.imdbId in seen) return@forEach
+            if (f.imdbId in seen || !Anciennete666.filmOk(f.name, null)) return@forEach   // 01/01/2027 : jamais avant 2025
             seen += f.imdbId
             list += FilmPending(f.imdbId, f.name, f.poster, 0, 0)
         }
@@ -217,7 +217,8 @@ class AutoRecord666 @Inject constructor(
         for (f in filmsPending()) {
             if (busy()) return
             // 20/12 : un abandonné attend « Relancer » (14 jours, puis il s'efface)
-            if (f.gaveUp > 0) { if (now - f.gaveUp > GAVE_UP_KEEP_MS) dropFilm(f); continue }
+            // 01/01 (lot 3) : … et la VF reste guettée tout ce temps, 2 fois par jour
+            if (expired(f.gaveUp, now)) { dropFilm(f); continue }
             if (f.nextAt > now) continue
             val id = Record666.idFor(f.imdbId, null, null, null)
             if (Record666.items.value.any { it.id == id && it.status != Record666.Status.FAILED }) { dropFilm(f); continue }
@@ -226,12 +227,14 @@ class AutoRecord666 @Inject constructor(
             if (msg != null) {
                 dropFilm(f)
                 Announce666.log(context, journal(msg, f.name), "enregistrement")
+            } else if (f.gaveUp > 0) {
+                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(nextAt = now + SLOW_MS, why = lastTrouble ?: lastWhy ?: NO_LINK) else it })
             } else if (lastTrouble != null && f.pannes < MAX_PANNES) {
                 // 01/01 (lot 2, problème 6) : cavalier en panne → cet essai ne compte pas
                 saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(pannes = f.pannes + 1, nextAt = now + (Reponse666.retryDelay(f.pannes) ?: RETRY_MS), why = lastTrouble) else it })
             } else if (f.tries + 1 >= MAX_TRIES) {
-                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK) else it })
-                Announce666.log(context, "Enregistrement auto abandonné pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
+                saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = MAX_TRIES, gaveUp = now, nextAt = now + SLOW_MS, why = lastWhy ?: NO_LINK) else it })
+                Announce666.log(context, "Pas encore de VF à enregistrer pour ${f.name} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (recherchée 2 fois par jour pendant 14 jours ; Enregistrements → OK pour relancer)", "enregistrement")
             } else {
                 saveFilms(filmsPending().map { if (it.imdbId == f.imdbId) it.copy(tries = it.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK) else it })
             }
@@ -284,7 +287,7 @@ class AutoRecord666 @Inject constructor(
         val now = System.currentTimeMillis()
         for (p0 in pending()) {
             if (busy()) return
-            if (p0.gaveUp > 0) { if (now - p0.gaveUp > GAVE_UP_KEEP_MS) drop(p0); continue }
+            if (expired(p0.gaveUp, now)) { drop(p0); continue }
             if (p0.nextAt > now) continue
             // 11/11 : numéroté par TMDB (Cinemeta en panne) → le vrai numéro, retrouvé par le jour de diffusion
             val p = runCatching { renumbered(p0, recent(p0.seriesId)) }.getOrNull()?.also { replace(p0, it) } ?: p0
@@ -295,11 +298,13 @@ class AutoRecord666 @Inject constructor(
             if (msg != null) {
                 drop(p)
                 Announce666.log(context, journal(msg, "${p.seriesName} S${p.season}E${p.episode}"), "enregistrement")
+            } else if (p.gaveUp > 0) {
+                replace(p, p.copy(nextAt = now + SLOW_MS, why = lastTrouble ?: lastWhy ?: NO_LINK))
             } else if (lastTrouble != null && p.pannes < MAX_PANNES) {
                 replace(p, p.copy(pannes = p.pannes + 1, nextAt = now + (Reponse666.retryDelay(p.pannes) ?: RETRY_MS), why = lastTrouble))
             } else if (p.tries + 1 >= MAX_TRIES) {
-                replace(p, p.copy(tries = MAX_TRIES, gaveUp = now, why = lastWhy ?: NO_LINK))
-                Announce666.log(context, "Enregistrement auto abandonné pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (Enregistrements → OK pour relancer)", "enregistrement")
+                replace(p, p.copy(tries = MAX_TRIES, gaveUp = now, nextAt = now + SLOW_MS, why = lastWhy ?: NO_LINK))
+                Announce666.log(context, "Pas encore de VF à enregistrer pour ${p.seriesName} S${p.season}E${p.episode} : ${lastWhy ?: "pas de lien 1080p VF prêt"} (recherchée 2 fois par jour pendant 14 jours ; Enregistrements → OK pour relancer)", "enregistrement")
             } else {
                 replace(p, p.copy(tries = p.tries + 1, nextAt = now + RETRY_MS, why = lastWhy ?: NO_LINK))
             }
@@ -314,7 +319,8 @@ class AutoRecord666 @Inject constructor(
         val place = Record666.place(context) ?: return null
         val videoId = "${p.seriesId}:${p.season}:${p.episode}"
         // 23/12 : d'abord le lien exact qui a fait crier (bon épisode, bonne date, VF sûre), tout de suite
-        CryLink666.get(context, p.key)?.takeIf { CryLink666.recordable(it.text) }?.let { c ->
+        val vfTitles = listOfNotNull(p.seriesName, p.title)
+        CryLink666.get(context, p.key)?.takeIf { CryLink666.recordable(it.text, vfTitles) }?.let { c ->
             val msg = Record666.enqueue(
                 context,
                 Record666.Request666(
@@ -338,12 +344,12 @@ class AutoRecord666 @Inject constructor(
         }
         lastTrouble = Reponse666.trouble("series", from)
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
-        lastWhy = whyNone(last, room, false, season = p.season, episode = p.episode)
+        lastWhy = whyNone(last, room, false, season = p.season, episode = p.episode, vfTitles = vfTitles)
         // 29/12 (David : le Raw enregistré cette nuit n'était pas le bon épisode) : émission datée → seulement un
         // fichier qui porte la date de diffusion (± 2 jours) ; un fichier sans date ou d'une autre semaine est écarté
         val air666 = p.air.takeIf { it > 0L }?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
         val dated666 = air666 != null && last.any { StreamAutoPlaySelector.hasDate(textOf(it)) }
-        val candidates = pickAll(last, p.season, p.episode, room).filter { !dated666 || StreamAutoPlaySelector.rightDay666(textOf(it), air666) }
+        val candidates = pickAll(last, p.season, p.episode, room, vfTitles = vfTitles).filter { !dated666 || StreamAutoPlaySelector.rightDay666(textOf(it), air666) }
         if (dated666 && candidates.isEmpty()) lastWhy = "pas encore de fichier VF daté du jour de diffusion"
         for (s in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
@@ -486,6 +492,11 @@ class AutoRecord666 @Inject constructor(
         /** 20/12 : un abandonné reste 14 jours à l'écran (le temps de le relancer), puis s'efface. */
         const val GAVE_UP_KEEP_MS = 14L * 24 * 3600 * 1000
         const val RETRY_MS = 3L * 3600 * 1000
+        /** 01/01 (lot 3) : après les 8 essais, la VF reste cherchée 2 fois par jour (elle arrive parfois des jours après). */
+        const val SLOW_MS = 12L * 3600 * 1000
+
+        /** Règle pure (testée) : 14 jours de guet lent écoulés → on oublie. */
+        fun expired(gaveUp: Long, now: Long): Boolean = gaveUp > 0 && now - gaveUp > GAVE_UP_KEEP_MS
 
         private val LOW = Regex("""(?i)(?<![0-9])(720p|576p|480p|360p)|\bSD\b|\bCAM\b|\bTS\b|""" + TitreCam666.RARES)
         private val UHD = Regex("""(?i)2160p|\b4k\b|\bUHD\b""")
@@ -498,7 +509,8 @@ class AutoRecord666 @Inject constructor(
          * 1080p, VF sûre (pas « VF ? »), le bon épisode, taille connue qui tient, pas de DV sans HDR,
          * pas « pas en cache ». Ordre : épisode écrit d'abord, puis l'ordre des cavaliers (celui de la liste).
          */
-        fun pickAll(streams: List<Stream>, season: Int?, episode: Int?, roomBytes: Long, titles: Collection<String> = emptyList()): List<Stream> =
+        fun pickAll(streams: List<Stream>, season: Int?, episode: Int?, roomBytes: Long, titles: Collection<String> = emptyList(),
+                    vfTitles: Collection<String> = emptyList()): List<Stream> =
             streams.withIndex().filter { (_, s) ->
                 val t = textOf(s)
                 val size = s.behaviorHints?.videoSize ?: 0L
@@ -506,6 +518,8 @@ class AutoRecord666 @Inject constructor(
                     s.debridCacheStatus?.state.let { it == null || it == StreamDebridCacheState.CACHED } &&
                     (s.getStreamUrl() != null || s.isTorrent() || s.isDirectDebrid()) &&
                     !t.contains("VF ?") &&
+                    // 01/01 (lot 3, problème 4) : un épisode aussi doit prouver sa VF (les films : pickFilm)
+                    (season == null || FrankVf666.episodeVf(t, vfTitles)) &&
                     "1080" in t && !UHD.containsMatchIn(t) && !LOW.containsMatchIn(TitreCam666.without(t, titles, LOW)) &&
                     // 20/12 (5 films perdus la nuit) : taille inconnue acceptée, en dernier ; la place est
                     // revérifiée au téléchargement (Record666 s'arrête proprement si ça ne rentre pas)
@@ -522,7 +536,7 @@ class AutoRecord666 @Inject constructor(
         /** Règle pure (testée) : un film trouvé par le guetteur — comme un épisode, et en VF sûre seulement. */
         fun pickFilm(streams: List<Stream>, roomBytes: Long, year: Int? = null, titles: Collection<String> = emptyList()): List<Stream> =
             pickAll(streams, null, null, roomBytes, titles).filter {
-                FrankVf666.isSureVfRelease(textOf(it), titles) && yearOk(textOf(it), year) &&
+                FrankVf666.announcesVf(textOf(it), titles) && yearOk(textOf(it), year) &&
                     // 14/12 : pas un autre film au titre proche (« The Runner » au lieu de « Runner »)
                     !com.nuvio.tv.core.player.StreamAutoPlaySelector.otherFilm666(
                         com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(it), titles)
@@ -540,7 +554,7 @@ class AutoRecord666 @Inject constructor(
         fun isBehind(s: Int, e: Int, nextS: Int, nextE: Int): Boolean = s < nextS || (s == nextS && e < nextE)
 
         fun whyNone(streams: List<Stream>, roomBytes: Long, film: Boolean, year: Int? = null, titles: Collection<String> = emptyList(),
-                    season: Int? = null, episode: Int? = null): String {
+                    season: Int? = null, episode: Int? = null, vfTitles: Collection<String> = emptyList()): String {
             if (streams.isEmpty()) return "aucun lien trouvé"
             val counts = LinkedHashMap<String, Int>()
             for (s in streams) {
@@ -552,7 +566,7 @@ class AutoRecord666 @Inject constructor(
                     UHD.containsMatchIn(t) -> "en 4K"
                     LOW.containsMatchIn(TitreCam666.without(t, titles, LOW)) -> "en 720p ou moins"
                     "1080" !in t -> "pas en 1080p"
-                    t.contains("VF ?") || (film && !FrankVf666.isSureVfRelease(t, titles)) -> "sans VF sûre"
+                    t.contains("VF ?") || (if (film) !FrankVf666.announcesVf(t, titles) else !FrankVf666.episodeVf(t, vfTitles)) -> "sans VF sûre"
                     size > 0L && size < 300L * 1024 * 1024 -> "trop petits"
                     size > roomBytes -> "trop gros pour la place"
                     StreamAutoPlaySelector.autoPlayBlocked(s, season, episode) -> "autre épisode"

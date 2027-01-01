@@ -275,7 +275,7 @@ private fun WaitingCard666(w: com.nuvio.tv.core.tools.AutoRecord666.Waiting, mod
         }
         Text(w.label, color = com.nuvio.tv.ui.components.Font666.Mauve.copy(alpha = if (focused) 1f else 0.85f), fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 10f)),   /* 28/12 : en attente aussi en mauve */ maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         val (line, color) = when {
-            w.gaveUp > 0 -> "Abandonné · OK : relancer" to Color(0xFFE05A5A)
+            w.gaveUp > 0 -> "VF guettée 2 fois par jour · OK : relancer" to Color(0xFFE8B04A)
             w.nextAt <= now -> "Recherche au prochain passage" to RGreen
             else -> ("Essai ${w.tries}/${com.nuvio.tv.core.tools.AutoRecord666.MAX_TRIES} · prochain à " +
                 java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(w.nextAt))) to Color(0xFFE8B04A)

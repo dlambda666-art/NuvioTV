@@ -45,8 +45,8 @@ object TrackerNews666 {
         return Item(title, y.value.toInt(), r)
     }
 
-    /** Seulement les films de cette année et de l'an dernier (pas les rééditions 4K de vieux films). */
-    fun isNew(item: Item, thisYear: Int): Boolean = (item.year ?: 0) >= thisYear - 1
+    /** Seulement les films de 2025 et après (pas les rééditions 4K de vieux films). */
+    fun isNew(item: Item): Boolean = (item.year ?: 0) >= Anciennete666.MIN_YEAR
 
     // ---------- mémoire ----------
 
@@ -65,10 +65,9 @@ object TrackerNews666 {
     /** Ajoute ce que les trackers viennent de montrer (titres nouveaux en tête). Renvoie les titres nouveaux. */
     fun save(releases: List<String>, now: Long = System.currentTimeMillis()): List<Item> {
         val p = prefs() ?: return emptyList()
-        val thisYear = java.time.LocalDate.now().year
         val old = load().filter { now - it.second <= KEEP_DAYS * DAY }
         val known = old.map { VfCheck666.canon(it.first.title) + "|" + it.first.year }.toHashSet()
-        val fresh = releases.mapNotNull { parse(it) }.filter { isNew(it, thisYear) }
+        val fresh = releases.mapNotNull { parse(it) }.filter { isNew(it) }
             .distinctBy { VfCheck666.canon(it.title) + "|" + it.year }
             .filter { (VfCheck666.canon(it.title) + "|" + it.year) !in known }
         val all = (fresh.map { it to now } + old).take(400)

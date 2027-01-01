@@ -44,7 +44,7 @@ class AutoRecord666Test {
 
     @Test fun `auto - l'ordre des cavaliers est garde, l'episode ecrit passe devant`() {
         val list = listOf(
-            s("Monstre MULTi 1080p (pack saison)", 2 * GB, addon = "Lumio666"),
+            s("Monstre MULTi 1080p (pack saison) 🇫🇷 MULTi VF", 2 * GB, addon = "Lumio666"),
             s("Monstre.S04E05.MULTi.1080p 🇫🇷", 3 * GB, addon = "Comet666"),
             s("Monstre.S04E05.MULTi.1080p.x265 🇫🇷", 2 * GB, addon = "StreamFusion666")
         )
@@ -106,6 +106,24 @@ class AutoRecord666Test {
         val titles = setOf("The French Dispatch")
         assertEquals(list.drop(1).map { it.name }, AutoRecord666.pickFilm(list, 3000 * GB, 2021, titles).map { it.name })
         assertTrue(AutoRecord666.whyNone(list.take(1), 3000 * GB, true, 2021, titles).contains("sans VF sûre"))
+    }
+
+    // 01/01 (lot 3, problème 4) : un épisode aussi doit prouver sa VF
+    @Test fun `episode - la VO attend, VF VFF VFQ et MULTi VF s'enregistrent`() {
+        val vo = listOf(s("Lost.S01E02.1080p.WEB-NTb", 2 * GB), s("Lost.S01E02.ENGLISH.1080p.WEB-NTb", 2 * GB), s("Lost.S01E02.VOSTFR.1080p.WEB", 2 * GB))
+        assertTrue(AutoRecord666.pickAll(vo, 1, 2, 3000 * GB, vfTitles = listOf("Lost")).isEmpty())
+        assertEquals("3 lien(s) : 3 sans VF sûre", AutoRecord666.whyNone(vo, 3000 * GB, false, season = 1, episode = 2, vfTitles = listOf("Lost")))
+        for (l in listOf("VF", "VFF", "VFQ", "FRENCH", "MULTi.VF")) {
+            val vf = s("Lost.S01E02.$l.1080p.WEB-FW", 2 * GB)
+            assertEquals(l, listOf(vf), AutoRecord666.pickAll(vo + vf, 1, 2, 3000 * GB, vfTitles = listOf("Lost")))
+        }
+    }
+
+    @Test fun `film 2025 et apres - VF, VFF, VFQ et MULTi VF s'enregistrent`() {
+        for (y in listOf(2025, 2026, 2027)) for (l in listOf("VF", "VFF", "VFQ", "FRENCH", "MULTi.VF")) {
+            val vf = s("Film.Essai.$y.$l.1080p.WEB-FW", 4 * GB)
+            assertEquals("$y $l", listOf(vf), AutoRecord666.pickFilm(listOf(s("Film.Essai.$y.1080p.WEB-NTb", 4 * GB), vf), 3000 * GB, y, listOf("Film Essai")))
+        }
     }
 
     @Test fun `piege Street Fighter - le dessin anime ne passe pas pour le film de 2026`() {

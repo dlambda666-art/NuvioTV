@@ -18,8 +18,8 @@ class TrackerNews666Test {
         assertNull(TrackerNews666.parse("Film.2026.FRENCH.HDCAM.1080p"))             // version cinéma
         assertNull(TrackerNews666.parse("Serie.S01E03.FRENCH.1080p.WEB"))            // série
         assertNull(TrackerNews666.parse("Film.2026.ENGLISH.1080p.WEB"))              // pas de VF
-        assertTrue(TrackerNews666.isNew(sucre, 2026))
-        assertFalse(TrackerNews666.isNew(TrackerNews666.parse("The.Game.1997.FRENCH.2160p.UHD")!!, 2026))
+        assertTrue(TrackerNews666.isNew(sucre))
+        assertFalse(TrackerNews666.isNew(TrackerNews666.parse("The.Game.1997.FRENCH.2160p.UHD")!!))
     }
 
     @Test

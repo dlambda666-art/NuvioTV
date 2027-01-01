@@ -115,11 +115,13 @@ class VfWatcher666 @Inject constructor(
                 // 01/01 (lot 3) : les autres noms du film ne sont demandés que si « French » peut venir du titre
                 val titles666 = listOfNotNull(names[id]?.name) + if (texts.any { TitreVf666.doubtful(it) }) Titres666.of(id) else emptySet()
                 Groups666.observe(texts, titles666)
-                if (texts.any { FrankVf666.isSureVfRelease(it, titles666) }) sure = true
+                if (texts.any { FrankVf666.announcesVf(it, titles666) }) sure = true
                 texts.any { isCryRelease(it, titles666) }
             }
             // 666TVF (13/11) : Clayface a crié en plein cinéma (French-Stream : VF en CAM). Un film étranger
             // encore en salle, sans aucune sortie VOD / Blu-ray : une « VF » en HD n'est qu'un son de salle ou un faux.
+            // 01/01/2027 : la vraie 1re sortie (TMDB), pas la date de ressortie → jamais un film d'avant 2025
+            if ((cry || sure) && !Anciennete666.filmOk(names[id]?.name, LocalCatalogs666.releaseDate(id))) { done += id; continue }
             if (cry && cinemaOnly(names[id]?.tmdbId ?: 0)) { done += id; continue }
             if ((sure || cry) && (names[id]?.name ?: id) !in found) found += names[id]?.name ?: id
             if (cry) {
@@ -235,7 +237,7 @@ class VfWatcher666 @Inject constructor(
             // 01/01 (lot 3) : ou si « French » peut venir du titre
             val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) || TitreVf666.doubtful(it) }) Titres666.of(imdb) else emptySet()
             Groups666.observe(texts, titles)
-            if (texts.any { FrankVf666.isSureVfRelease(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
+            if (texts.any { FrankVf666.announcesVf(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
             // 22/11 : le cavalier a répondu sans aucune release VF → une VF « plateforme » à confirmer sort des listes
             // 01/01 (lot 2, problème 6) : … mais seulement s'il a VRAIMENT répondu ; sinon on revérifie plus tard
             else if (answer.complete) VfCheck666.refute(imdb)
@@ -481,7 +483,7 @@ class VfWatcher666 @Inject constructor(
             for (yearPart in listOfNotNull(item.year?.let { "&year=$it" }, "").distinct()) {
                 val raw = Http666.get("https://api.themoviedb.org/3/search/movie?api_key=$key&language=fr-FR&query=$q$yearPart", 15_000) ?: continue
                 results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
-                tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString())
+                tmdbId = VfCheck666.pickTmdb(results, item.title, false, Anciennete666.MIN_YEAR, today.toString())
                 if (tmdbId != null) break
             }
             val tid: Int = tmdbId ?: return@mapNotNull null
@@ -543,9 +545,8 @@ class VfWatcher666 @Inject constructor(
         val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
         val horrorTmdb = horror.values.take(MAX_HORROR).map { it.tmdbId }.toSet()
         // 16/12 (David : « The Game de 98 avec Michael Douglas qui crie VF ») : les ressorties (4K, nouvelle édition)
-        // de vieux films sont dans les sorties numériques / Blu-ray du mois → seulement les films de cette année
-        // et de l'an dernier.
-        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).filter { isNewFilm666(it.year, today) }.mapNotNull { r ->
+        // de vieux films sont dans les sorties numériques / Blu-ray du mois → seulement les films de 2025 et après.
+        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).filter { isNewFilm666(it.year) }.mapNotNull { r ->
             val imdb = idCache.getString(r.tmdbId.toString(), null) ?: Http666.get(
                 "https://api.themoviedb.org/3/movie/${r.tmdbId}/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
@@ -634,14 +635,13 @@ class VfWatcher666 @Inject constructor(
 
         /** Règle pure (testée) : release qui fait crier — VF sûre, 1080p ou 4K (HDLight compris), pas de 720p ni de CAM. */
         fun isCryRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
-            FrankVf666.isSureVfRelease(text, titles) && HD.containsMatchIn(text!!) &&
+            FrankVf666.announcesVf(text, titles) && HD.containsMatchIn(text!!) &&
                 // 30/12 (Cat Cam) : le « Cam » du titre n'est pas une version cinéma
                 !LOW.containsMatchIn(TitreCam666.without(text, titles, LOW))
 
         /** Lecture de /discover/movie (testée sans org.json réel : appelée seulement sur la Shield). */
-        /** Règle pure (testée) — 16/12 : film de cette année ou de l'an dernier (année inconnue : gardé). */
-        fun isNewFilm666(year: String?, today: LocalDate): Boolean =
-            year?.toIntOrNull()?.let { it >= today.year - 1 } ?: true
+        /** Règle pure (testée) — 16/12 : film de 2025 ou après (année inconnue : gardé). */
+        fun isNewFilm666(year: String?): Boolean = Anciennete666.filmOk(year?.toIntOrNull())
 
         fun parseDiscover(raw: String): List<TmdbRelease> = runCatching {
             val arr = JSONObject(raw).optJSONArray("results") ?: return emptyList()
