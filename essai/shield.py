@@ -301,14 +301,22 @@ def disque():
 def s_maj():
     global U
     info('=== 12. Mise à jour 2.0.183 -> lot 1 avec des films et des sauvegardes existants'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark()
-    F=usbfiles(); R=random.Random(9); K=f'Android/data/{P}/files/666TVF/'
-    def film(n,mo): push(R.randbytes(mo*1_000_000+R.randint(1,9999)),f'{F}/{n}')
-    for n,mo in (('Jamais vu (2020).mkv',7),('Garde.mkv',5),('Vu il y a 2 h.mkv',6),('Élite S01E05.mkv',4),('Autre format.mp4',5),('Pas dans la liste (1999).mkv',6),('Rate.mkv.part',9),('Vieux dossier/Ancien.mkv',3)): film(n,mo)
-    push('mes notes',f'{F}/notes.txt'); push(R.randbytes(900_000),f'/storage/{U}/Mes photos/vacances.jpg'); push(R.randbytes(2_000_000),f'/storage/{U}/Film perso.mkv')
-    def r(i,n,**k): x=rec(i,n.rsplit('.',1)[0],'A',k.pop('status','DONE')); x['path']=f'{F}/{n}'; x.update(k); return x
-    t=now(); setindex([r('tt11','Jamais vu (2020).mkv'),r('tt12','Garde.mkv',keep=True),r('tt13','Vu il y a 2 h.mkv',watchedAt=t-2*3600000),r('tt14_s1e5','Élite S01E05.mkv',season=1,episode=5,contentType='series'),r('tt15','Autre format.mp4',total=123456789),r('tt16','Rate.mkv',status='FAILED',error='Lien expiré')])
+    F=usbfiles(); R=random.Random(9); K=f'Android/data/{P}/files/666TVF/'; RATE[0]=12_000_000
+    def depose(data,dest):
+        """Écrit directement sur le disque (adb), et le dit si ça rate."""
+        open('/tmp/p','wb').write(data if isinstance(data,bytes) else data.encode()); sh(f'mkdir -p "{os.path.dirname(dest)}"'); o=adb('push','/tmp/p',dest)
+        if fsha(dest)!=sha(open('/tmp/p','rb').read()): info(f'dépôt raté {dest} : {o[-200:]}'); return False
+        return True
+    noms=('Jamais vu (2020).mkv','Garde.mkv','Vu il y a 2 h.mkv','Élite S01E05.mkv','Autre format.mp4','Pas dans la liste (1999).mkv')
+    for i,n in enumerate(noms): FILMS[f'm{i}']=R.randbytes((4+i)*1_000_000+R.randint(1,9999))
+    def r(i,n,film='A',**k): x=rec(i,n.rsplit('.',1)[0],film,k.pop('status','DONE')); x['path']=f'{F}/{n}'; x.update(k); return x
+    setindex([r(f'tt{10+i}',n,f'm{i}',status='QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 films enregistrés par la vraie 2.0.183',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    RATE[0]=2_000_000; setindex([r('tt16','Rate.mkv','C',status='QUEUED')]); start(5); waitfor(lambda:fsize(f'{F}/Rate.mkv.part')>9_000_000,60); stop(); RATE[0]=12_000_000
+    ok('films identiques à l’original avant la mise à jour',all(fsha(f'{F}/{n}')==sha(FILMS[f'm{i}']) for i,n in enumerate(noms)))
+    depose(R.randbytes(900_000),f'/storage/{U}/Mes photos/vacances.jpg'); depose(R.randbytes(2_000_000),f'/storage/{U}/Film perso.mkv'); depose(R.randbytes(3_000_000),f'{F}/Vieux dossier/Ancien.mkv'); depose('mes notes',f'{F}/notes.txt')
+    t=now(); setindex([r('tt10',noms[0]),r('tt11',noms[1],keep=True),r('tt12',noms[2],watchedAt=t-2*3600000),r('tt13_s1e5',noms[3],season=1,episode=5,contentType='series'),r('tt14',noms[4],total=123456789),r('tt16','Rate.mkv',status='FAILED',error='Lien expiré')])
     setlong({'last_backup':now()-30*3600000}); start(40); stop(); places('sauvegardes faites par la 2.0.183')
-    S=f'{F}/Sauvegardes'; z=cat(f'{S}/{SAV()[0]}'); ok('vraie sauvegarde de la 2.0.183 sur le disque',b'essai_7' in z and b'_frank666' not in z); push(z,f'{S}/frank-sif.zip'); dl0=DL(); dlsha=fsha('/sdcard/Download/'+dl0[0]) if dl0 else ''
+    S=f'{F}/Sauvegardes'; z=cat(f'{S}/{SAV()[0]}'); ok('vraie sauvegarde de la 2.0.183 sur le disque',b'essai_7' in z and b'_frank666' not in z); sif=depose(z,f'{S}/frank-sif.zip'); dl0=DL(); dlsha=fsha('/sdcard/Download/'+dl0[0]) if dl0 else ''
     a=disque(); info(f'{len(a)} fichiers sur le disque'); [info('  '+k) for k in sorted(a)]; ok('tous les fichiers d’essai sont là',len([k for k in a if k.endswith(('.mkv','.mp4','.part','.jpg','.txt'))])==11,sorted(a)); n0=len(index() or [])
     suivi=('666tv_memoire','enregistrements666')
     def compare(quand):
@@ -321,7 +329,7 @@ def s_maj():
     adb('reboot'); time.sleep(20); ready(); U=usb(); start(20); accueil(); info('Frank reste ouvert 12 min'); time.sleep(720); ok('Frank toujours ouvert',pid()); compare('après redémarrage et 12 min'); ok('liste inchangée',len(index() or [])==n0+1); stop()
     for j in range(8): older(25); start(40); stop()
     places('8 jours plus tard'); b=disque(); ok('8 sauvegardes plus tard : tous les films et fichiers identiques',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); ok('8 sauvegardes plus tard : la copie de l’autre Shield est intacte',b.get(K+'Sauvegardes/frank-sif.zip')==a.get(K+'Sauvegardes/frank-sif.zip')); info('7 versions au plus : '+str(len([x for x in SAV() if 'generic' in x])))
-    info('=== 13. Restaurer une sauvegarde de la 2.0.183 avec la nouvelle version'); usine(); sh(f'rm -f "{S}"/frank-generic* /sdcard/Download/666tv*'); push(z,f'{S}/frank-generic_x86.zip'); places('seule la sauvegarde de la 2.0.183 reste'); ok('réglages bien vides avant',not marked()); start(5); d=waitdialog(); ok('l’ancienne sauvegarde est reconnue et proposée',d)
+    info('=== 13. Restaurer une sauvegarde de la 2.0.183 avec la nouvelle version'); usine(); sh(f'rm -f "{S}"/frank-generic* /sdcard/Download/666tv*'); depose(z,f'{S}/frank-generic_x86.zip'); places('seule la sauvegarde de la 2.0.183 reste'); ok('réglages bien vides avant',not marked()); start(5); d=waitdialog(); ok('l’ancienne sauvegarde est reconnue et proposée',d)
     for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
         if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
         key(k)
