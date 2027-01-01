@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 env:
-  LOT1: c526c9cb3e63c9db48ecf521ded7307d11dee21f
+  LOT1: 73622317e238f3832652e3ac8dd5a57bdabc782a
   REF: 8fdd53302aa90d5340393df680affea21d604a4c
 jobs:
   tests:
@@ -39,7 +39,7 @@ jobs:
           for p in sorted(glob.glob('app/build/test-results/testFullReleaseUnitTest/*.xml')):
               r=E.parse(p).getroot(); n=r.get('name').split('.')[-1]
               t+=int(r.get('tests')); s+=int(r.get('skipped')); b=int(r.get('failures'))+int(r.get('errors')); f+=b
-              if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test','TitreVf666Test','RegleVf666Test','CryLink666Test','LocalCatalogs666Test','SeriesWatcher666Test','TitreCam666Test','FrankVf666Test','TrackerNews666Test','Groups666Test','CalendarVfRule666Test','VfWatcherCri666Test'): print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
+              if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test','TitreVf666Test','Perime666Test','Rythme666Test','RegleVf666Test','CryLink666Test','LocalCatalogs666Test','SeriesWatcher666Test','TitreCam666Test','FrankVf666Test','TrackerNews666Test','Groups666Test','CalendarVfRule666Test','VfWatcherCri666Test'): print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
               for c in r.iter('testcase'):
                   x=c.find('failure') if c.find('failure') is not None else c.find('error')
                   if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' '))

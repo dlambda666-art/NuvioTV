@@ -39,7 +39,7 @@ def shots():
         time.sleep(3)
 threading.Thread(target=shots,daemon=True).start()
 print('INFO',adb('push','banc/essai/lumio666.js','/data/local/tmp/lumio666.js')[-120:]); adb('push','banc/essai/wastream666.js','/data/local/tmp/wastream666.js'); sh('chmod 644 /data/local/tmp/*.js')
-for m in ('a_listes_vf_une_panne_ne_change_rien','b_listes_vf_cavalier_trop_lent','c_calendrier_pas_pu_verifier','d_enregistrement_auto_la_panne_ne_compte_pas','e_ecran_enregistrements_a_verifier','f_guetteur_films','g_guetteur_deux_cavaliers','h_guetteur_ple'):
+for m in ('a_listes_vf_une_panne_ne_change_rien','b_listes_vf_cavalier_trop_lent','c_calendrier_pas_pu_verifier','d_enregistrement_auto_la_panne_ne_compte_pas','e_ecran_enregistrements_a_verifier','f_guetteur_films','g_guetteur_deux_cavaliers','h_guetteur_ple','i_vf_perimee_deux_fois_sept_jours','j_film_vf_des_jours_apres','k_episode_passage_du_dixieme_jour'):
     if m[0]=='e': go[0]=m
     one(m); go[0]=None
 go[0]='fin'
