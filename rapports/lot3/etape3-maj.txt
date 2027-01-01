@@ -1,0 +1,32 @@
+OK  disque USB virtuel monté
+OK  réglages d’essai posés
+OK  6 films enregistrés par la vraie 2.0.185
+OK  films identiques à l’original avant la mise à jour
+OK  vraie sauvegarde de la 2.0.184 sur le disque (datée, avec sa fiche)
+OK  tous les fichiers d’essai sont là
+OK  départ : 7 fiches, l’oublié déjà retrouvé par la 2.0.184
+OK  mise à jour installée par-dessus
+OK  juste après l’installation : aucun fichier disparu
+OK  juste après l’installation : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  pas de fenêtre de restauration
+OK  réglages toujours là
+OK  première ouverture : aucun fichier disparu
+OK  première ouverture : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  les 7 fiches identiques après la mise à jour (titre, état, « Garder », « Vu »)
+OK  aucun film passé en « incomplet »
+OK  3 copies vérifiées
+OK  après la sauvegarde du jour : aucun fichier disparu
+OK  après la sauvegarde du jour : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  l’ancienne copie de Téléchargements est intacte
+OK  Frank toujours ouvert
+OK  après redémarrage et 12 min : aucun fichier disparu
+OK  après redémarrage et 12 min : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+OK  liste inchangée
+OK  8 sauvegardes plus tard : tous les films et fichiers identiques
+OK  7 sauvegardes sur le disque
+OK  réglages bien vides avant
+OK  la dernière sauvegarde est proposée
+OK  les réglages reviennent
+KO  les 7 sauvegardes sont intactes après la restauration  -> 
+OK  aucun film touché par la restauration
+OK  aucun plantage de Frank (s_maj)
