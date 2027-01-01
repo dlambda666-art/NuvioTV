@@ -1,0 +1,86 @@
+OK  petit clip à la place d'un film de 4 Go : gardé, « à vérifier »
+OK  … lisible
+OK  … jamais effacé tout seul, même regardé
+OK  … alors qu'un film normal regardé l'est toujours
+OK  … l'alerte survit au redémarrage
+OK  … l'enregistrement auto ne s'en mêle pas
+OK  … relancé à la main : le nouveau s'enregistre À CÔTÉ, l'ancien intact
+OK  … la fiche du film lit le nouveau
+OK  … les deux sont là après redémarrage
+OK  relance ratée deux fois : le fichier à vérifier n'a pas bougé
+OK  … puis réussie
+OK  « C'est bon » : l'alerte part et ne revient pas
+OK  archive .rar : jamais « terminé »
+OK  … lien neuf cherché tout seul
+OK  anciens enregistrements : seuls les louches sont signalés
+OK  … aucun fichier modifié, effacé ou déplacé
+OK  … tous toujours lisibles
+OK  … le Rapport les nomme
+OK  coupures répétées, même lien : fichier identique
+OK  relance avec un autre lien : exactement le second fichier
+OK  second fichier plus petit que le morceau : bon fichier
+OK  relance avec le même lien : le morceau reste
+OK  relance avec le même lien : fichier identique
+OK  « OK pour réessayer » : reprise, fichier identique
+OK  autre extension : bon fichier, ancien morceau parti
+OK  serveur qui n'annonce aucune taille : reprise comme avant
+OK  serveur qui refuse la reprise : tout repris du début
+OK  serveur qui répond par petits bouts : fichier entier
+OK  même lien mais fichier changé en route : pas de mélange
+OK  serveur qui change à chaque fois : échec clair, jamais « terminé »
+OK  lien mort, lien neuf trouvé tout seul : exactement le second fichier
+OK  supprimé puis relancé aussitôt (1/8)
+OK  supprimé puis relancé aussitôt (2/8)
+OK  supprimé puis relancé aussitôt (3/8)
+OK  supprimé puis relancé aussitôt (4/8)
+OK  supprimé puis relancé aussitôt (5/8)
+OK  supprimé puis relancé aussitôt (6/8)
+OK  supprimé puis relancé aussitôt (7/8)
+OK  supprimé puis relancé aussitôt (8/8)
+OK  coupure juste après la relance : l'ordre « repartir de zéro » est retenu
+OK  … et le fichier final est le second
+OK  pause pendant un film
+OK  reprise après le film : fichier identique
+OK  copie de la liste à côté des films, sans lien
+OK  liste détruite : la fiche revient du disque avec « Garder »
+OK  tout détruit sauf le film : retrouvé par son nom
+OK  un film retrouvé n'est pas écrasé par un nouvel enregistrement
+OK  disque pas encore branché : la bonne copie du disque n'est pas écrasée
+OK  disque rebranché : le film revient
+OK  la sauvegarde contient la liste, sans lien
+OK  coupure de courant : fin de morceau abîmée → fichier identique
+OK  morceau plus court que confirmé → tout refait, identique
+OK  morceau d’une version d’avant, jamais confirmé → refait, identique
+OK  « terminé » mais fichier coupé : pas proposé à la lecture
+OK  … et plus marqué terminé
+OK  … « OK pour le refaire » : identique
+OK  coupure pendant le dernier renommage : film entier récupéré
+OK  … pas confirmé en entier : pas terminé
+OK  … puis refait : identique
+OK  vrai MKV entier : terminé
+OK  MKV déjà coupé sur le serveur : refusé
+OK  page web à la place du film : refusée
+OK  taille jamais annoncée, MKV entier : terminé
+OK  aucune preuve possible : jamais « terminé »
+OK  taille jamais annoncée, serveur qui confirme la fin : terminé
+OK  MKV coupé sur le serveur : lien neuf cherché tout seul
+OK  deux séries Charmed : Charmed S01E01 [tt2].mkv=B, Charmed S01E01.mkv=A
+OK  deux films sans année : Le Bossu [tt2].mkv=B, Le Bossu.mkv=A
+OK  deux films, même titre, même année : Dune (2024) [tt2].mkv=B, Dune (2024).mkv=A
+OK  même film : Dune (2024).mkv=A
+OK  même série, fiche TMDB reliée : Raw S01E01.mkv=A
+OK  fiche TMDB d’une autre série : Raw S01E01 [tmdb9].mkv=B, Raw S01E01.mkv=A
+OK  les deux sont ensuite reconnues, chacune la sienne
+OK  supprimer l’une ne touche pas l’autre
+OK  film retrouvé tout petit : signalé
+OK  film retrouvé : reçoit sa fiche, fichier intact, toujours « Garder »
+OK  épisode retrouvé sans fiche : rien écrasé, les deux gardés
+OK  un essai raté de l’autre série n’est pas perdu
+OK  Mémoire, installation neuve : l’ancienne est reprise et complétée
+OK  … et l’originale est à l’abri
+OK  Mémoire, reprise impossible : la copie n’est pas touchée
+OK  … et réussie à l’essai suivant
+OK  Mémoire, réglages perdus sur une Shield en route : l’ancienne à l’abri
+OK  Mémoire, usage normal : remplacée, sans fusion (une fausse VF corrigée ne revient pas)
+OK  Mémoire illisible : mise de côté, pas écrasée
+TOUT EST OK

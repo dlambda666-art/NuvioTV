@@ -350,9 +350,20 @@ def s_compat():
     sh(ra(f'rm -f {D}/shared_prefs/essai_*.xml')); x=cat(f'{D}/shared_prefs/666tv_outils.xml').decode(); x=re.sub(r'\s*<string name="bk_line">[^<]*</string>','',x); x=x.replace('</map>','    <string name="bk_line">neuve001</string>\n</map>'); push(x,f'{D}/shared_prefs/666tv_outils.xml'); setlong({'bk_born':now()}); ok('réglages vides avant',not marked())
     start(5); ok('reconnue et proposée sans disque',waitdialog(140),texts()[:8]); choisir(); ok('réglages de la 2.0.183 remis, sans disque',marked()); ok('ancienne sauvegarde toujours intacte',fsha('/sdcard/Download/666tv-sauvegarde.zip')==h); stop()
 
+def s_douteux():
+    info('=== 16. Lot 2 : fichiers louches, après mise à jour depuis la version publiée'); formate(); sh(f'pm uninstall {P}'); install('reference-2.0.183'); start(15); accueil(); stop(); F=usbfiles(); RATE[0]=40_000_000; GO=4*1024**3
+    import struct
+    bx=lambda t,n: struct.pack('>I',n)+t+bytes(n-8)
+    FILMS['clip']=bx(b'ftyp',32)+bx(b'moov',2000)+bx(b'mdat',3_000_000); FILMS['rar']=b'Rar!\x1a\x07\x01\x00'+random.Random(5).randbytes(4_000_000); FILMS['vrai']=random.Random(6).randbytes(170_000_000)
+    setindex([rec('tt21','Vieux clip','clip','QUEUED'),rec('tt22','Vrai film','vrai','QUEUED')]); start(5); ok('enregistrés par la version publiée (le clip passe « terminé »)',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),200),index()); stop(); a=disque()
+    install('lot1'); start(40); D=lambda:{x['contentName']:(x['status'],x.get('doubt')) for x in (index() or [])}; waitfor(lambda:(D().get('Vieux clip') or (0,0))[1],60); info(str(D())); ok('mise à jour : l’ancien clip est signalé, le vrai film non',D().get('Vieux clip')==('DONE','tout petit fichier (2 Mo)') and D().get('Vrai film')==('DONE',None),D()); b=disque(); ok('aucun fichier touché',all(b.get(k)==v for k,v in a.items() if 'mkv' in k),[k for k in a if b.get(k)!=a[k]]); stop()
+    l=index(); setindex(l+[rec('tt23','Nouveau clip','clip','QUEUED')|{'announced':GO,'safeBytes':0},rec('tt24','Archive','rar','QUEUED')|{'announced':4_000_008,'safeBytes':0}]); start(5); waitfor(lambda:(D().get('Nouveau clip') or (0,0))[0]=='DONE' and (D().get('Archive') or (0,0))[0]=='FAILED',240); info(str(D())); ok('nouveau clip : gardé, à vérifier',D().get('Nouveau clip')==('DONE','2 Mo au lieu de 4,0 Go') and fsha(F+'/Nouveau clip.mkv')==sha(FILMS['clip']),D()); ok('archive : jamais « terminé »',D().get('Archive')[0]!='DONE',D())
+    l=index(); [x.update(watchedAt=1) for x in l if 'clip' in x['contentName']]; stop(); setindex(l); start(30); accueil(); time.sleep(330); ok('louches regardés depuis longtemps : toujours pas effacés',all(x in D() for x in ('Vieux clip','Nouveau clip')) and fsize(F+'/Vieux clip.mkv')>0 and fsize(F+'/Nouveau clip.mkv')>0,D()); stop()
+    sh(f'am start -n {P}/.MainActivity -a android.intent.action.VIEW -d android-app://androidx.navigation/records_666'); time.sleep(30); shot('16-enregistrements'); t=[x for x,_ in texts()]; info(str(t)[:900]); info('écran : '+('« à vérifier » affiché' if any('à vérifier' in x for x in t) else 'page non atteinte par ce chemin')); stop()
+
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'compat':(s_compat,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'compat':(s_compat,),'douteux':(s_douteux,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
