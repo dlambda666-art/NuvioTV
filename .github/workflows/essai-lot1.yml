@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 env:
-  LOT1: 6a973becb313f511754224192d9ad9852022922b
-  REF: 42500845d0393b253740129489535b8243527df8
+  LOT1: 54eae4175182f2bfa0fbeea79c8c6e3d3ecb1f07
+  REF: ad7274a58af80ad56cac9a7ab12b10cbadd4117e
 jobs:
   tests:
     name: Tests ${{ matrix.nom }}
