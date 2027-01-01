@@ -1,0 +1,75 @@
+INFO adb : List of devices attached emulator-5554	device
+INFO Android 11 · AOSP TV on x86 · generic_x86
+INFO disque virtuel : ['disk:7,208']
+INFO monté : FE31-0808
+OK  disque USB virtuel monté
+INFO === 12. Mise à jour 2.0.183 -> lot 1 avec des films et des sauvegardes existants
+INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+OK  réglages d’essai posés
+OK  6 films enregistrés par la vraie 2.0.183
+OK  films identiques à l’original avant la mise à jour
+INFO dépôt raté /storage/FDE2-0809/Android/data/com.nuvio.tv/files/666TVF/Vieux dossier/Ancien.mkv : 000 bytes in 0.005s)
+INFO dépôt raté /storage/FDE2-0809/Android/data/com.nuvio.tv/files/666TVF/notes.txt : ipped. 0.1 MB/s (9 bytes in 0.000s)
+INFO sauvegardes faites par la 2.0.183 | disque=['frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde.zip'] | appli=[]
+OK  vraie sauvegarde de la 2.0.183 sur le disque
+INFO dépôt raté /storage/FDE2-0809/Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-sif.zip : 17 bytes in 0.000s)
+INFO 14 fichiers sur le disque
+INFO   Android/data/com.nuvio.tv/files/666TVF/666tv_memoire.json
+INFO   Android/data/com.nuvio.tv/files/666TVF/Autre format.mp4
+INFO   Android/data/com.nuvio.tv/files/666TVF/Garde.mkv
+INFO   Android/data/com.nuvio.tv/files/666TVF/Jamais vu (2020).mkv
+INFO   Android/data/com.nuvio.tv/files/666TVF/Pas dans la liste (1999).mkv
+INFO   Android/data/com.nuvio.tv/files/666TVF/Rate.mkv.part
+INFO   Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86.zip
+INFO   Android/data/com.nuvio.tv/files/666TVF/Vu il y a 2 h.mkv
+INFO   Android/data/com.nuvio.tv/files/666TVF/Élite S01E05.mkv
+INFO   Film perso.mkv
+INFO   Mes photos/vacances.jpg
+INFO   Movies/.thumbnails/.database_uuid
+INFO   Music/.thumbnails/.database_uuid
+INFO   Pictures/.thumbnails/.database_uuid
+KO  tous les fichiers d’essai sont là  -> ['Android/data/com.nuvio.tv/files/666TVF/666tv_memoire.json', 'Android/data/com.nuvio.tv/files/666TVF/Autre format.mp4', 'Android/data/com.nuvio.tv/files/666TVF/Garde.mkv', 'Android/data/com.nuvio.tv/files/666TVF/Jamais vu (2020).mkv', 'Android/data/com.nuvio.tv/files/666TVF/Pas dans la liste (1999).mkv', 'Android/data/com.nuvio.tv/files/666TVF/Rate.mkv.part', 'Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86.zip', 'Android/data/com.nuvio.tv/files/666TVF/Vu il y a 2 h.mkv', 'Android/data/com.nuvio.tv/files/666TVF/Élite S01E05.mkv', 'Film perso.mkv', 'Mes photos/vacances.jpg', 'Movies/.thumbnails/.database_uuid', 'Music/.thumbnails/.database_uuid', 'Pictures/.thumbnails/.database_uuid']
+INFO installation lot1 : All files should be loaded. Notifying the device.
+OK  mise à jour installée par-dessus
+OK  juste après l’installation : aucun fichier disparu
+OK  juste après l’installation : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+INFO juste après l’installation : ajoutés : []
+OK  pas de fenêtre de restauration
+OK  réglages toujours là
+OK  première ouverture : aucun fichier disparu
+OK  première ouverture : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+INFO première ouverture : ajoutés : ['Music/.thumbnails/.nomedia', 'Pictures/.thumbnails/.nomedia', 'Movies/.thumbnails/.nomedia', 'Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json', 'Android/data/.nomedia']
+INFO [('Jamais vu (2020)', 'DONE', False), ('Garde', 'DONE', True), ('Vu il y a 2 h', 'DONE', False), ('Élite S01E05', 'DONE', False), ('Autre format', 'DONE', False), ('Rate', 'FAILED', False), ('Pas dans la liste', 'DONE', True)]
+OK  toutes les fiches gardées, l’oublié retrouvé en « Garder »
+OK  aucun film passé en « incomplet »
+INFO sauvegarde du jour, nouvelle version | disque=['frank-generic_x86-20270101-003344.zip', 'frank-generic_x86.zip'] | Téléchargements=['666tv-sauvegarde-20270101-003344.zip', '666tv-sauvegarde.zip'] | appli=[]
+OK  3 copies vérifiées
+OK  après la sauvegarde du jour : aucun fichier disparu
+OK  après la sauvegarde du jour : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+INFO après la sauvegarde du jour : ajoutés : ['Music/.thumbnails/.nomedia', 'Pictures/.thumbnails/.nomedia', 'Movies/.thumbnails/.nomedia', 'Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270101-003344.zip', 'Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json', 'Android/data/.nomedia']
+OK  l’ancienne copie de Téléchargements est intacte
+INFO adb : List of devices attached emulator-5554	device
+INFO Frank reste ouvert 12 min
+OK  Frank toujours ouvert
+OK  après redémarrage et 12 min : aucun fichier disparu
+OK  après redémarrage et 12 min : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+INFO après redémarrage et 12 min : ajoutés : ['Music/.thumbnails/.nomedia', 'Pictures/.thumbnails/.nomedia', 'Movies/.thumbnails/.nomedia', 'Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270101-003344.zip', 'Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json', 'Android/data/.nomedia']
+OK  liste inchangée
+INFO 8 jours plus tard | disque=['frank-generic_x86-20270101-004831.zip', 'frank-generic_x86-20270101-004914.zip', 'frank-generic_x86-20270101-004957.zip', 'frank-generic_x86-20270101-005039.zip', 'frank-generic_x86-20270101-005121.zip', 'frank-generic_x86-20270101-005204.zip', 'frank-generic_x86-20270101-005246.zip'] | Téléchargements=['666tv-sauvegarde-20270101-005121.zip', '666tv-sauvegarde-20270101-005204.zip', '666tv-sauvegarde-20270101-005246.zip'] | appli=[]
+OK  8 sauvegardes plus tard : tous les films et fichiers identiques
+OK  8 sauvegardes plus tard : la copie de l’autre Shield est intacte
+INFO 7 versions au plus : 7
+INFO === 13. Restaurer une sauvegarde de la 2.0.183 avec la nouvelle version
+INFO disque débranché
+INFO disque rebranché : ['frank-generic_x86-20270101-004831.zip', 'frank-generic_x86-20270101-004914.zip', 'frank-generic_x86-20270101-004957.zip', 'frank-generic_x86-20270101-005039.zip', 'frank-generic_x86-20270101-005121.zip', 'frank-generic_x86-20270101-005204.zip', 'frank-generic_x86-20270101-005246.zip']
+INFO dépôt raté /storage/FDE2-0809/Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86.zip :  in 0.000s)
+INFO seule la sauvegarde de la 2.0.183 reste | disque=['frank-generic_x86-20270101-004831.zip', 'frank-generic_x86-20270101-004914.zip', 'frank-generic_x86-20270101-004957.zip', 'frank-generic_x86-20270101-005039.zip', 'frank-generic_x86-20270101-005121.zip', 'frank-generic_x86-20270101-005204.zip', 'frank-generic_x86-20270101-005246.zip'] | Téléchargements=[] | appli=[]
+OK  réglages bien vides avant
+OK  l’ancienne sauvegarde est reconnue et proposée
+OK  l’ancienne sauvegarde remet les réglages
+KO  elle est intacte après la restauration  -> 
+OK  aucun film touché par la restauration
+OK  aucun plantage de Frank (s_maj)
+BILAN 29/31 réussis
+  échec : tous les fichiers d’essai sont là
+  échec : elle est intacte après la restauration

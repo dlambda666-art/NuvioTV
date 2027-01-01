@@ -335,9 +335,24 @@ def s_maj():
         key(k)
     key('DPAD_CENTER',25); ok('l’ancienne sauvegarde remet les réglages',marked()); ok('elle est intacte après la restauration',fsha(f'{S}/frank-generic_x86.zip')==sha(z)); b=disque(); ok('aucun film touché par la restauration',all(b.get(k)==v for k,v in a.items() if 'Sauvegardes' not in k and not any(x in k for x in suivi))); stop()
 
+def s_compat():
+    global U
+    def choisir():
+        for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
+            if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
+            key(k)
+        p0=pid(); key('DPAD_CENTER',25); ok('Frank a redémarré',pid()!=p0)
+    info('=== 14. En bas : seule une sauvegarde de la 2.0.183 existe, sur le disque'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark(); setlong({'last_backup':now()-30*3600000}); start(40); stop()
+    S=f'{usbfiles()}/Sauvegardes/frank-generic_x86.zip'; z=cat(S); h=fsha(S); ok('sauvegarde de la 2.0.183, ancien format',b'essai_7' in z and b'_frank666' not in z); install('lot1'); usine(); sh('rm -f /sdcard/Download/666tv*'); places('avant'); ok('une seule sauvegarde, l’ancienne',SAV()==['frank-generic_x86.zip'] and not DL()); ok('réglages vides avant',not marked())
+    start(5); ok('reconnue et proposée',waitdialog()); choisir(); ok('réglages de la 2.0.183 remis',marked()); ok('le fichier de sauvegarde est intact',fsha(S)==h); ok('Frank rouvert sans fenêtre',pid() and not dialog()); stop()
+    info('=== 15. En haut : pas de disque, sauvegarde de la 2.0.183 dans Téléchargements et dans l’appli'); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); debranche(); install('reference-2.0.183'); start(15); accueil(); stop(); mark(); setlong({'last_backup':now()-30*3600000}); start(40); stop(); d=DL(); info(f'Téléchargements={d}'); ok('sauvegarde de la 2.0.183 sans disque',d==['666tv-sauvegarde.zip']); h=fsha('/sdcard/Download/666tv-sauvegarde.zip'); ok('mise à jour installée',install('lot1')); start(40); ok('réglages là, aucune fenêtre',marked() and not dialog()); stop(); ok('ancienne sauvegarde intacte après la mise à jour',fsha('/sdcard/Download/666tv-sauvegarde.zip')==h)
+    # réglages perdus : on efface la marque et on dit à Frank que l’installation est neuve, pour qu’il propose la restauration
+    sh(ra(f'rm -f {D}/shared_prefs/essai_*.xml')); x=cat(f'{D}/shared_prefs/666tv_outils.xml').decode(); x=re.sub(r'\s*<string name="bk_line">[^<]*</string>','',x); x=x.replace('</map>','    <string name="bk_line">neuve001</string>\n</map>'); push(x,f'{D}/shared_prefs/666tv_outils.xml'); setlong({'bk_born':now()}); ok('réglages vides avant',not marked())
+    start(5); ok('reconnue et proposée sans disque',waitdialog(140),texts()[:8]); choisir(); ok('réglages de la 2.0.183 remis, sans disque',marked()); ok('ancienne sauvegarde toujours intacte',fsha('/sdcard/Download/666tv-sauvegarde.zip')==h); stop()
+
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'compat':(s_compat,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
