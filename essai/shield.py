@@ -379,9 +379,71 @@ def s_douteux():
     l=index(); [x.update(watchedAt=1) for x in l if 'clip' in x['contentName']]; stop(); setindex(l); start(30); accueil(); time.sleep(330); ok('louches regardés depuis longtemps : toujours pas effacés',all(x in D() for x in ('Vieux clip','Nouveau clip')) and fsize(F+'/Vieux clip.mkv')>0 and fsize(F+'/Nouveau clip.mkv')>0,D()); stop()
     sh(f'am start -n {P}/.MainActivity -a android.intent.action.VIEW -d android-app://androidx.navigation/records_666'); time.sleep(30); shot('16-enregistrements'); t=[x for x,_ in texts()]; info(str(t)[:900]); info('écran : '+('« à vérifier » affiché' if any('à vérifier' in x for x in t) else 'page non atteinte par ce chemin')); stop()
 
+def reglages():
+    """Tous les réglages de Frank : chaque clé des fichiers shared_prefs, et chaque nom de réglage des fichiers datastore."""
+    d={}
+    for f in ls(f'{D}/shared_prefs'):
+        if not f.endswith('.xml'): continue
+        try:
+            for e in ET.fromstring(cat(f'{D}/shared_prefs/{f}')): d[f'{f}:{e.get("name")}']=e.get('value') if e.get('value') is not None else ''.join(e.itertext())
+        except Exception as x: d[f'{f}:ILLISIBLE']=str(x)
+    for f in ls(f'{D}/files/datastore'):
+        b=cat(f'{D}/files/datastore/{f}')
+        for m in re.findall(rb'[a-z][a-z0-9_]{4,60}',b): d[f'{f}:{m.decode()}']='présent'
+    return d
+def s_recul():
+    """Lot 4 : v185 -> v186 -> ancien code sous un numéro supérieur -> de nouveau la 2.0.186."""
+    global U
+    import struct
+    vieux=sys.argv[2]; bx=lambda t,n: struct.pack('>I',n)+t+bytes(n-8)
+    def maj(a): r=adb('install','-r',f'{a}.apk',t=300); info(f'installation {a} : {r.splitlines()[-1][:200] if r else "?"}'); return 'Success' in r
+    def ver(): return ' '.join(re.findall(r'version(?:Name|Code)=\S+',sh(f'dumpsys package {P}'))[:2])
+    info(f'=== 20. Retour arrière vers {vieux}'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); maj('v185'); start(15); accueil(); stop(); mark(); F=usbfiles(); R=random.Random(20); RATE[0]=15_000_000
+    noms=('Jamais vu.mkv','Garde.mkv','Vu il y a 2 h.mkv','Élite S01E05.mkv')
+    for i,n in enumerate(noms): FILMS[f'm{i}']=R.randbytes((6+i)*1_000_000+R.randint(1,9999))
+    FILMS['clip']=bx(b'ftyp',32)+bx(b'moov',2000)+bx(b'mdat',3_000_000)
+    def r(i,n,film,**k): x=rec(i,n.rsplit('.',1)[0],film,k.pop('status','QUEUED')); x.update(k); return x
+    setindex([r(f'tt{10+i}',n,f'm{i}') for i,n in enumerate(noms)]); start(5); ok('4 films enregistrés par la 2.0.185',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    setlong({'last_backup':now()-30*3600000}); start(40); stop()
+    ok('passage à la 2.0.186',maj('v186')); info(ver()); start(40); accueil(); stop()
+    l=index(); setindex(l+[r('tt20','Clip louche.mkv','clip',announced=4*1024**3,safeBytes=0)]); start(5); ok('fichier louche enregistré et signalé par la 2.0.186',waitfor(lambda:any(x.get('doubt') for x in (index() or [])),120),index()); stop()
+    RATE[0]=2_000_000; setindex(index()+[r('tt21','Coupé.mkv','B')]); start(5); ok('un enregistrement coupé en route',waitfor(lambda:fsize(f'{F}/Coupé.mkv.part')>12_000_000,60)); stop(); part=fsize(f'{F}/Coupé.mkv.part'); RATE[0]=15_000_000
+    t=now(); l=index()
+    for x in l:
+        if x['id']=='tt11': x['keep']=True
+        if x['id']=='tt12': x['watchedAt']=t-2*3600000
+        if x['id']=='tt20': x['watchedAt']=t-60*3600000      # louche et regardé il y a 2 jours et demi
+        if x['id']=='tt21': x['status']='PAUSED' if False else x['status']
+    setindex(l)
+    push('<map><set name="seen">'+''.join(f'<string>serie{i}|1|{i%20}</string>' for i in range(1500))+'</set></map>',f'{D}/shared_prefs/essai_vus.xml')
+    for j in range(3): older(25); RATE[0]=1000; start(40); stop()
+    places('état sous la 2.0.186'); L=lambda:{x['id']:(x['contentName'],x['status'],x['keep'],x.get('watchedAt',0)) for x in (index() or [])}
+    a=disque(); g=reglages(); n0=L(); info(f'{len(a)} fichiers, {len(g)} réglages, {len(n0)} fiches : {n0}')
+    films=lambda d:{k:v for k,v in d.items() if k.endswith(('.mkv',)) and 'Clip' not in k}; sauv=lambda d:{k:v for k,v in d.items() if 'Sauvegardes' in k}
+    if vieux=='recul185':
+        ok('témoin : Android refuse l’ancienne version avec son ancien numéro',not maj('v185')); info(ver()); ok('et rien n’a bougé',disque()==a and marked())
+    ok('ancien code installé par-dessus, sous un numéro supérieur',maj(vieux)); info(ver())
+    b=disque(); ok('juste après l’installation : disque identique',b==a,[k for k in a if b.get(k)!=a[k]]); ok('juste après l’installation : réglages identiques',reglages()==g)
+    def compare(q):
+        b=disque(); ok(f'{q} : films intacts',all(b.get(k)==v for k,v in films(a).items()),[k for k,v in films(a).items() if b.get(k)!=v]); sa,sb=sauv(a),sauv(b); ok(f'{q} : sauvegardes intactes',all(sb.get(k)==v for k,v in sa.items()),[k for k in sa if sb.get(k)!=sa[k]])
+        h=reglages(); perdu=sorted(k for k in g if k not in h); change=sorted(k for k in g if k in h and h[k]!=g[k]); ok(f'{q} : réglages d’essai présents',marked()); info(f'{q} : réglages disparus {perdu[:25]} ({len(perdu)}) · changés {change[:25]} ({len(change)})'); m=L(); ok(f'{q} : toutes les fiches des vrais films',all(m.get(i)==n0[i] for i in ('tt10','tt11','tt12','tt13')),m); info(f'{q} : louche = {m.get("tt20")} · fichier {"présent" if fsize(F+"/Clip louche.mkv")>0 else "ABSENT"} · signalé {[x.get("doubt") for x in (index() or []) if x["id"]=="tt20"]}')
+    start(90); ok('Frank s’ouvre, sans fenêtre de restauration',pid() and not dialog(),texts()[:6]); accueil(); compare('ancien code, 1re ouverture')
+    time.sleep(330); ok('Frank toujours ouvert après 7 min',pid()); compare('ancien code, 7 min'); stop(); RATE[0]=15_000_000
+    HITS.clear(); start(5); fini=waitfor(lambda:(L().get('tt21') or (0,0))[1]=='DONE',150); ok('l’enregistrement coupé se termine avec l’ancien code, sans repartir de zéro',fini and fsha(f'{F}/Coupé.mkv')==sha(FILMS['B']) and min([h[1] for h in HITS if '/B' in h[0]] or [0])>0,(L().get('tt21'),[h for h in HITS if '/B' in h[0]][:5],part)); stop()
+    setindex(index()+[r('tt22','Nouveau.mkv','m0')]); start(5); ok('un nouveau film s’enregistre avec l’ancien code',waitfor(lambda:(L().get('tt22') or (0,0))[1]=='DONE',120) and fsha(f'{F}/Nouveau.mkv')==sha(FILMS['m0']),L()); stop()
+    s0=len(SAV()); older(30); start(60); ok('sauvegarde du jour faite par l’ancien code, 3 copies vérifiées',sum(v.startswith('OK|') for v in etat().values())==3 and len(SAV())>=s0,(etat(),SAV())); compare('ancien code, après sa sauvegarde'); stop()
+    adb('reboot'); time.sleep(20); ready(); U=usb(); start(40); accueil(); compare('ancien code, après redémarrage'); stop()
+    shutil_s=sorted(SAV()); info(f'sauvegardes : {shutil_s}')
+    ok('retour à la 2.0.186 sous un numéro encore supérieur',maj('avant186')); info(ver()); start(60); accueil(); compare('de nouveau la 2.0.186'); stop()
+    ok('remise de l’ancien code, encore au-dessus',maj(vieux+'b')); stop(); usine(); ok('réglages vides',not marked()); start(5); ok('l’ancien code propose la sauvegarde',waitdialog())
+    for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
+        if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
+        key(k)
+    key('DPAD_CENTER',25); ok('une sauvegarde de la 2.0.186 se restaure avec l’ancien code',marked()); b=disque(); ok('films intacts après cette restauration',all(b.get(k)==v for k,v in films(a).items())); stop()
+
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))

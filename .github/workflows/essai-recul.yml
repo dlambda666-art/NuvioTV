@@ -1,0 +1,68 @@
+name: Essai retour arrière (sans publication)
+# Temporaire, branche d'essai seulement. Lecture seule, aucun secret, clé jetable, aucune release.
+on:
+  push:
+    branches: [essai-lot1-2.0.183]
+    paths: [".github/workflows/essai-recul.yml", "essai/passage-recul"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  appli:
+    name: Compile ${{ matrix.v.nom }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - { nom: c185, ref: 8fdd53302aa90d5340393df680affea21d604a4c, sortes: "v185:2.0.185:9001 recul185:2.0.187:9003 recul185b:2.0.189:9005" }
+          - { nom: c186, ref: e3ba7d36d374db64569cc6e72b12724f0d377746, sortes: "v186:2.0.186:9002 avant186:2.0.188:9004" }
+          - { nom: c184, ref: ad7274a58af80ad56cac9a7ab12b10cbadd4117e, sortes: "recul184:2.0.187:9003 recul184b:2.0.189:9005" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.v.ref }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - name: Réglages vides et clé jetable
+        run: |
+          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\n' > local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass android -alias essai -keypass android -dname "CN=Essai" -keyalg RSA -keysize 2048 -validity 30
+          { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=essai"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
+      - name: Compile (processeur du simulateur au lieu d'ARM, rien d'autre)
+        run: |
+          sed -i 's/include("arm64-v8a", "armeabi-v7a")/include("x86")/' app/build.gradle.kts; mkdir sortie
+          for s in ${{ matrix.v.sortes }}; do IFS=: read n v c <<< "$s"; rm -rf app/build/outputs/apk; ./gradlew -Ptv666VersionName=$v -Ptv666VersionCode=$c :app:assembleFullRelease; cp app/build/outputs/apk/full/release/*x86*.apk sortie/$n.apk; done; ls -l sortie
+      - uses: actions/upload-artifact@v4
+        with: { name: "recul-${{ matrix.v.nom }}", path: sortie, retention-days: 5 }
+  shield:
+    name: Retour arrière ${{ matrix.g }}
+    needs: appli
+    strategy: { fail-fast: false, matrix: { g: [recul185, recul184] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "recul-*", path: ".", merge-multiple: true }
+      - name: Simulateur et clé jetable
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p $ANDROID_AVD_HOME; pip install -q --break-system-packages pillow; sudo apt-get update -qq; sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 >/dev/null
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager --licenses >/dev/null || true
+          $SM/sdkmanager emulator platform-tools "system-images;android-30;android-tv;x86" >/dev/null
+          echo no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p
+          mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server; ls -l $HOME/.android /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in v185 v186 ${{ matrix.g }} avant186 ${{ matrix.g }}b; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
+      - name: Essai
+        run: python3 -u essai/shield.py recul ${{ matrix.g }}
+      - name: Journal du simulateur
+        if: always()
+        run: tail -60 resultats/emulateur.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "rapport-shield-simulee-${{ matrix.g }}-${{ github.run_number }}", path: resultats, retention-days: 90 }
