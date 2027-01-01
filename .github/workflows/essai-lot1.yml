@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 env:
-  LOT1: 016a006b4756327e56de9b23158d6fd2cb918d7a
-  REF: 8fdd53302aa90d5340393df680affea21d604a4c
+  LOT1: 1d7ce48a80422062bef2fb43a73f00045106a58e
+  REF: e3ba7d36d374db64569cc6e72b12724f0d377746
 jobs:
   tests:
     name: Tests ${{ matrix.nom }}
@@ -23,7 +23,7 @@ jobs:
       - &prep
         name: Réglages vides et clé jetable
         run: |
-          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\n' > local.properties
+          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\nTRAKT_CLIENT_ID=essai\n' > local.properties
           keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass android -alias essai -keypass android -dname "CN=Essai" -keyalg RSA -keysize 2048 -validity 30
           { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=essai"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
       - name: Tous les tests
@@ -42,7 +42,7 @@ jobs:
               if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test','TitreVf666Test','Perime666Test','Rythme666Test','Voisins666Test','DayKey666Test','AutoRecordRenumber666Test','RightDay666Test','Jumeaux666Test','PendingAnnounce666Test','RegleVf666Test','CryLink666Test','LocalCatalogs666Test','SeriesWatcher666Test','TitreCam666Test','FrankVf666Test','TrackerNews666Test','Groups666Test','CalendarVfRule666Test','VfWatcherCri666Test'): print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
               for c in r.iter('testcase'):
                   x=c.find('failure') if c.find('failure') is not None else c.find('error')
-                  if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' '))
+                  if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' ')); print('\n'.join('TRACE   '+l.strip() for l in (x.text or '').splitlines() if 'nuvio' in l or 'Caused' in l)[:900])
           print('BILAN', t, 'tests', f, 'echecs', s, 'ignores')
           P
       - uses: actions/upload-artifact@v4
