@@ -1,0 +1,13 @@
+10276 noms
+== VF sûre
+   ('piege', 'non', 'true', 'false') 288
+   ('piege ep', 'non', 'true', 'false') 48
+== nouveautés
+   ('piege', 'non', 'true', 'false') 280
+   ('piege', 'non', 'true', 'true') 80
+== groupe
+   ('piege', 'non', 'true', 'false') 432
+   ('piege ep', 'non', 'true', 'false') 72
+== calendrier
+   ('piege', 'non', 'true', 'false') 288
+   ('piege ep', 'non', 'true', 'false') 48
