@@ -300,7 +300,7 @@ def disque():
     return d
 def s_maj():
     global U
-    info('=== 12. Mise à jour 2.0.184 -> lot 2 avec des films et des sauvegardes existants'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark()
+    info('=== 12. Mise à jour 2.0.185 -> lot 3 avec des films et des sauvegardes existants'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); install('reference-2.0.183'); start(15); accueil(); stop(); mark()
     F=usbfiles(); R=random.Random(9); K=f'Android/data/{P}/files/666TVF/'; RATE[0]=12_000_000
     def depose(data,dest):
         """Écrit directement sur le disque (adb), et le dit si ça rate."""
@@ -310,12 +310,12 @@ def s_maj():
     noms=('Jamais vu (2020).mkv','Garde.mkv','Vu il y a 2 h.mkv','Élite S01E05.mkv','Autre format.mp4','Pas dans la liste (1999).mkv')
     for i,n in enumerate(noms): FILMS[f'm{i}']=R.randbytes((4+i)*1_000_000+R.randint(1,9999))
     def r(i,n,film='A',**k): x=rec(i,n.rsplit('.',1)[0],film,k.pop('status','DONE')); x['path']=f'{F}/{n}'; x.update(k); return x
-    setindex([r(f'tt{10+i}',n,f'm{i}',status='QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 films enregistrés par la vraie 2.0.184',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    setindex([r(f'tt{10+i}',n,f'm{i}',status='QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 films enregistrés par la vraie 2.0.185',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
     RATE[0]=2_000_000; setindex([r('tt16','Rate.mkv','C',status='QUEUED')]); start(5); waitfor(lambda:fsize(f'{F}/Rate.mkv.part')>9_000_000,60); stop(); RATE[0]=12_000_000
     ok('films identiques à l’original avant la mise à jour',all(fsha(f'{F}/{n}')==sha(FILMS[f'm{i}']) for i,n in enumerate(noms)))
     depose(R.randbytes(900_000),f'/storage/{U}/Mes photos/vacances.jpg'); depose(R.randbytes(2_000_000),f'/storage/{U}/Film perso.mkv')
     t=now(); setindex([r('tt10',noms[0]),r('tt11',noms[1],keep=True),r('tt12',noms[2],watchedAt=t-2*3600000),r('tt13_s1e5',noms[3],season=1,episode=5,contentType='series'),r('tt14',noms[4],total=123456789),r('tt16','Rate.mkv',status='FAILED',error='Lien expiré')])
-    setlong({'last_backup':now()-30*3600000}); start(40); stop(); places('sauvegardes faites par la 2.0.184')
+    setlong({'last_backup':now()-30*3600000}); start(40); stop(); places('sauvegardes faites par la 2.0.185')
     S=f'{F}/Sauvegardes'; n183='_frank666'.encode(); z=cat(f'{S}/{SAV()[0]}'); ok('vraie sauvegarde de la 2.0.184 sur le disque (datée, avec sa fiche)',b'essai_7' in z and n183 in z and '-2027' in SAV()[0],SAV()); dl0=DL(); dlsha=fsha('/sdcard/Download/'+dl0[0]) if dl0 else ''
     a=disque(); info(f'{len(a)} fichiers sur le disque'); [info('  '+k) for k in sorted(a)]; ok('tous les fichiers d’essai sont là',len([k for k in a if k.endswith(('.mkv','.mp4','.part','.jpg','.txt'))])==9,sorted(a)); L=lambda:sorted((x['id'],x['contentName'],x['status'],x['keep'],x.get('watchedAt',0)) for x in (index() or [])); n0=L(); ok('départ : 7 fiches, l’oublié déjà retrouvé par la 2.0.184',len(n0)==7,n0)
     suivi=('666tv_memoire','enregistrements666')

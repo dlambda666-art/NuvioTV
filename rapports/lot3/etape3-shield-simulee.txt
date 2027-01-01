@@ -1,0 +1,85 @@
+OK  a_listes_vf_une_panne_ne_change_rien (21 s)
+INFO    cavaliers actifs : [259ac8e3-acc0-4597-a022-1847ecfb904b:lumio666]
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 0
+INFO    maintenance → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vide → NONE · à vérifier : [] · demandes : 1
+INFO    panne → NONE · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 17:59) · revenu]
+OK  b_listes_vf_cavalier_trop_lent (41 s)
+INFO    vf → DUB · à vérifier : [] · demandes : 1
+INFO    [lumio666 : HTTP 502 (01/01 17:59) · revenu]
+INFO    cavaliers actifs : [7e5ca77b-6be8-471c-b31a-61a7890845bf:lumio666]
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+OK  c_calendrier_pas_pu_verifier (13 s)
+INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+INFO    attendu 30 s
+INFO    cavaliers actifs : [5f579a71-fc48-4658-8c11-b5d27ed69581:lumio666]
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+OK  d_enregistrement_auto_la_panne_ne_compte_pas (10 s)
+INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+INFO    cavaliers actifs : [a5c2c9f7-01f0-4977-9d5f-1e81d807cc5c:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798828266125,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798869666292,"why":"aucun lien trouvé","gave":1798826466292,"pannes":1}
+OK  e_ecran_enregistrements_a_verifier (50 s)
+INFO    cavaliers actifs : [a5c2c9f7-01f0-4977-9d5f-1e81d807cc5c:lumio666]
+INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798828266125,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798869666292,"why":"aucun lien trouvé","gave":1798826466292,"pannes":1}
+INFO    cavaliers actifs : [19ad0b9d-402d-4188-b101-360f46efdfaa:lumio666]
+INFO    ENREGISTREMENTS|Clé USB · 0,5 Go libres sur 0,5 Go · clé en FAT32 : 4 Go max par fichier|Prêts à regarder, même sans internet|Film louche|⚠ à vérifier|OK : regarder · appui long sur OK : la fiche / reprendre du début / garder / supprimer · vu → effacé 3 jours après|ENREGISTREMENTS|Clé USB · 0,5 Go l
+INFO    Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 Go. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.|📌  Garder (jamais effacé tout seul)|✓  C'est bon, enlever l'alerte|🗑  Supprimer|Annuler|▶  Reprendre du début|Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 G
+OK  f_guetteur_films (61 s)
+INFO    cavaliers actifs : [94b5c294-5ce8-4864-a6cc-5b6d57fffbf2:lumio666]
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 30 min · 1 panne(s)
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 60 min · 2 panne(s)
+INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 120 min · 3 panne(s)
+INFO    panne → Run(checked=0, found=[]) · demandes 3 (Wastream 0) · prochain dans 719 min · 0 panne(s)
+INFO    un → null · demandes 4 (Wastream 0) · prochain dans 30 min · 1 panne(s)
+INFO    vide → Run(checked=4, found=[]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+OK  g_guetteur_deux_cavaliers (54 s)
+INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    cavaliers actifs : [1a4144fa-b029-4282-b140-4de544c7ecae:lumio666]
+INFO    cavaliers actifs : [4622cfbf-3c36-441f-98bb-9798294d2f26:lumio666, 4622cfbf-3c36-441f-98bb-9798294d2f26:wastream666]
+INFO    wastream → null · demandes 7 (Wastream 3) · prochain dans 30 min · 1 panne(s)
+INFO    vide → Run(checked=4, found=[]) · demandes 4 (Wastream 4) · prochain dans 719 min · 0 panne(s)
+INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+OK  h_guetteur_ple (11 s)
+INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+INFO    cavaliers actifs : [f3249e37-d0dc-4bc3-aeef-1401ef15f2f9:lumio666]
+INFO    PLE panne → {ple_at=1798821241922, ple_cal2_at=1798826641806, ple_pannes=1, ple_cal2=[{"id":"tt9000009","t":"WWE Survivor Series","d":"2026-12-31","p":"","tm":99}]}
+OK  i_vf_perimee_deux_fois_sept_jours (35 s)
+INFO    cavaliers actifs : [affa1b52-a2ca-4a09-a557-23976c463dcd:lumio666]
+INFO    cavaliers actifs : [9f2eb6dc-0cef-4cea-8f8a-0b35c66004ee:lumio666, 9f2eb6dc-0cef-4cea-8f8a-0b35c66004ee:wastream666]
+INFO    périmé, panne → DUB|1795370653739 · doute 0 · retrait 0 · demandes 2
+INFO    périmé, wastream → DUB|1795370653739 · doute 0 · retrait 0 · demandes 2
+INFO    périmé, vide → DUB|1795370653739 · doute 1798826667519 · retrait 0 · demandes 2
+INFO    périmé, vide → DUB|1795370653739 · doute 1798826667519 · retrait 0 · demandes 0
+INFO    périmé, wastream → DUB|1795370653739 · doute 1798135453739 · retrait 0 · demandes 2
+INFO    périmé, vide → NONE|1798826677595|r · doute 0 · retrait 1798826677595 · demandes 2
+INFO    vf → Run(checked=1, found=[tt7654321]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    cri : [Found(imdbId=tt7654321, name=tt7654321, poster=null, ple=false, season=0)]
+INFO    périmé, vide → DUB|1764266653739|h · doute 0 · retrait 0 · demandes 0
+OK  j_film_vf_des_jours_apres (9 s)
+INFO    vf → Run(checked=1, found=[tt7654321]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+INFO    cri : [Found(imdbId=tt7654321, name=tt7654321, poster=null, ple=false, season=0)]
+INFO    périmé, vide → DUB|1764266653739|h · doute 0 · retrait 0 · demandes 0
+INFO    cavaliers actifs : [3b4a64c8-e1eb-4929-b097-863b40c741e4:lumio666]
+INFO    9 jours, rien → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798869888967,"why":"aucun lien trouvé","gave":1798049088954,"pannes":0}
+INFO    VF arrivée → Essai Panne QUEUED · file []
+OK  k_episode_passage_du_dixieme_jour (25 s)
+INFO    cavaliers actifs : [3b4a64c8-e1eb-4929-b097-863b40c741e4:lumio666]
+INFO    9 jours, rien → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798869888967,"why":"aucun lien trouvé","gave":1798049088954,"pannes":0}
+INFO    VF arrivée → Essai Panne QUEUED · file []
+INFO    cavaliers actifs : [c676895c-3b1e-4c28-b2b3-984b51f989ff:lumio666]
+INFO    episode tt7000001:2:3 → cri [tt7000001:2:3] · demandes 1 · {s:tt7000001=1798826699552}
+INFO    episode tt7000002:2:3 → cri [tt7000002:2:3] · demandes 1 · {s:tt7000001=1798826699552, s:tt7000002=1798826702601}
+INFO    vide tt7000003:2:3 → cri [] · demandes 1 · {n:tt7000003:2:3=1798913107664, s:tt7000001=1798826699552, s:tt7000002=1798826702601, s:tt7000003=1798826705137}
+INFO    episode tt7000003:2:3 → cri [] · demandes 0 · {n:tt7000003:2:3=1798913107664, s:tt7000001=1798826699552, s:tt7000002=1798826702601, s:tt7000003=1798826705137}
+INFO    episode tt7000003:2:3 → cri [tt7000003:2:3] · demandes 1 · {s:tt7000001=1798826699552, s:tt7000002=1798826702601, s:tt7000003=1798826705137}
+INFO    panne tt7000004:2:3 → cri [] · demandes 1 · {s:tt7000004=1798826710202, s:tt7000001=1798826699552, n:tt7000004:2:3=1798833912732, s:tt7000002=1798826702601, s:tt7000003=1798826705137}
+INFO    episode tt7000005:2:3 → cri [] · demandes 1 · {s:tt7000004=1798826710202, s:tt7000005=1798826712732, s:tt7000001=1798826699552, n:tt7000004:2:3=1798833912732, s:tt7000002=1798826702601, s:tt7000003=1798826705137}
+INFO    episode tt7000003:2:3 → cri [tt7000003:2:3] · demandes 0 · {s:tt7000004=1798826710202, s:tt7000005=1798826712732, s:tt7000001=1798826699552, n:tt7000004:2:3=1798833912732, s:tt7000002=1798826702601, s:tt7000003=1798826699551}
+BILAN 0 échec(s) : []
