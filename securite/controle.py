@@ -130,7 +130,8 @@ def retour():
         arbres = git('cat-file', '--batch-check=%(objectname)', entree=''.join(f'{h}:{CODE}\n' for h in vieux))[1].splitlines()
         meme = [h for h, a in zip(vieux, arbres) if a == ici]
         if not ici or len(arbres) != len(vieux) or not vieux: non.append('historique illisible : impossible de vérifier la version')
-        elif meme: non.append(f'retour arrière sous la {PLANCHER_NOM} interdit : ce code est celui de « {git("log", "-1", "--format=%s", meme[0])[1][:90]} »')
+        # le code de la 2.0.185 elle-même est permis, même si son dernier commit de travail portait déjà le même code
+        elif meme and ici != git('rev-parse', f'{PLANCHER}:{CODE}')[1]: non.append(f'retour arrière sous la {PLANCHER_NOM} interdit : ce code est celui de « {git("log", "-1", "--format=%s", meme[0])[1][:90]} »')
     return verdict(non, [f'## Version : pas de retour sous la {PLANCHER_NOM}'])
 
 

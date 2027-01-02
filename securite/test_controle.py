@@ -103,6 +103,13 @@ class Numero(unittest.TestCase):
         self.assertEqual('2.0.186', C.version_de_retour('HEAD'))
         self.pose('x', 'contrôle', 'securite/'); self.assertEqual('2.0.186', C.version_de_retour('HEAD'))
         self.pose('b', 'une ligne'); self.assertIsNone(C.version_de_retour('HEAD'))
+    def test_plancher(self):
+        """185 elle-même passe, même si un commit d'avant avait déjà son code ; 184 reste interdite."""
+        avant = C.PLANCHER; self.addCleanup(setattr, C, 'PLANCHER', avant)
+        def dit():
+            with contextlib.redirect_stdout(io.StringIO()): return C.retour()
+        self.pose('b', 'code 184'); self.pose('b', 'code 185'); self.pose('note', 'x', 'securite/'); C.PLANCHER = C.git('rev-parse', 'HEAD')[1]; self.pose('b', 'code 186')
+        self.assertEqual(0, dit()); self.pose('b', 'code 185'); self.assertEqual(0, dit()); self.pose('b', 'code 184'); self.assertEqual(1, dit())
     def test_retour_avec_un_test_change(self):
         self.pose('t', 'test affaibli', 'app/src/test/'); self.assertIsNone(C.version_de_retour('HEAD'))
 
