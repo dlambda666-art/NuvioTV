@@ -1,0 +1,12 @@
+name: Essai du cadenas (ne fait rien)
+# N° 13 : vérifie qu'un fichier de travail éteint dans GitHub ne peut plus être lancé depuis aucune branche.
+on:
+  push:
+    branches: ["essai-cadenas-**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rien:
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo lancé depuis $GITHUB_REF_NAME, événement $GITHUB_EVENT_NAME" }]

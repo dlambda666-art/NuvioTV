@@ -512,7 +512,7 @@ def s_faux():
 
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,),'faux':(s_faux,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,),'recul5':(s_recul5,),'faux':(s_faux,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))

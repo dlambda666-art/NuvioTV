@@ -2,7 +2,7 @@ name: Essai Shield simulée (sans publication)
 on:
   push:
     branches: [essai-lot1-2.0.183]
-    paths: ["essai/shield.py", "essai/run-id", "essai/passage"]
+    paths: ["essai/run-id", "essai/passage"]
 permissions:
   contents: read
   actions: read
