@@ -118,23 +118,33 @@ def essai(abi, version, code, neuf, officiel):
     accueil = lambda: (sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').splitlines() or ['?'])[-1]
     infos = lambda k: (re.findall(k + r'=(.+)', sh(f'dumpsys package {P}')) or ['?'])[0].strip()
     plante = lambda: [x for x in sh('logcat -d -b crash').splitlines() if f'Process: {P}' in x or f'>>> {P}' in x]
-    dossier = f'/sdcard/Android/data/{P}/files'
-    empreintes = lambda: sorted(re.findall(r'([0-9a-f]{64})  (.+)', sh(f'sha256sum {dossier}/666TVF/temoin-* /sdcard/Download/temoin-*')))
+    temoins = (f'/data/media/0/Android/data/{P}/files/666TVF/temoin.bin', f'/data/data/{P}/files/temoin.bin', f'/data/data/{P}/shared_prefs/temoin.xml', '/data/media/0/Download/temoin.bin')
+    empreintes = lambda: sorted(re.findall(r'([0-9a-f]{64})  (.+)', sh('sha256sum ' + ' '.join(temoins))))
+    def racine(): adb('root'); time.sleep(4); adb('wait-for-device')
+    def reglages():
+        """Chaque réglage enregistré par Frank : {fichier:nom}. Les valeurs qui bougent toutes seules (heures, journaux) ne sont pas comparées."""
+        d = set()
+        for f in sh(f'ls /data/data/{P}/shared_prefs').split():
+            if not f.endswith('.xml'): continue
+            try: d |= {f'{f}:{e.get("name")}' for e in ET.fromstring(sh(f'cat /data/data/{P}/shared_prefs/{f}'))}
+            except ET.ParseError: d.add(f'{f}:ILLISIBLE')
+        return d | {f'datastore:{f}' for f in sh(f'ls /data/data/{P}/files/datastore').split()}
     installer = lambda f: 'Success' in adb('install', '-r', '--abi', abi, f, t=600)
     sh('settings put global package_verifier_enable 0; svc power stayon true; input keyevent WAKEUP; wm dismiss-keyguard')
     ok('version officielle installée', installer(officiel)); sh(f'appops set {P} SYSTEM_ALERT_WINDOW allow; am start -n {P}/.MainActivity'); time.sleep(40)
     premiere_ouverture(); ok('version officielle ouverte', bool(sh(f'pidof {P}')), devant())
-    for i, d in enumerate((f'{dossier}/666TVF', '/sdcard/Download')):
-        with open('/tmp/temoin', 'wb') as f: f.write(os.urandom(3_000_000 + i))
-        sh(f'mkdir -p {d}'); adb('push', '/tmp/temoin', f'{d}/temoin-{i}.bin')
+    racine(); uid = sh(f'stat -c %u /data/data/{P}')
+    for d in temoins:
+        with open('/tmp/temoin', 'wb') as f: f.write(b'<map><string name="temoin">garde</string></map>' if d.endswith('.xml') else os.urandom(3_000_000))
+        adb('push', '/tmp/temoin', '/data/local/tmp/t'); sh(f'mkdir -p {os.path.dirname(d)}; cat /data/local/tmp/t > {d}'); sh(f'chown {uid}:{uid} {d}; restorecon {d}') if d.startswith('/data/data') else None
     ancien = accueil().split('/')[0]
     if ancien != P: sh(f'pm disable-user --user 0 {ancien}')
-    time.sleep(5); ok('Frank est l’écran d’accueil', accueil().startswith(P + '/'), accueil()); avant, ne = empreintes(), infos('firstInstallTime'); ok('fichiers témoins posés', len(avant) == 2, avant); ok('réglages déjà enregistrés', not connexion(), textes()[:6]); sh('logcat -b crash -c')
+    time.sleep(5); ok('Frank est l’écran d’accueil', accueil().startswith(P + '/'), accueil()); avant, ne, regl = empreintes(), infos('firstInstallTime'), reglages(); ok('fichiers témoins posés (enregistrements, appli, réglages, Téléchargements)', len(avant) == 4, avant); print(f'INFO {len(regl)} réglages présents', flush=True); ok('réglages lisibles', len(regl) > 20 and not any('ILLISIBLE' in x for x in regl), sorted(regl)[:20]); ok('réglages déjà enregistrés', not connexion(), textes()[:6]); sh('logcat -b crash -c')
     ok('le paquet exact s’installe par-dessus', installer(neuf)); ok('bon numéro', infos('versionName') == version and infos('versionCode').split()[0] == str(code), (infos('versionName'), infos('versionCode')))
     ok('même appli, pas une réinstallation', infos('firstInstallTime') == ne); ok('Frank revient tout seul', jusqu_a(frank, 150), devant()); ok('il reste l’écran d’accueil', accueil().startswith(P + '/'), accueil())
-    pid = sh(f'pidof {P}').split(); time.sleep(150); ok('ouvert sans redémarrer pendant 2 min 30', bool(pid) and pid[0] in sh(f'pidof {P}').split(), (pid, sh(f'pidof {P}'))); ok('réglages gardés (pas d’écran de connexion)', frank() and not connexion(), textes()[:6]); ok('fichiers intacts', empreintes() == avant, empreintes()); ok('aucun plantage', not plante(), plante())
-    adb('reboot'); time.sleep(15); adb('wait-for-device'); jusqu_a(lambda: sh('getprop sys.boot_completed') == '1', 300); sh('wm dismiss-keyguard')
-    ok('après redémarrage, Frank s’ouvre tout seul', jusqu_a(frank, 180), devant()); time.sleep(30); ok('réglages et fichiers toujours là', not connexion() and empreintes() == avant, (textes()[:6], empreintes())); ok('aucun plantage après redémarrage', not plante(), plante())
+    pid = sh(f'pidof {P}').split(); time.sleep(150); ok('ouvert sans redémarrer pendant 2 min 30', bool(pid) and pid[0] in sh(f'pidof {P}').split(), (pid, sh(f'pidof {P}'))); ok('réglages gardés (pas d’écran de connexion)', frank() and not connexion(), textes()[:6]); ok('fichiers intacts', empreintes() == avant, empreintes()); ok(f'les {len(regl)} réglages sont toujours là', regl <= reglages(), sorted(regl - reglages())); ok('aucun plantage', not plante(), plante())
+    adb('reboot'); time.sleep(15); adb('wait-for-device'); jusqu_a(lambda: sh('getprop sys.boot_completed') == '1', 300); racine(); sh('wm dismiss-keyguard')
+    ok('après redémarrage, Frank s’ouvre tout seul', jusqu_a(frank, 180), devant()); time.sleep(30); ok('réglages et fichiers toujours là', not connexion() and empreintes() == avant and regl <= reglages(), (textes()[:6], empreintes(), sorted(regl - reglages()))); ok('aucun plantage après redémarrage', not plante(), plante())
     return C.verdict(non, l)
 
 

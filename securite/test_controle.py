@@ -127,10 +127,10 @@ class Retours(unittest.TestCase):
 
 
 class Paquet(unittest.TestCase):
-    def juge(self, abi='arm64-v8a', **k):
+    def juge(self, sur='arm64-v8a', **k):
         import paquet as Q
         o = lambda a: dict(signe=True, cles=['c1'], paquet=Q.P, version='2.0.186', code=1417, abi=[a], essai=False, piliers=list(Q.PILIERS), droits=['x'])
-        n = {a: dict(o(a), version='2.0.187', code=1418) for a in Q.ABIS}; n[abi].update(k)
+        n = {a: dict(o(a), version='2.0.187', code=1418) for a in Q.ABIS}; n[sur].update(k)
         return Q.juger('2.0.187', 1418, n, {a: o(a) for a in Q.ABIS})
     def test_bon_paquet(self): self.assertEqual([], self.juge()[0])
     def test_mauvais_paquets(self):
