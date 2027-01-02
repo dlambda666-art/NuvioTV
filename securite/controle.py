@@ -157,7 +157,7 @@ def relance():
 
 # ---------- le numéro ----------
 
-STABLE = 'stable-1.0.0-fr'
+STABLE = 'essai-controle-13-retour186'
 DERNIER_SUR, ECART = 186, 1231      # 2.0.186 = versionCode 1417 : la suite continue sans trou
 
 
