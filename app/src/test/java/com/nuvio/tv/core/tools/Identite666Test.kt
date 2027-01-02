@@ -35,10 +35,10 @@ class Identite666Test {
         assertEquals(emptyList<Any>(), run(1, setOf("Film Essai"), "Les.4.Fantastiques.Premiers.Pas.2025.TRUEFRENCH.1080p.WEB", "The.Fantastic.4.First.Steps.2025.MULTi.VFF.1080p.WEB"))
 
     @Test fun `vraies VF, VFQ et MULTi VF - jamais refusees`() {
-        val t = setOf("Runner", "Le Transport", "L'Été & la mer", "Mission: Impossible - The Final Reckoning", "1984", "The Cut")
+        val t = setOf("Runner", "Le Transport", "L'Été & la mer", "Mission: Impossible - The Final Reckoning", "1984", "The Cut", "The Lieutenant's Woman")
         for (f in listOf("Runner.2026.VFQ.1080p.WEB", "Le.Transport.2026.FRENCH.1080p.WEB.mkv", "Le Transport (2026) MULTi VF 1080p", "L.Ete.et.la.mer.2026.VFF.1080p",
             "Mission.Impossible.The.Final.Reckoning.2025.MULTi.VFQ.1080p", "Runner.EXTENDED.2026.VFF.1080p", "Runner.FRENCH.1080p.WEB.2026", "Runner.TRUEFRENCH.1080p.WEB",
-            "1984.1984.FRENCH.1080p", "Runner.FRENCH.HDR.2026.1080p.WEB", "Runner.MULTi.VFQ.AMZN.2026.1080p.WEB", "The.Cut.2026.VFQ.1080p", "[ www.site.com ] Runner.2026.FRENCH.1080p"))
+            "1984.1984.FRENCH.1080p", "Runner.FRENCH.HDR.2026.1080p.WEB", "Runner.Fr.VFQ.2026.1080p.WEB", "Runner.CANADIAN.FRENCH.2026.1080p.WEB", "The.Lieutenants.Woman.2026.VFQ.1080p", "The.Lieutenant.s.Woman.2026.VFQ.1080p", "Runner.MULTi.VFQ.AMZN.2026.1080p.WEB", "The.Cut.2026.VFQ.1080p", "[ www.site.com ] Runner.2026.FRENCH.1080p"))
             assertEquals(f, listOf(f to null), run(9, t, f, tmdb = emptyList()))
     }
 

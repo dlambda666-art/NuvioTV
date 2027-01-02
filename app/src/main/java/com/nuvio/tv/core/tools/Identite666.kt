@@ -28,10 +28,10 @@ object Identite666 {
     private val GALA = Regex("""(?i)\b(WWE|NXT|UFC|AEW)\b""")
     /** Petits mots et marques d'édition qui ne changent pas le film. */
     private val EDITION = setOf("extended", "unrated", "uncut", "remastered", "imax", "theatrical", "director", "directors", "cut", "version", "longue", "proper", "repack", "custom") +
-        setOf("multi", "vff", "vfq", "vf2", "vfi", "vf", "vof", "vostfr", "truefrench", "french")
+        setOf("multi", "vff", "vfq", "vf2", "vfi", "vf", "vof", "vostfr", "truefrench", "french", "fr", "canadian", "canada", "quebec", "quebecois", "qc", "ad")
 
     fun words(t: String): List<String> = Normalizer.normalize(t.lowercase().replace("&", " and "), Normalizer.Form.NFD)
-        .replace(Regex("""\p{M}+"""), "").replace(Regex("""['’]"""), " ").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
+        .replace(Regex("""\p{M}+"""), "").replace(Regex("""[ ._]?['’]s\b|[ ._]s(?=[ ._])"""), "s").replace(Regex("""['’]"""), " ").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
         .split(' ').filter { it.isNotBlank() }
 
     private fun clean(name: String) = name.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
