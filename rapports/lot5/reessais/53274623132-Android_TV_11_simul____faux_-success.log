@@ -1,0 +1,75 @@
+2027-01-02T08:53:12.3098336Z INFO adb : List of devices attached emulator-5554	device
+2027-01-02T08:53:20.3884268Z INFO Android 11 · AOSP TV on x86 · generic_x86
+2027-01-02T08:53:27.1177450Z INFO disque virtuel : ['disk:7,208']
+2027-01-02T08:53:31.8539408Z INFO monté : 1F2A-1020
+2027-01-02T08:53:31.8541792Z OK  disque USB virtuel monté
+2027-01-02T08:53:31.8542673Z INFO === 21. Adresse à la place du film, reference-2.0.183
+2027-01-02T08:53:44.5193970Z INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+2027-01-02T08:54:38.6184535Z OK  témoin : la 2.0.186 dit « terminé, 0 Mo au lieu de 8,7 Go »
+2027-01-02T08:54:40.8172193Z INFO === 21. Adresse à la place du film, lot1
+2027-01-02T08:54:51.9506308Z INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+2027-01-02T08:55:45.2028276Z OK  témoin : la 2.0.186 dit « terminé, 0 Mo au lieu de 8,7 Go »
+2027-01-02T08:55:49.4493080Z INFO installation lot1 : All files should be loaded. Notifying the device.
+2027-01-02T08:55:49.9150740Z OK  mise à jour installée
+2027-01-02T08:56:30.3166296Z OK  l’entrée actuelle est gardée telle quelle
+2027-01-02T08:57:04.2133433Z INFO {'Ancienne entree': ('DONE', '0 Mo au lieu de 8,7 Go', None), 'Vrai film': ('DONE', 'le fichier s’appelle « autre nom »', None), 'Nouvelle liste': ('FAILED', None, 'Ce lien ne donne pas une vidéo : prends un autre lien')}
+2027-01-02T08:57:04.2471867Z OK  une adresse n’est plus jamais « terminée »
+2027-01-02T08:57:04.9984080Z OK  le vrai film est entier, signalé pour son nom
+2027-01-02T08:57:05.0159718Z OK  nom d’origine gardé
+2027-01-02T08:57:05.0593650Z OK  l’ancienne entrée n’a toujours pas bougé
+2027-01-02T08:57:09.4569049Z INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+2027-01-02T08:57:09.8090842Z OK  retour à la version publiée : tout est encore là
+2027-01-02T08:57:50.6493816Z OK  fiches et fichiers intacts
+2027-01-02T08:57:52.7694301Z OK  aucun plantage de Frank (s_faux)
+2027-01-02T08:57:54.2107785Z BILAN 12/12 réussis
+2027-01-02T08:57:54.2845971Z INFO         |     enable Ycbcr emulation: false
+2027-01-02T08:57:54.2850112Z INFO         |     useDedicatedAllocations: false
+2027-01-02T08:57:54.2850689Z INFO         |     guestVulkanMaxApiVersion: 1.3.0
+2027-01-02T08:57:54.2851356Z INFO         |     enableProtectedMemoryEmulation: false
+2027-01-02T08:57:54.2853002Z INFO         |     VulkanDisableShaderFloatControls2: disabled ((vk_util::extensionSupported(mDeviceInfo.extensions, VK_KHR_SHADER_FLOAT_CONTROLS_2_EXTENSION_NAME) || mDeviceInfo.physdevProps.apiVersion >= VK_API_VERSION_1_4) && mDeviceInfo.physdevProps.vendorID == 0x1010)
+2027-01-02T08:57:54.2854417Z INFO         | Graphics Adapter Vendor Google (Google Inc.)
+2027-01-02T08:57:54.2855270Z INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)
+2027-01-02T08:57:54.2856107Z INFO         | Graphics API Version OpenGL ES 3.0 (OpenGL ES 3.0 SwiftShader 4.0.0.1)
+2027-01-02T08:57:54.2858193Z INFO         | Graphics API Extensions GL_OES_EGL_sync GL_OES_EGL_image GL_OES_EGL_image_external GL_OES_depth24 GL_OES_depth32 GL_OES_element_index_uint GL_OES_texture_float GL_OES_texture_float_linear GL_OES_compressed_paletted_texture GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth_texture GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_packed_dep
+2027-01-02T08:57:54.2860174Z INFO         | Graphics Device Extensions N/A
+2027-01-02T08:57:54.2860496Z INFO         | Disabling sparse binding feature support
+2027-01-02T08:57:54.2860857Z INFO         | Userspace boot properties:
+2027-01-02T08:57:54.2861155Z INFO         |   android.bootanim=0
+2027-01-02T08:57:54.2861443Z INFO         |   android.qemud=1
+2027-01-02T08:57:54.2862044Z INFO         |   androidboot.boot_devices=pci0000:00/0000:00:03.0 pci0000:00/0000:00:06.0
+2027-01-02T08:57:54.2862473Z INFO         |   androidboot.hardware=ranchu
+2027-01-02T08:57:54.2862825Z INFO         |   androidboot.hardware.vulkan=ranchu
+2027-01-02T08:57:54.2863169Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2027-01-02T08:57:54.2863728Z INFO         |   androidboot.vbmeta.digest=50f38a9acfa7a9e77d0c517ddf931e824d63d3711f91bcc1b772ba6fb2f9e075
+2027-01-02T08:57:54.2864224Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2027-01-02T08:57:54.2864547Z INFO         |   androidboot.vbmeta.size=6080
+2027-01-02T08:57:54.2864854Z INFO         |   qemu=1
+2027-01-02T08:57:54.2865162Z INFO         |   qemu.avd_name=shield
+2027-01-02T08:57:54.2865627Z INFO         |   qemu.camera_hq_edge_processing=0
+2027-01-02T08:57:54.2866269Z INFO         |   qemu.camera_protocol_ver=1
+2027-01-02T08:57:54.2866658Z INFO         |   qemu.dalvik.vm.heapsize=576m
+2027-01-02T08:57:54.2867158Z INFO         |   qemu.encrypt=1
+2027-01-02T08:57:54.2867880Z INFO         |   qemu.gles=1
+2027-01-02T08:57:54.2868219Z INFO         |   qemu.gltransport=pipe
+2027-01-02T08:57:54.2868775Z INFO         |   qemu.gltransport.drawFlushInterval=800
+2027-01-02T08:57:54.2869429Z INFO         |   qemu.hwcodec.avcdec=2
+2027-01-02T08:57:54.2869783Z INFO         |   qemu.hwcodec.hevcdec=2
+2027-01-02T08:57:54.2870174Z INFO         |   qemu.hwcodec.vpxdec=2
+2027-01-02T08:57:54.2870898Z INFO         |   qemu.opengles.version=196608
+2027-01-02T08:57:54.2871290Z INFO         |   qemu.settings.system.screen_off_timeout=2147483647
+2027-01-02T08:57:54.2871640Z INFO         |   qemu.skin=1920x1080
+2027-01-02T08:57:54.2872001Z INFO         |   qemu.uirenderer=skiagl
+2027-01-02T08:57:54.2872300Z INFO         |   qemu.vsync=60
+2027-01-02T08:57:54.2872670Z INFO         |   qemu.wifi=1
+2027-01-02T08:57:54.2873000Z INFO         | Monitoring duration of emulator setup.
+2027-01-02T08:57:54.2874299Z INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+2027-01-02T08:57:54.2875129Z INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2880/jwks/e9335216-b29e-4ea8-9fff-0f0cf266220b/active.jwk
+2027-01-02T08:57:54.2876090Z INFO         | Scanning /run/user/1001/avd/running/2880/jwks/e9335216-b29e-4ea8-9fff-0f0cf266220b for jwk keys.
+2027-01-02T08:57:54.2876645Z INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+2027-01-02T08:57:54.2877078Z INFO         | Advertising in: /run/user/1001/avd/running/pid_2880.ini
+2027-01-02T08:57:54.2877477Z INFO         | Setting display: 0 configuration to: 1920x1080, dpi: 320x320 
+2027-01-02T08:57:54.2877923Z INFO         | setDisplayActiveConfig: id:0, 1920x1080
+2027-01-02T08:57:54.2878360Z INFO         | emulatorSetupEnvironment: Environment scene is not required
+2027-01-02T08:57:54.2878876Z USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+2027-01-02T08:57:54.2880470Z INFO         | Boot completed in 25886 ms
+2027-01-02T08:57:54.2880820Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.

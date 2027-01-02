@@ -1,0 +1,105 @@
+2027-01-02T08:53:07.4732330Z INFO adb : List of devices attached emulator-5554	device
+2027-01-02T08:53:15.5866667Z INFO Android 11 · AOSP TV on x86 · generic_x86
+2027-01-02T08:53:22.4621411Z INFO disque virtuel : ['disk:7,208']
+2027-01-02T08:53:27.5660057Z INFO monté : 60D0-1020
+2027-01-02T08:53:27.5689903Z OK  disque USB virtuel monté
+2027-01-02T08:53:27.5691755Z INFO === 12. Mise à jour 2.0.185 -> lot 3 avec des films et des sauvegardes existants
+2027-01-02T08:53:38.5592395Z INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+2027-01-02T08:54:27.6882453Z OK  réglages d’essai posés
+2027-01-02T08:54:44.5311766Z OK  6 films enregistrés par la vraie 2.0.185
+2027-01-02T08:55:00.0843881Z OK  films identiques à l’original avant la mise à jour
+2027-01-02T08:55:43.9733538Z INFO sauvegardes faites par la 2.0.185 | disque=['frank-generic_x86-20270102-085503.zip'] | Téléchargements=['666tv-sauvegarde-20270102-085503.zip'] | appli=[]
+2027-01-02T08:55:44.1511524Z OK  vraie sauvegarde de la 2.0.184 sur le disque (datée, avec sa fiche)
+2027-01-02T08:55:44.8807046Z INFO 19 fichiers sur le disque
+2027-01-02T08:55:44.8824683Z INFO   Android/data/.nomedia
+2027-01-02T08:55:44.8829028Z INFO   Android/data/com.nuvio.tv/files/666TVF/Autre format.mp4
+2027-01-02T08:55:44.8831119Z INFO   Android/data/com.nuvio.tv/files/666TVF/Garde.mkv
+2027-01-02T08:55:44.8831980Z INFO   Android/data/com.nuvio.tv/files/666TVF/Jamais vu (2020).mkv
+2027-01-02T08:55:44.8839220Z INFO   Android/data/com.nuvio.tv/files/666TVF/Pas dans la liste (1999).mkv
+2027-01-02T08:55:44.8842877Z INFO   Android/data/com.nuvio.tv/files/666TVF/Rate.mkv.part
+2027-01-02T08:55:44.8843798Z INFO   Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270102-085503.zip
+2027-01-02T08:55:44.8844702Z INFO   Android/data/com.nuvio.tv/files/666TVF/Vu il y a 2 h.mkv
+2027-01-02T08:55:44.8845400Z INFO   Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json
+2027-01-02T08:55:44.8845914Z INFO   Android/data/com.nuvio.tv/files/666TVF/enregistrements666.json.avant
+2027-01-02T08:55:44.8846613Z INFO   Android/data/com.nuvio.tv/files/666TVF/Élite S01E05.mkv
+2027-01-02T08:55:44.8846944Z INFO   Film perso.mkv
+2027-01-02T08:55:44.8847176Z INFO   Mes photos/vacances.jpg
+2027-01-02T08:55:44.8847438Z INFO   Movies/.thumbnails/.database_uuid
+2027-01-02T08:55:44.8847713Z INFO   Movies/.thumbnails/.nomedia
+2027-01-02T08:55:44.8847970Z INFO   Music/.thumbnails/.database_uuid
+2027-01-02T08:55:44.8848238Z INFO   Music/.thumbnails/.nomedia
+2027-01-02T08:55:44.8848501Z INFO   Pictures/.thumbnails/.database_uuid
+2027-01-02T08:55:44.8848815Z INFO   Pictures/.thumbnails/.nomedia
+2027-01-02T08:55:44.8849162Z OK  tous les fichiers d’essai sont là
+2027-01-02T08:55:44.9482150Z OK  départ : 7 fiches, l’oublié déjà retrouvé par la 2.0.184
+2027-01-02T08:55:46.7523151Z INFO installation lot1 : All files should be loaded. Notifying the device.
+2027-01-02T08:55:46.9173059Z OK  mise à jour installée par-dessus
+2027-01-02T08:55:47.2679161Z OK  juste après l’installation : aucun fichier disparu
+2027-01-02T08:55:47.2680491Z OK  juste après l’installation : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+2027-01-02T08:55:47.2681359Z INFO juste après l’installation : ajoutés : []
+2027-01-02T08:57:23.6134254Z OK  pas de fenêtre de restauration
+2027-01-02T08:57:23.6299684Z OK  réglages toujours là
+2027-01-02T08:57:23.8446489Z OK  première ouverture : aucun fichier disparu
+2027-01-02T08:57:23.8447564Z OK  première ouverture : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+2027-01-02T08:57:23.8448468Z INFO première ouverture : ajoutés : []
+2027-01-02T08:57:23.8610844Z INFO [('Jamais vu (2020)', 'DONE', False), ('Garde', 'DONE', True), ('Vu il y a 2 h', 'DONE', False), ('Élite S01E05', 'DONE', False), ('Autre format', 'DONE', False), ('Rate', 'FAILED', False), ('Pas dans la liste (1999)', 'DONE', True)]
+2027-01-02T08:57:23.8922100Z OK  les 7 fiches identiques après la mise à jour (titre, état, « Garder », « Vu »)
+2027-01-02T08:57:23.8923605Z INFO à vérifier : [('Jamais vu (2020)', 'tout petit fichier (3 Mo)'), ('Garde', 'tout petit fichier (4 Mo)'), ('Vu il y a 2 h', 'tout petit fichier (5 Mo)'), ('Élite S01E05', 'tout petit fichier (6 Mo)'), ('Autre format', '7 Mo au lieu de 117 Mo'), ('Pas dans la liste (1999)', 'tout petit fichier (8 Mo)')]
+2027-01-02T08:57:23.8924684Z OK  aucun film passé en « incomplet »
+2027-01-02T08:58:26.4837542Z INFO sauvegarde du jour, nouvelle version | disque=['frank-generic_x86-20270102-085503.zip', 'frank-generic_x86-20270102-085728.zip'] | Téléchargements=['666tv-sauvegarde-20270102-085503.zip', '666tv-sauvegarde-20270102-085728.zip'] | appli=[]
+2027-01-02T08:58:26.5160883Z OK  3 copies vérifiées
+2027-01-02T08:58:26.7721708Z OK  après la sauvegarde du jour : aucun fichier disparu
+2027-01-02T08:58:26.7722409Z OK  après la sauvegarde du jour : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+2027-01-02T08:58:26.7723382Z INFO après la sauvegarde du jour : ajoutés : ['Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270102-085728.zip']
+2027-01-02T08:58:26.8086650Z OK  l’ancienne copie de Téléchargements est intacte
+2027-01-02T08:58:53.5561666Z INFO adb : List of devices attached emulator-5554	device
+2027-01-02T08:59:29.1653599Z INFO Frank reste ouvert 12 min
+2027-01-02T09:11:29.1785286Z OK  Frank toujours ouvert
+2027-01-02T09:11:29.4374133Z OK  après redémarrage et 12 min : aucun fichier disparu
+2027-01-02T09:11:29.4375907Z OK  après redémarrage et 12 min : aucun film, aucune sauvegarde ni aucun autre fichier modifié
+2027-01-02T09:11:29.4377358Z INFO après redémarrage et 12 min : ajoutés : ['Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270102-085728.zip', 'Android/data/com.nuvio.tv/files/666TVF/666tv_memoire.json']
+2027-01-02T09:11:29.4705060Z OK  liste inchangée
+2027-01-02T09:17:11.8289284Z INFO 8 jours plus tard | disque=['frank-generic_x86-20270102-091215.zip', 'frank-generic_x86-20270102-091257.zip', 'frank-generic_x86-20270102-091340.zip', 'frank-generic_x86-20270102-091423.zip', 'frank-generic_x86-20270102-091505.zip', 'frank-generic_x86-20270102-091548.zip', 'frank-generic_x86-20270102-091630.zip'] | Téléchargements=['666tv-sauvegarde-20270102-091
+2027-01-02T09:17:12.4321401Z OK  8 sauvegardes plus tard : tous les films et fichiers identiques
+2027-01-02T09:17:12.4871468Z INFO 7 versions au plus : 7
+2027-01-02T09:17:12.4873416Z INFO === 13. Restaurer après réinitialisation, avec la nouvelle version
+2027-01-02T09:17:18.9273682Z INFO disque débranché
+2027-01-02T09:17:24.3777138Z INFO disque rebranché : ['frank-generic_x86-20270102-091215.zip', 'frank-generic_x86-20270102-091257.zip', 'frank-generic_x86-20270102-091340.zip', 'frank-generic_x86-20270102-091423.zip', 'frank-generic_x86-20270102-091505.zip', 'frank-generic_x86-20270102-091548.zip', 'frank-generic_x86-20270102-091630.zip']
+2027-01-02T09:17:24.6384785Z OK  7 sauvegardes sur le disque
+2027-01-02T09:17:24.6533127Z OK  réglages bien vides avant
+2027-01-02T09:17:31.3066592Z OK  la dernière sauvegarde est proposée
+2027-01-02T09:18:02.5999576Z OK  les réglages reviennent
+2027-01-02T09:18:03.4206718Z INFO après la restauration : partis ['Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270102-091215.zip'] · nouveaux ['Android/data/com.nuvio.tv/files/666TVF/Sauvegardes/frank-generic_x86-20270102-091742.zip']
+2027-01-02T09:18:03.4208119Z OK  sauvegardes après la restauration : aucune modifiée ; la plus ancienne ne part que si une nouvelle est écrite
+2027-01-02T09:18:03.6481812Z OK  aucun film touché par la restauration
+2027-01-02T09:18:05.7651257Z OK  aucun plantage de Frank (s_maj)
+2027-01-02T09:18:06.4483093Z BILAN 32/32 réussis
+2027-01-02T09:18:06.5686292Z INFO         |   qemu.camera_protocol_ver=1
+2027-01-02T09:18:06.5687001Z INFO         |   qemu.dalvik.vm.heapsize=576m
+2027-01-02T09:18:06.5687792Z INFO         |   qemu.encrypt=1
+2027-01-02T09:18:06.5688392Z INFO         |   qemu.gles=1
+2027-01-02T09:18:06.5688825Z INFO         |   qemu.gltransport=pipe
+2027-01-02T09:18:06.5689361Z INFO         |   qemu.gltransport.drawFlushInterval=800
+2027-01-02T09:18:06.5690163Z INFO         |   qemu.hwcodec.avcdec=2
+2027-01-02T09:18:06.5690800Z INFO         |   qemu.hwcodec.hevcdec=2
+2027-01-02T09:18:06.5691342Z INFO         |   qemu.hwcodec.vpxdec=2
+2027-01-02T09:18:06.5691840Z INFO         |   qemu.opengles.version=196608
+2027-01-02T09:18:06.5692465Z INFO         |   qemu.settings.system.screen_off_timeout=2147483647
+2027-01-02T09:18:06.5693109Z INFO         |   qemu.skin=1920x1080
+2027-01-02T09:18:06.5693561Z INFO         |   qemu.uirenderer=skiagl
+2027-01-02T09:18:06.5694071Z INFO         |   qemu.vsync=60
+2027-01-02T09:18:06.5694482Z INFO         |   qemu.wifi=1
+2027-01-02T09:18:06.5694948Z INFO         | Monitoring duration of emulator setup.
+2027-01-02T09:18:06.5696869Z INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+2027-01-02T09:18:06.5697681Z INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/3097/jwks/de57ad1a-99ed-4db7-98d8-a91fe57fd190/active.jwk
+2027-01-02T09:18:06.5698486Z INFO         | Scanning /run/user/1001/avd/running/3097/jwks/de57ad1a-99ed-4db7-98d8-a91fe57fd190 for jwk keys.
+2027-01-02T09:18:06.5699082Z INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+2027-01-02T09:18:06.5699549Z INFO         | Advertising in: /run/user/1001/avd/running/pid_3097.ini
+2027-01-02T09:18:06.5700033Z INFO         | Setting display: 0 configuration to: 1920x1080, dpi: 320x320 
+2027-01-02T09:18:06.5700648Z INFO         | setDisplayActiveConfig: id:0, 1920x1080
+2027-01-02T09:18:06.5701058Z INFO         | emulatorSetupEnvironment: Environment scene is not required
+2027-01-02T09:18:06.5701590Z USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+2027-01-02T09:18:06.5703347Z INFO         | Boot completed in 25574 ms
+2027-01-02T09:18:06.5703704Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+2027-01-02T09:18:06.5707288Z INFO         | Boot completed in 20501 ms
+2027-01-02T09:18:06.5707636Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.

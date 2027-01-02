@@ -1,0 +1,129 @@
+2027-01-02T09:29:25.6764548Z INFO Android 11 AOSP TV on x86
+2027-01-02T09:29:42.9190355Z INFO private mounted null public:7,209 mounted 36ED-1108 emulated;0 mounted null
+2027-01-02T09:29:42.9381037Z INFO ['app-full-debug-androidTest.apk', 'app-full-x86-debug.apk']
+2027-01-02T09:29:43.0695254Z INFO app-full-debug-androidTest.apk All files should be loaded. Notifying the device.
+2027-01-02T09:29:43.9088995Z INFO app-full-x86-debug.apk All files should be loaded. Notifying the device.
+2027-01-02T09:29:44.0308388Z INFO com.nuviodebug.com.test/androidx.test.runner.AndroidJUnitRunner
+2027-01-02T09:29:44.0486998Z INFO banc/essai/lumio666.js: 1 file pushed, 0 skipped. 229.4 MB/s (24721 bytes in 0.000s)
+2027-01-02T09:30:01.9057645Z OK  m_film_en_echec_retente_jusqu_au_bon_lien (17 s)
+2027-01-02T09:30:01.9113656Z INFO    cavaliers actifs : [6eec8c60-0e73-475b-b187-ac92f232f1c8:lumio666]
+2027-01-02T09:30:01.9115388Z INFO    panne → 0/28 · demandes 1 · ne compte pas : Lumio en panne (HTTP 502)
+2027-01-02T09:30:01.9117322Z INFO    vide → 1/28 · demandes 1 · essai 1/28 : aucun lien trouvé
+2027-01-02T09:30:01.9118003Z INFO    vide → 1/28 · demandes 0 · essai 1/28 : aucun lien trouvé
+2027-01-02T09:30:01.9119122Z INFO    film → 1/28 · demandes 0 · ne compte pas : encore seulement au cinéma
+2027-01-02T09:30:01.9120037Z INFO    film → 1/28 · demandes 0 · ne compte pas : encore seulement au cinéma
+2027-01-02T09:30:01.9121537Z INFO    liste → 2/28 · demandes 1 · essai 2/28 : lancé (Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv · Lumio666)
+2027-01-02T09:30:01.9122692Z INFO    liste → FAILED Ce lien ne donne pas une vidéo : prends un autre lien · Essai Panne (2026) [tt7654321].mkv
+2027-01-02T09:30:01.9123620Z INFO    vide → 2/28 · demandes 0 · échec : Ce lien ne donne pas une vidéo : prends un autre lien
+2027-01-02T09:30:01.9124788Z INFO    film → 3/28 · demandes 0 · essai 3/28 : lancé (Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv · Lumio666)
+2027-01-02T09:30:01.9126136Z INFO    film → DONE · Essai Panne (2026) [tt7654321].mkv · 3000022 octets · Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv · Lumio666
+2027-01-02T09:30:01.9127131Z INFO    film → 3/28 · demandes 0 · enregistré, à vérifier (tout petit fichier (2 Mo))
+2027-01-02T09:30:01.9127767Z INFO    trace : échec : Fichier incomplet
+2027-01-02T09:30:01.9128289Z INFO    trace : ne compte pas : Lumio en panne (HTTP 502)
+2027-01-02T09:30:01.9128867Z INFO    trace : essai 1/28 : aucun lien trouvé
+2027-01-02T09:30:01.9129531Z INFO    trace : ne compte pas : encore seulement au cinéma
+2027-01-02T09:30:01.9130348Z INFO    trace : essai 2/28 : lancé (Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv · Lumio666)
+2027-01-02T09:30:01.9131140Z INFO    trace : échec : Ce lien ne donne pas une vidéo : prends un autre lien
+2027-01-02T09:30:01.9132262Z INFO    trace : essai 3/28 : lancé (Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv · Lumio666)
+2027-01-02T09:30:01.9133254Z INFO    trace : enregistré, à vérifier (tout petit fichier (2 Mo))
+2027-01-02T09:30:01.9133688Z INFO    fiche : tt7654321_averifier_1798835391537 FAILED Essai Panne (2026).mkv
+2027-01-02T09:30:01.9134079Z INFO    fiche : tt7000001 DONE Douteux (2026).mkv
+2027-01-02T09:30:01.9134684Z INFO    fiche : tt7654321 DONE Essai Panne (2026) [tt7654321].mkv
+2027-01-02T09:30:22.1100561Z OK  a_listes_vf_une_panne_ne_change_rien (20 s)
+2027-01-02T09:30:22.1115878Z INFO    cavaliers actifs : [30c2ab6f-c6cc-4a7e-a29c-c0290466c59d:lumio666]
+2027-01-02T09:30:22.1146578Z INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+2027-01-02T09:30:22.1156000Z INFO    panne → DUB · à vérifier : [tt7654321|movie] · demandes : 0
+2027-01-02T09:30:22.1163190Z INFO    maintenance → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+2027-01-02T09:30:22.1175560Z INFO    vide → NONE · à vérifier : [] · demandes : 1
+2027-01-02T09:30:22.1276185Z INFO    panne → NONE · à vérifier : [tt7654321|movie] · demandes : 1
+2027-01-02T09:30:22.1331090Z INFO    vf → DUB · à vérifier : [] · demandes : 1
+2027-01-02T09:30:22.1333502Z INFO    [lumio666 : HTTP 502 (02/01 09:30) · revenu]
+2027-01-02T09:31:00.3688344Z OK  b_listes_vf_cavalier_trop_lent (38 s)
+2027-01-02T09:31:00.3691492Z INFO    vf → DUB · à vérifier : [] · demandes : 1
+2027-01-02T09:31:00.3692314Z INFO    [lumio666 : HTTP 502 (02/01 09:30) · revenu]
+2027-01-02T09:31:00.3693008Z INFO    cavaliers actifs : [bbd63419-b7d8-498b-9b36-4e667102aaa3:lumio666]
+2027-01-02T09:31:00.3693772Z INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+2027-01-02T09:31:00.3694492Z INFO    attendu 30 s
+2027-01-02T09:31:13.5308481Z OK  c_calendrier_pas_pu_verifier (13 s)
+2027-01-02T09:31:13.5314855Z INFO    lent → DUB · à vérifier : [tt7654321|movie] · demandes : 1
+2027-01-02T09:31:13.5315808Z INFO    attendu 30 s
+2027-01-02T09:31:13.5316425Z INFO    cavaliers actifs : [bb490810-1424-4cca-bad3-1b26d89dc7a0:lumio666]
+2027-01-02T09:31:13.5317456Z INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+2027-01-02T09:31:21.7671135Z OK  d_enregistrement_auto_la_panne_ne_compte_pas (8 s)
+2027-01-02T09:31:21.7703284Z INFO    pas pu vérifier (cavalier en panne), nouvel essai dans 30 min [Lumio666 : 0 trouvé(s) → ⚠ PAS PU VÉRIFIER : HTTP 502]
+2027-01-02T09:31:21.7714838Z INFO    cavaliers actifs : [4a89be90-d205-46d5-a0a8-979074d5cf78:lumio666]
+2027-01-02T09:31:21.7715829Z INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798884078490,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+2027-01-02T09:31:24.6424256Z INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798925478699,"why":"aucun lien trouvé","gave":1798882278699,"pannes":1}
+2027-01-02T09:32:11.3068368Z OK  e_ecran_enregistrements_a_verifier (49 s)
+2027-01-02T09:32:11.3069798Z INFO    cavaliers actifs : [4a89be90-d205-46d5-a0a8-979074d5cf78:lumio666]
+2027-01-02T09:32:11.3071091Z INFO    panne → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":7,"next":1798884078490,"why":"Lumio en panne (HTTP 502)","gave":0,"pannes":1}
+2027-01-02T09:32:11.3072405Z INFO    vide → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798925478699,"why":"aucun lien trouvé","gave":1798882278699,"pannes":1}
+2027-01-02T09:32:11.3075540Z INFO    cavaliers actifs : [b056129b-87ae-435b-8349-200e3004fe9b:lumio666]
+2027-01-02T09:32:11.3090101Z INFO    ENREGISTREMENTS|Clé USB · 0,5 Go libres sur 0,5 Go · clé en FAT32 : 4 Go max par fichier|Prêts à regarder, même sans internet|Film louche|⚠ à vérifier|OK : regarder · appui long sur OK : la fiche / reprendre du début / garder / supprimer · vu → effacé 3 jours après|ENREGISTREMENTS|Clé USB · 0,5 Go l
+2027-01-02T09:32:11.3092453Z INFO    Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 Go. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.|📌  Garder (jamais effacé tout seul)|✓  C'est bon, enlever l'alerte|🗑  Supprimer|Annuler|▶  Reprendre du début|Film louche|⚠ À vérifier : 2 Mo au lieu de 4,0 G
+2027-01-02T09:33:12.2814388Z OK  f_guetteur_films (60 s)
+2027-01-02T09:33:12.2835875Z INFO    cavaliers actifs : [09b713a6-a993-44f7-96b7-784393b7420f:lumio666]
+2027-01-02T09:33:12.2837700Z INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 29 min · 1 panne(s)
+2027-01-02T09:33:12.2838351Z INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 60 min · 2 panne(s)
+2027-01-02T09:33:12.2838856Z INFO    panne → null · demandes 3 (Wastream 0) · prochain dans 119 min · 3 panne(s)
+2027-01-02T09:33:12.2839435Z INFO    panne → Run(checked=0, found=[]) · demandes 3 (Wastream 0) · prochain dans 719 min · 0 panne(s)
+2027-01-02T09:33:12.2840021Z INFO    un → null · demandes 4 (Wastream 0) · prochain dans 30 min · 1 panne(s)
+2027-01-02T09:33:12.2840587Z INFO    vide → Run(checked=4, found=[]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:33:12.2841714Z INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:05.4255374Z OK  g_guetteur_deux_cavaliers (53 s)
+2027-01-02T09:34:05.4260475Z INFO    vf → Run(checked=4, found=[tt9000001, tt9000002, tt9000003, tt9000004]) · demandes 4 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:05.4261560Z INFO    cavaliers actifs : [d9121ec4-2cef-4aab-8783-de42511cb0eb:lumio666]
+2027-01-02T09:34:05.4262270Z INFO    cavaliers actifs : [906edd3a-bf01-4435-a2a2-a3f178f0567f:lumio666, 906edd3a-bf01-4435-a2a2-a3f178f0567f:wastream666]
+2027-01-02T09:34:05.4263175Z INFO    wastream → null · demandes 7 (Wastream 3) · prochain dans 29 min · 1 panne(s)
+2027-01-02T09:34:05.4264231Z INFO    vide → Run(checked=4, found=[]) · demandes 4 (Wastream 4) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:05.4265152Z INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:16.9275286Z OK  h_guetteur_ple (11 s)
+2027-01-02T09:34:16.9279008Z INFO    wastream → Run(checked=4, found=[]) · demandes 7 (Wastream 3) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:16.9279804Z INFO    cavaliers actifs : [820d4edf-5030-45fd-84fc-adc5d5bf6b9d:lumio666]
+2027-01-02T09:34:16.9280817Z INFO    PLE panne → {ple_at=1798877051257, ple_cal2_at=1798882450962, ple_pannes=1, ple_cal2=[{"id":"tt9000009","t":"WWE Survivor Series","d":"2027-01-01","p":"","tm":99}]}
+2027-01-02T09:34:51.2333436Z OK  i_vf_perimee_deux_fois_sept_jours (34 s)
+2027-01-02T09:34:51.2357273Z INFO    cavaliers actifs : [be6227ba-bade-44e3-a2a4-80320f2ea798:lumio666]
+2027-01-02T09:34:51.2358457Z INFO    cavaliers actifs : [c5c4d0a5-a1ec-4837-b1a5-356aef757d80:lumio666, c5c4d0a5-a1ec-4837-b1a5-356aef757d80:wastream666]
+2027-01-02T09:34:51.2359624Z INFO    périmé, panne → DUB|1795426461939 · doute 0 · retrait 0 · demandes 2
+2027-01-02T09:34:51.2360321Z INFO    périmé, wastream → DUB|1795426461939 · doute 0 · retrait 0 · demandes 2
+2027-01-02T09:34:51.2360955Z INFO    périmé, vide → DUB|1795426461939 · doute 1798882475531 · retrait 0 · demandes 2
+2027-01-02T09:34:51.2361585Z INFO    périmé, vide → DUB|1795426461939 · doute 1798882475531 · retrait 0 · demandes 0
+2027-01-02T09:34:51.2362222Z INFO    périmé, wastream → DUB|1795426461939 · doute 1798191261939 · retrait 0 · demandes 2
+2027-01-02T09:34:51.2362877Z INFO    périmé, vide → NONE|1798882485602|r · doute 0 · retrait 1798882485602 · demandes 2
+2027-01-02T09:34:51.2363552Z INFO    vf → Run(checked=1, found=[tt7654321]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:34:51.2364199Z INFO    cri : [Found(imdbId=tt7654321, name=tt7654321, poster=null, ple=false, season=0)]
+2027-01-02T09:34:51.2365045Z INFO    périmé, vide → DUB|1764322461939|h · doute 0 · retrait 0 · demandes 0
+2027-01-02T09:35:00.7296703Z OK  j_film_vf_des_jours_apres (9 s)
+2027-01-02T09:35:00.7305587Z INFO    vf → Run(checked=1, found=[tt7654321]) · demandes 1 (Wastream 0) · prochain dans 720 min · 0 panne(s)
+2027-01-02T09:35:00.7329567Z INFO    cri : [Found(imdbId=tt7654321, name=tt7654321, poster=null, ple=false, season=0)]
+2027-01-02T09:35:00.7331126Z INFO    périmé, vide → DUB|1764322461939|h · doute 0 · retrait 0 · demandes 0
+2027-01-02T09:35:00.7332166Z INFO    cavaliers actifs : [18ba6769-7f5b-4f50-8a0f-f32fdf2163eb:lumio666]
+2027-01-02T09:35:00.7333604Z INFO    9 jours, rien → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798925696678,"why":"aucun lien trouvé","gave":1798104896661,"pannes":0}
+2027-01-02T09:35:00.7334947Z INFO    VF arrivée → Essai Panne QUEUED · file []
+2027-01-02T09:35:24.6675413Z OK  k_episode_passage_du_dixieme_jour (23 s)
+2027-01-02T09:35:24.6715367Z INFO    cavaliers actifs : [18ba6769-7f5b-4f50-8a0f-f32fdf2163eb:lumio666]
+2027-01-02T09:35:24.6717164Z INFO    9 jours, rien → {"id":"tt7654321","name":"Essai Panne (2026)","poster":"","tries":8,"next":1798925696678,"why":"aucun lien trouvé","gave":1798104896661,"pannes":0}
+2027-01-02T09:35:24.6718314Z INFO    VF arrivée → Essai Panne QUEUED · file []
+2027-01-02T09:35:24.6718820Z INFO    cavaliers actifs : [cea8247f-3d8f-4087-b74a-0bac21407226:lumio666]
+2027-01-02T09:35:24.6719459Z INFO    episode tt7000001:2:3 → cri [tt7000001:2:3] · demandes 1 · {s:tt7000001=1798882505763}
+2027-01-02T09:35:24.6720201Z INFO    episode tt7000002:2:3 → cri [tt7000002:2:3] · demandes 1 · {s:tt7000001=1798882505763, s:tt7000002=1798882508911}
+2027-01-02T09:35:24.6721104Z INFO    vide tt7000003:2:3 → cri [] · demandes 1 · {n:tt7000003:2:3=1798968914026, s:tt7000001=1798882505763, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:35:24.6722252Z INFO    episode tt7000003:2:3 → cri [] · demandes 0 · {n:tt7000003:2:3=1798968914026, s:tt7000001=1798882505763, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:35:24.6723228Z INFO    episode tt7000003:2:3 → cri [tt7000003:2:3] · demandes 1 · {s:tt7000001=1798882505763, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:35:24.6724383Z INFO    panne tt7000004:2:3 → cri [] · demandes 1 · {s:tt7000004=1798882516585, s:tt7000001=1798882505763, n:tt7000004:2:3=1798889719140, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:35:24.6725650Z INFO    episode tt7000005:2:3 → cri [] · demandes 1 · {s:tt7000004=1798882516585, s:tt7000005=1798882519141, s:tt7000001=1798882505763, n:tt7000004:2:3=1798889719140, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:35:24.6727006Z INFO    episode tt7000003:2:3 → cri [tt7000003:2:3] · demandes 0 · {s:tt7000004=1798882516585, s:tt7000005=1798882519141, s:tt7000001=1798882505763, n:tt7000004:2:3=1798889719140, s:tt7000002=1798882508911, s:tt7000003=1798882505752}
+2027-01-02T09:41:29.8188291Z OK  l_serie_quotidienne_un_cri_un_enregistrement_par_episode (365 s)
+2027-01-02T09:41:29.8193087Z INFO    episode tt7000005:2:3 → cri [] · demandes 1 · {s:tt7000004=1798882516585, s:tt7000005=1798882519141, s:tt7000001=1798882505763, n:tt7000004:2:3=1798889719140, s:tt7000002=1798882508911, s:tt7000003=1798882511470}
+2027-01-02T09:41:29.8194746Z INFO    episode tt7000003:2:3 → cri [tt7000003:2:3] · demandes 0 · {s:tt7000004=1798882516585, s:tt7000005=1798882519141, s:tt7000001=1798882505763, n:tt7000004:2:3=1798889719140, s:tt7000002=1798882508911, s:tt7000003=1798882505752}
+2027-01-02T09:41:29.8196513Z INFO    cavaliers actifs : [73989937-a019-429c-9867-d8e969c58207:lumio666]
+2027-01-02T09:41:29.8197016Z INFO    VF de [4] → cri [4] · file [4]
+2027-01-02T09:41:29.8197446Z INFO    VF de [4, 5, 6] → cri [5, 6] · file [4, 5, 6]
+2027-01-02T09:41:29.8197883Z INFO    VF de [3, 4, 5, 6] → cri [3] · file [4, 5, 6, 3]
+2027-01-02T09:41:29.8198342Z INFO    VF de [1, 2, 3, 4, 5, 6] → cri [1, 2] · file [4, 5, 6, 3, 1, 2]
+2027-01-02T09:41:29.8198861Z INFO    VF de [1, 2, 3, 4, 5, 6, 7, 8] → cri [7, 8] · file [4, 5, 6, 3, 1, 2, 7, 8]
+2027-01-02T09:41:29.8199377Z INFO    VF de [1, 2, 3, 4, 5, 6, 7, 8] → cri [] · file [4, 5, 6, 3, 1, 2, 7, 8]
+2027-01-02T09:41:29.8200474Z INFO    enregistrements : [Quotidienne · S1E1 ← q1.mkv, Quotidienne · S1E2 ← q2.mkv, Quotidienne · S1E3 ← q3.mkv, Quotidienne · S1E4 ← q4.mkv, Quotidienne · S1E5 ← q5.mkv, Quotidienne · S1E6 ← q6.mkv, Quotidienne · S1E7 ← q7.mkv, Quotidienne · S1E8 ← q8.mkv]
+2027-01-02T09:41:29.8202022Z INFO    saison d'un coup : [Quotidienne · S1E1 ← q1.mkv, Quotidienne · S1E2 ← q2.mkv, Quotidienne · S1E3 ← q3.mkv, Quotidienne · S1E4 ← q4.mkv, Quotidienne · S1E5 ← q5.mkv, Quotidienne · S1E6 ← q6.mkv, Quotidienne · S1E7 ← q7.mkv, Quotidienne · S1E8 ← q8.mkv]
+2027-01-02T09:41:29.8377109Z INFO dossier photos ls: /sdcard/Android/data/com.nuviodebug.com/files/: Permission denied
+2027-01-02T09:41:29.8378147Z BILAN 0 échec(s) : []

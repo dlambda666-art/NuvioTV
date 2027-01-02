@@ -1,0 +1,44 @@
+2027-01-02T08:29:38.5579137Z [36;1m./gradlew :app:testFullReleaseUnitTest --continue 2>&1 | tee journal-tests.txt[0m
+2027-01-02T08:33:59.3575662Z w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/test/java/com/nuvio/tv/ui/screens/player/Vc1VideoFormatHeuristicsTest.kt:98:42 'static fun createForRenderer(p0: Throwable, p1: String, p2: Int, p3: Format?, p4: Int, p5: Boolean, p6: Int): ExoPlaybackException' is deprecated. Deprecated in Java.
+2027-01-02T08:33:59.3577133Z w: file:///home/runner/work/NuvioTV/NuvioTV/app/src/test/java/com/nuvio/tv/ui/screens/player/Vc1VideoFormatHeuristicsTest.kt:120:42 'static fun createForRenderer(p0: Throwable, p1: String, p2: Int, p3: Format?, p4: Int, p5: Boolean, p6: Int): ExoPlaybackException' is deprecated. Deprecated in Java.
+2027-01-02T08:34:11.3600250Z DefaultAllocatorTest > testLateReleasedAllocationsMemoryLeak FAILED
+2027-01-02T08:34:46.8586860Z 1917 tests completed, 1 failed, 1 skipped
+2027-01-02T08:34:46.9579740Z > Task :app:testFullReleaseUnitTest FAILED
+2027-01-02T08:34:47.0577259Z > There were failing tests. See the report at: file:///home/runner/work/NuvioTV/NuvioTV/app/build/reports/tests/testFullReleaseUnitTest/index.html
+2027-01-02T08:34:47.0579316Z BUILD FAILED in 5m 8s
+2027-01-02T08:34:47.4676683Z [36;1m    t+=int(r.get('tests')); s+=int(r.get('skipped')); b=int(r.get('failures'))+int(r.get('errors')); f+=b[0m
+2027-01-02T08:34:47.4678277Z [36;1m    if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test','TitreVf666Test','Perime666Test','Rythme666Test','Voisins666Test','DayKey666Test','AutoRecordRenumber666Test','RightDay666Test','Jumeaux666Test','PendingAnnounce666Test','RegleVf666Test','CryLink666Test','LocalCat
+2027-01-02T08:34:47.4681568Z [36;1mprint('BILAN', t, 'tests', f, 'echecs', s, 'ignores')[0m
+2027-01-02T08:34:47.5347413Z CLE CalendarVfRule666Test 10 tests 0 echecs
+2027-01-02T08:34:47.5347680Z CLE DayKey666Test 2 tests 0 echecs
+2027-01-02T08:34:47.5347897Z CLE Rythme666Test 4 tests 0 echecs
+2027-01-02T08:34:47.5348107Z CLE Voisins666Test 9 tests 0 echecs
+2027-01-02T08:34:47.5348312Z CLE Jumeaux666Test 6 tests 0 echecs
+2027-01-02T08:34:47.5348512Z CLE RightDay666Test 3 tests 0 echecs
+2027-01-02T08:34:47.5348916Z CLE AutoRecord666Test 16 tests 0 echecs
+2027-01-02T08:34:47.5349228Z CLE AutoRecordRenumber666Test 4 tests 0 echecs
+2027-01-02T08:34:47.5349507Z CLE Coffre666Test 21 tests 0 echecs
+2027-01-02T08:34:47.5349757Z CLE CryLink666Test 2 tests 0 echecs
+2027-01-02T08:34:47.5349949Z CLE FrankVf666Test 3 tests 0 echecs
+2027-01-02T08:34:47.5350150Z CLE Groups666Test 3 tests 0 echecs
+2027-01-02T08:34:47.5350345Z CLE Lien666Test 4 tests 0 echecs
+2027-01-02T08:34:47.5350552Z CLE LocalCatalogs666Test 6 tests 0 echecs
+2027-01-02T08:34:47.5350789Z CLE PendingAnnounce666Test 2 tests 0 echecs
+2027-01-02T08:34:47.5351022Z CLE Perime666Test 4 tests 0 echecs
+2027-01-02T08:34:47.5351216Z CLE Rapport666Test 7 tests 0 echecs
+2027-01-02T08:34:47.5351412Z CLE Record666Test 15 tests 0 echecs
+2027-01-02T08:34:47.5351858Z CLE Registre666Test 12 tests 0 echecs
+2027-01-02T08:34:47.5352085Z CLE RegleVf666Test 6 tests 0 echecs
+2027-01-02T08:34:47.5352288Z CLE Reprise666Test 10 tests 0 echecs
+2027-01-02T08:34:47.5352502Z CLE Sauvegarde666Test 1 tests 0 echecs
+2027-01-02T08:34:47.5352725Z CLE SeriesWatcher666Test 6 tests 0 echecs
+2027-01-02T08:34:47.5352953Z CLE TitreCam666Test 5 tests 0 echecs
+2027-01-02T08:34:47.5353153Z CLE TitreVf666Test 6 tests 0 echecs
+2027-01-02T08:34:47.5353359Z CLE TrackerNews666Test 2 tests 0 echecs
+2027-01-02T08:34:47.5353580Z CLE VfWatcherCri666Test 8 tests 0 echecs
+2027-01-02T08:34:47.5353799Z BILAN 1917 tests 1 echecs 1 ignores
+2027-01-02T08:34:47.5446040Z   name: rapport-tests-lot1
+journal-tests.txt
+app/build/reports/tests/testFullReleaseUnitTest
+2027-01-02T08:34:48.5969721Z Artifact rapport-tests-lot1.zip successfully finalized. Artifact ID 18455561710
+2027-01-02T08:34:48.5970481Z Artifact rapport-tests-lot1 has been successfully uploaded! Final size is 707242 bytes. Artifact ID is 18455561710

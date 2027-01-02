@@ -1,0 +1,83 @@
+2027-01-02T08:53:09.1854867Z INFO adb : List of devices attached emulator-5554	device
+2027-01-02T08:53:17.3573511Z INFO Android 11 · AOSP TV on x86 · generic_x86
+2027-01-02T08:53:24.8024567Z INFO disque virtuel : ['disk:7,208']
+2027-01-02T08:53:30.1513707Z INFO monté : FF05-1020
+2027-01-02T08:53:30.1519954Z OK  disque USB virtuel monté
+2027-01-02T08:53:30.1526830Z INFO === 6. Liste des enregistrements
+2027-01-02T08:53:31.7557860Z INFO installation lot1 : All files should be loaded. Notifying the device.
+2027-01-02T08:54:23.0427034Z OK  deux films enregistrés
+2027-01-02T08:54:30.1393577Z OK  copie de la liste à côté des films, sans aucun lien
+2027-01-02T08:55:10.6104739Z INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+2027-01-02T08:55:10.6105999Z OK  liste abîmée : les deux fiches reviennent du disque, « Garder »
+2027-01-02T08:55:10.6448001Z OK  l’original illisible est mis de côté
+2027-01-02T08:55:52.9884839Z INFO [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+2027-01-02T08:55:53.0043838Z OK  liste abîmée, version d’avant présente : liste complète
+2027-01-02T08:56:01.8300312Z INFO disque débranché
+2027-01-02T08:56:07.3559721Z INFO disque rebranché : []
+2027-01-02T08:56:52.4235502Z INFO après réinitialisation d’usine : [('tt1', 'Alien', True, 'DONE'), ('tt2', 'Dune', True, 'DONE')]
+2027-01-02T08:56:52.4754625Z OK  réinitialisation d’usine : les films reviennent dans la liste, « Garder »
+2027-01-02T08:56:52.9168503Z OK  les deux films sont intacts sur le disque
+2027-01-02T08:56:55.3801569Z OK  aucun plantage de Frank (s_liste)
+2027-01-02T08:56:55.3824467Z INFO === 7. Reprise, même lien
+2027-01-02T08:57:23.0039455Z OK  enregistrement en route
+2027-01-02T08:57:26.0955095Z INFO Frank tué net à 75694080
+2027-01-02T08:57:33.4683328Z INFO demandes : [('/C.mkv', 0), ('/C.mkv', 67108864)]
+2027-01-02T08:57:33.4684397Z OK  reprend au dernier point sûr (32 Mo perdus au plus)
+2027-01-02T08:57:33.4684908Z INFO redémarrage de la Shield
+2027-01-02T08:57:57.8707104Z INFO adb : List of devices attached emulator-5554	device
+2027-01-02T08:58:07.8904909Z INFO après redémarrage : 82461568, disque FF05-1020, Frank ouvert seul : False
+2027-01-02T08:59:12.5710243Z OK  enregistrement fini après le redémarrage
+2027-01-02T08:59:13.3593401Z OK  fichier identique à l’original
+2027-01-02T08:59:13.3595317Z INFO demandes : [('/C.mkv', 0), ('/C.mkv', 67108864), ('/C.mkv', 67108864)]
+2027-01-02T08:59:15.4135399Z INFO === 9 bis. Mise à jour pendant un enregistrement de la 2.0.183
+2027-01-02T08:59:29.5912799Z INFO installation reference-2.0.183 : All files should be loaded. Notifying the device.
+2027-01-02T09:00:00.1154818Z INFO morceau de la 2.0.183 : 30998528
+2027-01-02T09:00:02.2840273Z INFO installation lot1 : All files should be loaded. Notifying the device.
+2027-01-02T09:00:28.3906987Z OK  repris par la nouvelle version et fini
+2027-01-02T09:00:28.6279678Z OK  identique
+2027-01-02T09:00:28.6280164Z INFO demandes : [('/A.mkv', 0), ('/A.mkv', 0)]
+2027-01-02T09:00:30.7096503Z INFO === 9. Morceau d’un ancien lien
+2027-01-02T09:00:40.2725658Z INFO morceau de l’ancien lien : 13303808
+2027-01-02T09:00:59.9173589Z OK  fini
+2027-01-02T09:01:00.1124669Z OK  exactement le second fichier
+2027-01-02T09:01:00.1126863Z INFO demandes : [('/B.mkv', 0)]
+2027-01-02T09:01:02.1871496Z OK  aucun plantage de Frank (s_reprise)
+2027-01-02T09:01:02.8328563Z BILAN 18/18 réussis
+2027-01-02T09:01:02.8963365Z INFO         |   androidboot.hardware=ranchu
+2027-01-02T09:01:02.8964101Z INFO         |   androidboot.hardware.vulkan=ranchu
+2027-01-02T09:01:02.8964540Z INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+2027-01-02T09:01:02.8965255Z INFO         |   androidboot.vbmeta.digest=50f38a9acfa7a9e77d0c517ddf931e824d63d3711f91bcc1b772ba6fb2f9e075
+2027-01-02T09:01:02.8965845Z INFO         |   androidboot.vbmeta.hash_alg=sha256
+2027-01-02T09:01:02.8966236Z INFO         |   androidboot.vbmeta.size=6080
+2027-01-02T09:01:02.8966727Z INFO         |   qemu=1
+2027-01-02T09:01:02.8967268Z INFO         |   qemu.avd_name=shield
+2027-01-02T09:01:02.8967650Z INFO         |   qemu.camera_hq_edge_processing=0
+2027-01-02T09:01:02.8968031Z INFO         |   qemu.camera_protocol_ver=1
+2027-01-02T09:01:02.8968493Z INFO         |   qemu.dalvik.vm.heapsize=576m
+2027-01-02T09:01:02.8968851Z INFO         |   qemu.encrypt=1
+2027-01-02T09:01:02.8969219Z INFO         |   qemu.gles=1
+2027-01-02T09:01:02.8969568Z INFO         |   qemu.gltransport=pipe
+2027-01-02T09:01:02.8969987Z INFO         |   qemu.gltransport.drawFlushInterval=800
+2027-01-02T09:01:02.8970436Z INFO         |   qemu.hwcodec.avcdec=2
+2027-01-02T09:01:02.8970804Z INFO         |   qemu.hwcodec.hevcdec=2
+2027-01-02T09:01:02.8971197Z INFO         |   qemu.hwcodec.vpxdec=2
+2027-01-02T09:01:02.8971574Z INFO         |   qemu.opengles.version=196608
+2027-01-02T09:01:02.8972050Z INFO         |   qemu.settings.system.screen_off_timeout=2147483647
+2027-01-02T09:01:02.8972532Z INFO         |   qemu.skin=1920x1080
+2027-01-02T09:01:02.8972888Z INFO         |   qemu.uirenderer=skiagl
+2027-01-02T09:01:02.8973485Z INFO         |   qemu.vsync=60
+2027-01-02T09:01:02.8973833Z INFO         |   qemu.wifi=1
+2027-01-02T09:01:02.8974182Z INFO         | Monitoring duration of emulator setup.
+2027-01-02T09:01:02.8975847Z INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
+2027-01-02T09:01:02.8976739Z INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2879/jwks/ef0e4706-1b81-4ae6-b155-cce48f9ceeb8/active.jwk
+2027-01-02T09:01:02.8977629Z INFO         | Scanning /run/user/1001/avd/running/2879/jwks/ef0e4706-1b81-4ae6-b155-cce48f9ceeb8 for jwk keys.
+2027-01-02T09:01:02.8978271Z INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
+2027-01-02T09:01:02.8979119Z INFO         | Advertising in: /run/user/1001/avd/running/pid_2879.ini
+2027-01-02T09:01:02.8979632Z INFO         | Setting display: 0 configuration to: 1920x1080, dpi: 320x320 
+2027-01-02T09:01:02.8980111Z INFO         | setDisplayActiveConfig: id:0, 1920x1080
+2027-01-02T09:01:02.8980644Z INFO         | emulatorSetupEnvironment: Environment scene is not required
+2027-01-02T09:01:02.8981240Z USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+2027-01-02T09:01:02.8983864Z INFO         | Boot completed in 26175 ms
+2027-01-02T09:01:02.8984299Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+2027-01-02T09:01:02.8987542Z INFO         | Boot completed in 20871 ms
+2027-01-02T09:01:02.8988519Z INFO         | Increasing screen off timeout, logcat buffer size to 2M.
