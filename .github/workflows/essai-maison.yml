@@ -1,0 +1,41 @@
+name: Essai Frank écran d'accueil (sans publication)
+# Temporaire, branche d'essai seulement. Lecture seule, aucun secret, clé jetable, aucune release.
+on:
+  push:
+    branches: [essai-lot1-2.0.183]
+    paths: [".github/workflows/essai-maison.yml", "essai/passage-maison"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shield:
+    name: Accueil ${{ matrix.m }} ${{ matrix.g }}
+    strategy: { fail-fast: false, matrix: { m: [seul, retour], g: [recul186, recul185] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: Les applis déjà compilées
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download 53281584581 -R "$GITHUB_REPOSITORY" -p 'recul-c*' -D apk && mv apk/*/*.apk .
+      - name: Simulateur et clé jetable
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p $ANDROID_AVD_HOME; pip install -q --break-system-packages pillow; sudo apt-get update -qq; sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 >/dev/null
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager --licenses >/dev/null || true
+          $SM/sdkmanager emulator platform-tools "system-images;android-30;android-tv;x86" >/dev/null
+          echo no | $SM/avdmanager create avd -n shield -k "system-images;android-30;android-tv;x86" -d tv_1080p
+          mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server; ls -l $HOME/.android /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in v186 v5 v5b ${{ matrix.g }} ${{ matrix.g }}b; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
+      - name: Essai
+        run: python3 -u essai/shield.py maison ${{ matrix.m }} ${{ matrix.g }}
+      - name: Journal du simulateur
+        if: always()
+        run: tail -60 resultats/emulateur.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "rapport-maison-${{ matrix.m }}-${{ matrix.g }}-${{ github.run_number }}", path: resultats, retention-days: 90 }

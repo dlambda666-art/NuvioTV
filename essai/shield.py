@@ -496,6 +496,29 @@ def s_recul5():
         key(k)
     key('DPAD_CENTER',25); ok('une sauvegarde de la future version se restaure avec l’ancien code',marked()); b=disque(); ok('films intacts après cette restauration',all(b.get(k)==v for k,v in films(a).items())); maison('après restauration'); stop()
 
+def s_maison():
+    """N° 13 : Frank écran d'accueil. « seul » : l'accueil Google est désactivé. « retour » : il reste, et le service de Frank ramène Frank."""
+    mode=sys.argv[2]; G='com.google.android.tvlauncher'; SV=f'{P}/{P}.core.wake.Return666Service'
+    def maj(a): r=adb('install','-r',f'{a}.apk',t=300); info(f'installation {a} : {r.splitlines()[-1][:200] if r else "?"}'); return 'Success' in r
+    MAISON=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').splitlines()[-1]
+    def devant(): return (re.findall(r'(?:mResumedActivity|topResumedActivity)\S*\s+ActivityRecord\{\S+ \S+ (\S+)',sh('dumpsys activity activities')) or ['?'])[0]
+    FR=lambda:devant().startswith(P+'/')
+    SERVICE=lambda:SV in sh('settings get secure enabled_accessibility_services') or f'{P}/.core.wake.Return666Service' in sh('settings get secure enabled_accessibility_services')
+    def controle(q,pause=75):
+        t0=time.time(); r=waitfor(FR,pause,2); ok(f'{q} : Frank revient devant tout seul',r,devant()); info(f'{q} : en {time.time()-t0:.0f} s')
+        if mode=='seul': ok(f'{q} : Frank est l’écran d’accueil d’Android',MAISON().startswith(P+'/'),MAISON())
+        else: ok(f'{q} : le service « toujours revenir » est resté activé',SERVICE())
+        time.sleep(12); sh('am start -a android.settings.SETTINGS'); time.sleep(5); a=devant(); sh('input keyevent HOME'); r=waitfor(FR,25,1); ok(f'{q} : réglages Android accessibles, et le bouton Accueil ramène à Frank',r and 'settings' in a,(a,devant()))
+    info(f'=== 22. Frank écran d’accueil, mode « {mode} »'); sh(f'pm uninstall {P}'); maj('v186'); start(20); accueil()
+    if mode=='seul': info(sh(f'pm disable-user --user 0 {G}'))
+    else: sh(f'settings put secure enabled_accessibility_services {SV}; settings put secure accessibility_enabled 1')
+    time.sleep(8); mark(); start(15); controle('2.0.186')
+    for a,q in (('v5','mise à jour vers la future version'),('VIEUX','retour arrière'),('v5b','de nouveau la future version')):
+        v=sys.argv[3] if a=='VIEUX' else a; start(10); ok(f'{q} : installée par-dessus Frank ouvert',maj(v)); info('juste après : '+devant()); controle(q); ok(f'{q} : réglages toujours là',marked())
+    sh(f'logcat -b crash -c'); sh(f'am crash {P}'); info('plantage forcé'); controle('plantage forcé')
+    sh(f'logcat -b crash -c'); adb('reboot'); time.sleep(20); ready(); controle('redémarrage',120); shot('maison-'+mode)
+    r=adb('install','-r',f'v186.apk',t=300); ok('Android refuse un numéro plus petit : '+(re.findall(r'INSTALL_\w+',r) or ['?'])[0],'Success' not in r); controle('installation refusée')
+
 def s_faux():
     """02/01/2027 : une liste de lecture à la place du film ; fiches d'avant gardées ; origine écrite."""
     for app in ('reference-2.0.183','lot1'):
@@ -512,7 +535,7 @@ def s_faux():
 
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,),'recul5':(s_recul5,),'faux':(s_faux,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,),'recul5':(s_recul5,),'maison':(s_maison,),'faux':(s_faux,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
