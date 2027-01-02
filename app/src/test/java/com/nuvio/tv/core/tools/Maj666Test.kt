@@ -42,6 +42,12 @@ class Maj666Test {
         for (b in listOf(null, "", "<html>", "{}", """{"draft":false}""")) org.junit.Assert.assertNull(Maj666.official(200, b))
     }
 
+    @Test fun `question a GitHub - 10 min pour la meme version, tout de suite pour une nouvelle`() {
+        assertTrue(Maj666.askAgain(140, 0, 0, 10 * h)); assertTrue(Maj666.askAgain(141, 140, 10 * h, 10 * h))
+        assertFalse(Maj666.askAgain(140, 140, 10 * h - 60_000, 10 * h)); assertTrue(Maj666.askAgain(140, 140, 10 * h - 600_000, 10 * h))
+        assertTrue(Maj666.askAgain(140, 140, 11 * h, 10 * h))   // horloge reculée : jamais bloqué
+    }
+
     @Test fun `enregistrement en cours la-bas - vu, et seulement lui`() {
         assertTrue(Maj666.recording("ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  * ServiceRecord{9c1 u0 com.nuvio.tv/.core.tools.Record666Service}\n    isForeground=true"))
         assertFalse(Maj666.recording("ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  (nothing)"))

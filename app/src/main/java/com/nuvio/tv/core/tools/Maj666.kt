@@ -49,11 +49,14 @@ object Maj666 {
 
     private const val ASK_MS = 10 * 60_000L
 
-    /** Un oui est retenu pour cette version ; un non ou un silence est redemandé au plus toutes les 10 min. */
-    private fun officialHere(context: Context, p: android.content.SharedPreferences, mine: Long, now: Long): Boolean {
+    /** Règle pure (testée) : redemander à GitHub ? Tout de suite pour une autre version, sinon au plus toutes les 10 min. */
+    fun askAgain(mine: Long, askedFor: Long, askedAt: Long, now: Long): Boolean = askedFor != mine || now - askedAt !in 0 until ASK_MS
+
+    /** Un oui est retenu pour cette version. Null : pas de réponse (ou question déjà posée il y a peu) → on ne fait rien. */
+    private fun officialHere(context: Context, p: android.content.SharedPreferences, mine: Long, now: Long): Boolean? {
         if (p.getLong("official", 0L) == mine) return true
-        if (now - p.getLong("official_at", 0L) in 0 until ASK_MS) return false
-        p.edit().putLong("official_at", now).apply()
+        if (!askAgain(mine, p.getLong("asked_for", 0L), p.getLong("asked_at", 0L), now)) return null
+        p.edit().putLong("asked_for", mine).putLong("asked_at", now).apply()
         val answer = runCatching {
             val url = java.net.URL("https://api.github.com/repos/${com.nuvio.tv.BuildConfig.GITHUB_OWNER}/${com.nuvio.tv.BuildConfig.GITHUB_REPO}/releases/tags/v${myName(context)}")
             (url.openConnection() as java.net.HttpURLConnection).run {
@@ -62,7 +65,7 @@ object Maj666 {
             }
         }.getOrNull()
         if (answer == true) p.edit().putLong("official", mine).apply()
-        return answer == true
+        return answer
     }
 
     /** Dit une seule fois par version et par raison (le journal serait rempli chaque minute). */
@@ -229,7 +232,11 @@ object Maj666 {
         val now = System.currentTimeMillis()
         if (!shouldPush(mine, theirs.code, theirs.playing, p.getLong("code", 0L), p.getLong("at", 0L), now)) return@withContext null
         // version d'essai : jamais envoyée toute seule à l'autre Shield
-        if (!officialHere(context, p, mine, now)) return@withContext once(p, mine, "⏸ La ${myName(context)} n'est pas encore officielle : pas envoyée à l'autre Shield")
+        when (officialHere(context, p, mine, now)) {
+            true -> Unit
+            false -> return@withContext once(p, mine, "⏸ La ${myName(context)} n'est pas encore officielle : pas envoyée à l'autre Shield")
+            null -> return@withContext null
+        }
         var busyRecording = false
         p.edit().putLong("code", mine).putLong("at", now).apply()
         val result = runCatching {

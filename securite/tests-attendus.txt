@@ -666,6 +666,7 @@ com.nuvio.tv.core.tools.Maj666Test | enregistrement en cours la-bas - vu, et seu
 com.nuvio.tv.core.tools.Maj666Test | film en cours la-haut, meme version ou plus recente - on n'envoie pas
 com.nuvio.tv.core.tools.Maj666Test | piege tube 32 bits - on envoie l'APK qui lui va
 com.nuvio.tv.core.tools.Maj666Test | plus recente ici, rien en cours la-haut - on envoie
+com.nuvio.tv.core.tools.Maj666Test | question a GitHub - 10 min pour la meme version, tout de suite pour une nouvelle
 com.nuvio.tv.core.tools.Maj666Test | version d'essai, brouillon, introuvable ou GitHub muet - jamais envoyee
 com.nuvio.tv.core.tools.Memoire666Test | ce que la nouvelle copie doit savoir
 com.nuvio.tv.core.tools.Memoire666Test | copie lisible ou pas
