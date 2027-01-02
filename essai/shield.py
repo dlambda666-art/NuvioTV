@@ -441,9 +441,23 @@ def s_recul():
         key(k)
     key('DPAD_CENTER',25); ok('une sauvegarde de la 2.0.186 se restaure avec l’ancien code',marked()); b=disque(); ok('films intacts après cette restauration',all(b.get(k)==v for k,v in films(a).items())); stop()
 
+def s_faux():
+    """02/01/2027 : une liste de lecture à la place du film ; fiches d'avant gardées ; origine écrite."""
+    for app in ('reference-2.0.183','lot1'):
+        info(f'=== 21. Adresse à la place du film, {app}'); formate(); sh(f'pm uninstall {P}'); install('reference-2.0.183'); start(15); accueil(); stop(); F=usbfiles(); RATE[0]=20_000_000; GO=1024**3
+        FILMS['liste']=('#EXTM3U\n'+'#EXTINF:6.0,\nhttps://exemple.invalid/1.ts\n'*1490).encode(); FILMS['vrai2']=random.Random(21).randbytes(160_000_000)
+        setindex([rec('tt30','Ancienne entree','liste','QUEUED')|{'announced':int(8.7*GO),'safeBytes':0}]); start(5); D=lambda:{x['contentName']:(x['status'],x.get('doubt'),x.get('error')) for x in (index() or [])}
+        ok('témoin : la 2.0.186 dit « terminé, 0 Mo au lieu de 8,7 Go »',waitfor(lambda:D().get('Ancienne entree',('',))[0]=='DONE',90) and D()['Ancienne entree'][1]=='0 Mo au lieu de 8,7 Go',D()); stop(); h=fsha(F+'/Ancienne entree.mkv')
+        if app!='lot1': continue
+        ok('mise à jour installée',install('lot1')); start(40); ok('l’entrée actuelle est gardée telle quelle',D().get('Ancienne entree')==('DONE','0 Mo au lieu de 8,7 Go',None) and fsha(F+'/Ancienne entree.mkv')==h,D()); stop()
+        l=index(); setindex(l+[rec('tt31','Nouvelle liste','liste','QUEUED')|{'announced':int(8.7*GO),'safeBytes':0},rec('tt32','Vrai film','vrai2','QUEUED')|{'origin':'Vrai.Film.2026.VFQ.1080p · Comet666','nameDoubt':'le fichier s’appelle « autre nom »'}]); start(5)
+        waitfor(lambda:D().get('Nouvelle liste',('',))[0]=='FAILED' and D().get('Vrai film',('',))[0]=='DONE',400); info(str(D())); ok('une adresse n’est plus jamais « terminée »',D().get('Nouvelle liste',('',))[0]!='DONE',D()); ok('le vrai film est entier, signalé pour son nom',D().get('Vrai film',('',''))[:2]==('DONE','le fichier s’appelle « autre nom »') and fsha(F+'/Vrai film.mkv')==sha(FILMS['vrai2']),D())
+        ok('nom d’origine gardé',[x.get('origin') for x in index() if x['id']=='tt32']==['Vrai.Film.2026.VFQ.1080p · Comet666']); ok('l’ancienne entrée n’a toujours pas bougé',D().get('Ancienne entree')==('DONE','0 Mo au lieu de 8,7 Go',None) and fsha(F+'/Ancienne entree.mkv')==h,D()); stop()
+        ok('retour à la version publiée : tout est encore là',install('reference-2.0.183')); start(40); ok('fiches et fichiers intacts',{k:v[0] for k,v in D().items()}.items()>={'Ancienne entree':'DONE','Vrai film':'DONE'}.items() and fsha(F+'/Vrai film.mkv')==sha(FILMS['vrai2']),D()); stop()
+
 try:
     prepare()
-    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,)}[sys.argv[1]]:
+    for f in {'reglages':(s_reference,s_neuve),'films':(s_liste,s_reprise),'courant-a':(s_courant_a,),'courant-b':(s_courant_b,),'courant-fin':(s_courant_fin,),'courant-ref':(s_courant_ref,),'memoire':(s_memoire,),'maj':(s_maj,),'retour':(s_retour,),'compat':(s_compat,),'douteux':(s_douteux,),'recul':(s_recul,),'faux':(s_faux,)}[sys.argv[1]]:
         try: f(); 
         except Exception: ok(f'{f.__name__} : essai interrompu',False,traceback.format_exc()[-900:])
         ok(f'aucun plantage de Frank ({f.__name__})',not crash(f.__name__))
