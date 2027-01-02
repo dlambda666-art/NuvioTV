@@ -79,7 +79,7 @@ object Stinger666 {
     fun warnAtMs(durationMs: Long, creditsStartMs: Long?): Long? {
         if (durationMs <= 0L) return null
         creditsStartMs?.takeIf { it in 1 until durationMs }?.let { return it }
-        val lead = (durationMs * 0.08).toLong().coerceIn(4 * 60_000L, 12 * 60_000L)
+        val lead = (durationMs * 0.07).toLong().coerceIn(4 * 60_000L, 12 * 60_000L)
         return (durationMs - lead).coerceAtLeast(0L)
     }
 }
