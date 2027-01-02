@@ -1,1 +1,18 @@
-{"connus":[],"repares":[]}
+{
+  "explication": "Défauts que la 2.0.186 avait déjà quand elle a été publiée. Ne sert que pour un retour à son code exact.",
+  "connus": [
+    {
+      "test": "androidx.media3.exoplayer.upstream.DefaultAllocatorTest | testLateReleasedAllocationsMemoryLeak",
+      "message": "java.lang.AssertionError: expected:<0> but was:<196608>",
+      "titre": "Mémoire d'ExoPlayer pas toujours rendue après l'arrêt d'un film",
+      "accepte": "À CONFIRMER par David avant la stable (n° 13, 02/01/2027)"
+    },
+    {
+      "test": "com.nuvio.tv.core.tools.Docteur666Test | un diagnostic vide n est pas une reponse",
+      "message": "java.lang.AssertionError: expected null, but was:<Answer(diagnostic=\"diagnostic\":\"\", action=rien, target=null, bug=false)>",
+      "titre": "Docteur Frank affiche un bout de code quand le diagnostic est vide (corrigé seulement après la 2.0.186)",
+      "accepte": "À CONFIRMER par David avant la stable (n° 13, 02/01/2027)"
+    }
+  ],
+  "repares": []
+}

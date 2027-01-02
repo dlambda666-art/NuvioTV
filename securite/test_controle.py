@@ -115,7 +115,7 @@ class Retours(unittest.TestCase):
         for v in C.retours():
             d = os.path.join(C.ICI, 'retours', v)
             with open(d + '/defauts-connus.json', encoding='utf-8') as f: l = json.load(f)
-            t = {x for x, _ in C.attendus(d)}; self.assertGreater(len(t), 1700)
+            t = {x for x, _ in C.attendus(d)}; self.assertGreater(len(t), 1800); self.assertEqual(2, len(l['connus']))
             for x in l['connus']: self.assertIn(x['test'], t); self.assertTrue(x['message'] and x['accepte'])
 
 
