@@ -25,6 +25,13 @@ class Docteur666Test {
 
     @Test fun `un diagnostic vide n est pas une reponse`() {
         assertNull(Docteur666.parseAnswer("{\"diagnostic\":\"\"}"))
+        assertNull(Docteur666.parseAnswer("```json\n{\"diagnostic\": \"  \"}\n```"))
+        assertNull(Docteur666.parseAnswer("{\"diagnostic\":null,\"action\":\"retester\"}"))
+        assertNull(Docteur666.parseAnswer("{\"action\":\"rien\"}"))
+        assertNull(Docteur666.parseAnswer("{\"diagnostic\":\"\""))
+        // ce qui marchait continue : texte simple, et guillemets mal échappés
+        assertEquals("Le diagnostic est bon", Docteur666.parseAnswer("Le diagnostic est bon")!!.diagnostic)
+        assertEquals("Il dit \"stop\" et coupe", Docteur666.parseAnswer("{\"diagnostic\":\"Il dit \"stop\" et coupe\",\"action\":\"retester\"}")!!.diagnostic)
     }
 
     @Test fun `rien qui ressemble a une cle ne part`() {
