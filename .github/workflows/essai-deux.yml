@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         v:
-          - { nom: c6, ref: ea4c6fc3426c740e9fb59dd9592707db9abf4345, sortes: "v6essai:2.0.999:9010 v6off:2.0.186:9011" }
+          - { nom: c6, ref: 48ddd7ddc82345252bccfd5eaf3fb589339c9532, sortes: "v6essai:2.0.999:9010 v6off:2.0.186:9011" }
           - { nom: c186, ref: e3ba7d36d374db64569cc6e72b12724f0d377746, sortes: "v186:2.0.186:9002" }
     steps:
       - uses: actions/checkout@v4

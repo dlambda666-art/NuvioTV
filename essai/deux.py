@@ -82,7 +82,7 @@ threading.Thread(target=S(('0.0.0.0',8777),H).serve_forever,daemon=True).start()
 def relais(port,vers):
     l=socket.socket(); l.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); l.bind((MOI,port)); l.listen(50)
     def un(c):
-        try: d=socket.create_connection(('127.0.0.1',vers),5)
+        try: d=socket.create_connection(('127.0.0.1',ADBP[0] if vers==25555 else vers),5)
         except Exception: c.close(); return
         def tuyau(x,y):
             try:
@@ -98,7 +98,18 @@ def relais(port,vers):
     def tourne():
         while True: c,_=l.accept(); threading.Thread(target=un,args=(c,),daemon=True).start()
     threading.Thread(target=tourne,daemon=True).start()
-def fils(): A.adb('forward','tcp:28666','tcp:8666'); A.adb('forward','tcp:25555','tcp:5555')
+def repond(port):
+    """Le débogage de la Shield du bas répond-il sur ce port ? (même poignée de main que Frank)"""
+    import struct
+    try:
+        c=socket.create_connection(('127.0.0.1',port),5); c.settimeout(8); d=b'host::\0'; k=0x4e584e43
+        c.sendall(struct.pack('<6I',k,0x01000000,4096,len(d),sum(d),k^0xffffffff)+d); r=c.recv(24); c.close(); return r[:4] in (b'CNXN',b'AUTH')
+    except Exception: return False
+ADBP=[25555]
+def fils():
+    A.adb('forward','tcp:28666','tcp:8666'); A.adb('forward','tcp:25555','tcp:5555')
+    if not repond(25555): info('débogage : port direct muet, essai par tcpip'); A.adb('tcpip','5555'); time.sleep(6); A.adb('wait-for-device'); A.adb('forward','tcp:28666','tcp:8666'); A.adb('forward','tcp:25555','tcp:5555')
+    ADBP[0]=next((p for p in (25555,A.port+1) if repond(p)),25555); ok('bas : débogage réseau joignable',repond(ADBP[0]),ADBP); info(f'débogage par {ADBP[0]}')
 IDX=f'{D}/files/enregistrements666.json'
 def index():
     try: return json.loads(A.cat(IDX))
@@ -109,7 +120,7 @@ def main():
     A.sh('sm set-virtual-disk true'); time.sleep(6); A.sh(f"sm partition {re.findall(r'disk:'+chr(92)+'S+',A.sh('sm list-disks'))[0]} public"); time.sleep(5)
     U=[]; waitfor(lambda:U.extend(re.findall(r'public:\S+ mounted (\S+)',A.sh('sm list-volumes'))) or U,60); U=U[0]; F=f'/storage/{U}/Android/data/{P}/files/666TVF'; ok('disque branché en bas',U)
     def rec(i,n,f,**k): return dict(id=i,title=n,contentName=n,contentId=i,contentType='movie',quality='1080p',url=f'http://10.0.2.2:8777/{f}.mkv',headers={},path=f'{F}/{n}.mkv',total=-1,status='QUEUED',addedAt=1,usb=True,**k)
-    def pose(l): A.sh(f'pm enable {G}'); time.sleep(3); A.stop(); time.sleep(2); A.push(json.dumps(l),IDX); A.sh(f'pm disable-user --user 0 {G}'); A.start(5)
+    def pose(l): A.sh(f'pm enable {G}'); time.sleep(3); A.stop(); time.sleep(2); A.push(json.dumps(l),IDX); A.sh(f'pm disable-user --user 0 {G}'); A.start(5); A.sh(f'settings put secure enabled_accessibility_services {SV}; settings put secure accessibility_enabled 1')   # Android l'éteint quand l'essai arrête Frank de force
     A.install('v186'); A.start(20); A.accueil(); A.sh(f'settings put secure enabled_accessibility_services {SV}; settings put secure accessibility_enabled 1')
     pose([rec(f'tt{i}',f'Pas vu {i}',f'f{i}') for i in range(3)]); ok('bas : trois films déjà là',waitfor(lambda:all(E(f'tt{i}')=='DONE' for i in range(3)),120),index())
     emp=lambda:{m[1]:m[0] for m in re.findall(r'([0-9a-f]{64})  (.*Pas vu.*mkv)$',A.sh(f'sha256sum {F}/*.mkv'),re.M)}; a=emp(); ok('bas : empreintes prises',len(a)==3,a); ok('bas : Frank est l’accueil (accueil Google éteint + « toujours revenir »)',A.maison().startswith(P+'/'),A.maison())
