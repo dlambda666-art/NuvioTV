@@ -545,15 +545,15 @@ def s_repete():
     def essai(n,q,coupe,auto=True):
         """Lance un enregistrement d'essai, l'interrompt, et attend qu'il finisse. auto : sans rouvrir Frank à la main."""
         global U
-        f=f'e{n}'; FILMS[f]=R.randbytes(110_000_000+n); RATE[0]=2_000_000; pose(lambda:[x for x in (index() or []) if not x['id'].startswith('tt9')]+[rec(f'tt9{n}',f'Essai {n}',f,'QUEUED')]); p=f'{F}/Essai {n}.mkv'
-        ok(f'{q} : enregistrement d’essai en cours',waitfor(lambda:fsize(p+'.part')>60_000_000,90,1)); av=fsize(p+'.part'); HITS.clear(); coupe(); RATE[0]=15_000_000
+        f=f'e{n}'; FILMS[f]=R.randbytes(75_000_000+n); RATE[0]=2_000_000; pose(lambda:[x for x in (index() or []) if not x['id'].startswith('tt9')]+[rec(f'tt9{n}',f'Essai {n}',f,'QUEUED')]); p=f'{F}/Essai {n}.mkv'
+        ok(f'{q} : enregistrement d’essai en cours',waitfor(lambda:fsize(p+'.part')>48_000_000,90,1)); av=fsize(p+'.part'); HITS.clear(); coupe(); RATE[0]=15_000_000
         r=waitfor(lambda:E(f'tt9{n}')=='DONE',300,3); reprise=min([h[1] for h in HITS if f in h[0]] or [-1]); info(f'{q} : interrompu à {av//1000000} Mo, repris à {reprise//1000000 if reprise>0 else reprise} Mo, sans toucher à rien : {r}')
         if not r: start(20); r=waitfor(lambda:E(f'tt9{n}')=='DONE',200,3); info(f'{q} : après avoir rouvert Frank : {r}')
-        ok(f'{q} : l’essai se termine, fichier exact',r and fsha(p)==sha(FILMS[f]),L().get(f'tt9{n}')); ok(f'{q} : reprise, au plus 35 Mo refaits',reprise>0 and av-reprise<45_000_000,(av,HITS[:6])); intact(q); sh(f'rm -f "{p}"')
+        ok(f'{q} : l’essai se termine, fichier exact',r and fsha(p)==sha(FILMS[f]),L().get(f'tt9{n}')); ok(f'{q} : reprise, au plus 35 Mo refaits',reprise>0 and av-reprise<45_000_000,(av,HITS[:6])); intact(q); o=sh(f'rm -f "{p}"')+sh(ra(f'rm -f "{p}"')); ok(f'{q} : essai retiré',fsize(p)<0,o); info('place : '+sh(f'df -h /storage/{U}').splitlines()[-1]); FILMS.pop(f)
     def internet():
         sh('svc wifi disable; svc data disable'); time.sleep(75); info('internet coupé 75 s : '+str(E('tt91'))); sh('svc wifi enable; svc data enable'); time.sleep(10)
     def tuer():
-        a=pid(); sh(ra(f'kill -9 {a}')); time.sleep(3); b=pid(); ok('Frank vraiment tué',a and a!=b,(a,b))
+        a=pid(); sh(f'am force-stop {P}'); time.sleep(6); b=pid(); ok('Frank vraiment arrêté, puis rouvert par Android',a and b and a!=b,(a,b))
     def redem(): 
         global U
         adb('reboot'); time.sleep(20); ready(); U=usb()
