@@ -1,0 +1,67 @@
+name: Essai tests des versions de retour (sans publication)
+# Temporaire, branche d'essai seulement. Lecture seule, aucun secret, clé jetable, aucune release.
+on:
+  push:
+    branches: [essai-lot1-2.0.183]
+    paths: [".github/workflows/essai-retour-tests.yml"]
+permissions:
+  contents: read
+env:
+  V185: 7d88520b5a967ff9dd409b76678ae6f9960f5038
+  V186: f1ba1b85725319473a27f1f1e75e1f3f49b15961
+jobs:
+  tests:
+    name: Tests ${{ matrix.nom }} ${{ matrix.passage }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { nom: [v185, v186], passage: [1, 2] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.nom == 'v185' && env.V185 || env.V186 }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17", cache: gradle }
+      - &prep
+        name: Réglages vides et clé jetable
+        run: |
+          printf 'NUVIO_SUPABASE_URL=https://api.nuvio.tv\nNUVIO_SUPABASE_ANON_KEY=essai\nNUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space\nTMDB_API_KEY=essai\nINTRODB_API_URL=https://api.introdb.app/\nTRAKT_CLIENT_ID=essai\n' > local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/essai.jks" -storepass android -alias essai -keypass android -dname "CN=Essai" -keyalg RSA -keysize 2048 -validity 30
+          { echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/essai.jks"; echo "NUVIO_RELEASE_KEY_ALIAS=essai"; echo "NUVIO_RELEASE_KEY_PASSWORD=android"; echo "NUVIO_RELEASE_STORE_PASSWORD=android"; } >> "$GITHUB_ENV"
+      - name: Tous les tests
+        run: |
+          set -o pipefail
+          ./gradlew :app:testFullReleaseUnitTest --continue 2>&1 | tee journal-tests.txt
+      - name: Bilan
+        if: always()
+        run: |
+          python3 - <<'P' | tee bilan.txt
+          import glob, xml.etree.ElementTree as E
+          t=f=s=0
+          for p in sorted(glob.glob('app/build/test-results/testFullReleaseUnitTest/*.xml')):
+              r=E.parse(p).getroot(); n=r.get('name').split('.')[-1]
+              t+=int(r.get('tests')); s+=int(r.get('skipped')); b=int(r.get('failures'))+int(r.get('errors')); f+=b
+              if n in ('Coffre666Test','Registre666Test','Reprise666Test','Record666Test','Sauvegarde666Test','Lien666Test','AutoRecord666Test','Rapport666Test','TitreVf666Test','Perime666Test','Rythme666Test','Voisins666Test','DayKey666Test','AutoRecordRenumber666Test','RightDay666Test','Jumeaux666Test','PendingAnnounce666Test','RegleVf666Test','CryLink666Test','LocalCatalogs666Test','SeriesWatcher666Test','TitreCam666Test','FrankVf666Test','TrackerNews666Test','Groups666Test','CalendarVfRule666Test','VfWatcherCri666Test'): print('CLE', n, r.get('tests'), 'tests', b, 'echecs')
+              for c in r.iter('testcase'):
+                  x=c.find('failure') if c.find('failure') is not None else c.find('error')
+                  if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' ')); print('\n'.join('TRACE   '+l.strip() for l in (x.text or '').splitlines() if 'nuvio' in l or 'Caused' in l)[:900])
+          print('BILAN', t, 'tests', f, 'echecs', s, 'ignores')
+          P
+      - name: Liste complète
+        if: always()
+        run: |
+          python3 - <<'P'
+          import sys, json, gzip, base64
+          sys.path.insert(0, 'securite'); import controle as C
+          cas, s = C.lire('app/build/test-results/testFullReleaseUnitTest')
+          b = base64.b64encode(gzip.compress(json.dumps([cas, s], ensure_ascii=False).encode())).decode()
+          for i in range(0, len(b), 4000): print('LISTE', b[i:i+4000])
+          P
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-tests-${{ matrix.nom }}-${{ matrix.passage }}
+          retention-days: 90
+          path: |
+            bilan.txt
+            journal-tests.txt
+            app/build/test-results/testFullReleaseUnitTest/*.xml
+            app/build/reports/tests/testFullReleaseUnitTest
