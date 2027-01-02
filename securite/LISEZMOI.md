@@ -14,6 +14,14 @@ La publication est bloquée si :
 
 Modifier `defauts-connus.json` ou retirer une ligne de `tests-attendus.txt` demande l'accord de David.
 
+## Essai, puis officiel
+
+1. Un envoi accepté sur la stable passe le contrôle, puis l'appli est construite et signée **une seule fois**.
+2. `paquet-666.yml` prend ces fichiers exacts : même clé que la version installée, numéro au-dessus, rien ne manque. Puis il les installe par-dessus la dernière version officielle, sur deux Android 11 simulés (bas : 64 bits, haut : 32 bits).
+3. Ils sont mis en ligne comme **essai** (« prerelease »), relus et comparés octet par octet. Les Shield réglées sur le canal stable ne le proposent pas. Une Shield qui l'a ne l'envoie pas à l'autre.
+4. David accepte : l'essai devient officiel (`gh release edit vX --prerelease=false --latest`). Rien n'est reconstruit. Les deux Shield le reçoivent alors ensemble.
+5. David refuse : l'essai reste un essai, ou est retiré. Le prochain envoi prend le numéro suivant.
+
 ## Retour arrière
 
 `python3 securite/preparer_retour.py 2.0.186` (ou `2.0.185`) prépare une branche sur l'ordinateur. Il n'envoie et ne publie rien.

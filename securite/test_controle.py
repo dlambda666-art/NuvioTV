@@ -126,4 +126,25 @@ class Retours(unittest.TestCase):
             for x in l['connus']: self.assertIn(x['test'], t); self.assertTrue(x['message'] and x['accepte'])
 
 
+class Paquet(unittest.TestCase):
+    def juge(self, abi='arm64-v8a', **k):
+        import paquet as Q
+        o = lambda a: dict(signe=True, cles=['c1'], paquet=Q.P, version='2.0.186', code=1417, abi=[a], essai=False, piliers=list(Q.PILIERS), droits=['x'])
+        n = {a: dict(o(a), version='2.0.187', code=1418) for a in Q.ABIS}; n[abi].update(k)
+        return Q.juger('2.0.187', 1418, n, {a: o(a) for a in Q.ABIS})
+    def test_bon_paquet(self): self.assertEqual([], self.juge()[0])
+    def test_mauvais_paquets(self):
+        import paquet as Q
+        for k in (dict(signe=False), dict(cles=['autre']), dict(cles=['c1', 'c2']), dict(paquet='com.nuvio.app'), dict(version='2.0.186'), dict(code=1417), dict(code=1419), dict(abi=['x86']), dict(essai=True), dict(piliers=[p for p in Q.PILIERS if 'HOME' not in p])):
+            for a in Q.ABIS: self.assertTrue(self.juge(a, **k)[0], k)
+    def test_numero_pas_au_dessus(self):
+        import paquet as Q
+        f = lambda c: {a: dict(signe=True, cles=['c'], paquet=Q.P, version='v', code=c, abi=[a], essai=False, piliers=list(Q.PILIERS), droits=[]) for a in Q.ABIS}
+        self.assertTrue(Q.juger('v', 5, f(5), f(5))[0]); self.assertTrue(Q.juger('v', 5, f(5), f(6))[0]); self.assertEqual([], Q.juger('v', 5, f(5), f(4))[0])
+    def test_fichier_absent(self):
+        import paquet as Q
+        self.assertEqual(2, len(Q.juger('v', 5, {}, {})[0]))
+    def test_autorisation_nouvelle_signalee(self): self.assertTrue(any('nouvelles autorisations' in x and 'camera' in x for x in self.juge(droits=['x', 'camera'])[1]))
+
+
 if __name__ == '__main__': unittest.main()

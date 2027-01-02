@@ -1,0 +1,59 @@
+name: Contrôle du paquet exact
+
+# Lot 4 : appelé par « Publier 666TV » après la construction. Les fichiers essayés ici sont, à l'octet près, ceux qui seront publiés.
+on:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+      code: { type: string, required: true }
+      officielle: { type: string, default: "", description: "version officielle de départ ; vide = la dernière" }
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  fiche:
+    name: Signature, numéro et contenu
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - &code
+        uses: actions/checkout@v4
+        with: { ref: "${{ github.sha }}", fetch-depth: 1 }
+      - &neuf
+        uses: actions/download-artifact@v4
+        with: { name: "paquet-${{ inputs.version }}", path: neuf }
+      - &officiel
+        name: La version officielle, telle que les Shield l'ont
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download ${{ inputs.officielle }} -R "$GITHUB_REPOSITORY" -p '*.apk' -D officiel && ls -l neuf officiel
+      - run: python3 securite/paquet.py fiche "${{ inputs.version }}" "${{ inputs.code }}" neuf officiel
+
+  essai:
+    name: Mise à jour simulée, Shield du ${{ matrix.s.nom }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        s: [{ nom: bas, abi: arm64-v8a }, { nom: haut, abi: armeabi-v7a }]
+    env: { ANDROID_AVD_HOME: /home/runner/avd }
+    steps:
+      - *code
+      - *neuf
+      - *officiel
+      - name: Android 11 simulé, capable de lire le vrai code des Shield
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME"; sudo apt-get update -qq; sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 >/dev/null
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-30;google_apis;x86_64"; (yes || true) | $SM/sdkmanager --licenses >/dev/null
+          for n in 1 2 3; do $SM/sdkmanager emulator platform-tools "$I" >/dev/null && break; sleep 60; done
+          echo no | $SM/avdmanager create avd -n shield -k "$I" -d tv_1080p
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup $ANDROID_HOME/emulator/emulator -avd shield -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -skip-adb-auth -memory 3072 -partition-size 4096 > emulateur.txt 2>&1 &
+          timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device
+          for n in $(seq 100); do [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15
+      - run: python3 securite/paquet.py essai ${{ matrix.s.abi }} "${{ inputs.version }}" "${{ inputs.code }}" neuf/*-${{ matrix.s.abi }}-release.apk officiel/*-${{ matrix.s.abi }}-release.apk
+      - if: always()
+        run: tail -20 emulateur.txt; $ANDROID_HOME/platform-tools/adb logcat -d -b crash | tail -60
