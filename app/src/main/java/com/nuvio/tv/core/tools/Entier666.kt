@@ -87,6 +87,24 @@ object Entier666 {
     /** Règle pure (testée) : moins de 1 Mo et aucun en-tête de vidéo → ce n'est pas un film, même si le serveur dit que c'est tout. */
     fun nothing(size: Long, content: Content): Boolean = content == Content.UNKNOWN && size < 1024L * 1024
 
+    /** Où est vraiment le film d'un enregistrement « terminé » ? */
+    enum class Lieu { DISQUE, DISTANT, PAS_UN_FILM, INCONNU }
+
+    /**
+     * 02/01/2027 (lot 4, David : « distinction fiable entre véritable enregistrement local et simple accès distant ») :
+     * lit le fichier lui-même, sans Internet et sans rien modifier. DISTANT : il ne contient qu'une adresse.
+     */
+    fun lieu(f: File): Lieu = runCatching {
+        if (!f.isFile) return Lieu.INCONNU
+        val head = f.inputStream().use { i -> ByteArray(64).let { b -> val n = i.read(b); if (n <= 0) ByteArray(0) else b.copyOf(n) } }
+        val c = content(f)
+        when {
+            isPlaylist(head) -> Lieu.DISTANT
+            f.length() == 0L || c == Content.NOT_VIDEO || nothing(f.length(), c) -> Lieu.PAS_UN_FILM
+            else -> Lieu.DISQUE
+        }
+    }.getOrDefault(Lieu.INCONNU)
+
     private fun isText(b: ByteArray): Boolean {
         val first = b.firstOrNull { it.toInt() !in setOf(9, 10, 13, 32) }?.toInt()?.toChar() ?: return false
         return first in "<{[" && b.all { it.toInt() >= 32 || it.toInt() in setOf(9, 10, 13) || it.toInt() < 0 }

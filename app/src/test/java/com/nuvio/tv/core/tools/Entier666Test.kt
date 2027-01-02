@@ -1,5 +1,6 @@
 package com.nuvio.tv.core.tools
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -94,5 +95,27 @@ class Entier666Test {
     @Test fun `ancien enregistrement coupe ou pas une video - a verifier`() {
         assertEquals("il manque un morceau", Entier666.doubt(2 * go, 2 * go, false, Entier666.Content.CUT))
         assertEquals("ce n'est pas une vidéo", Entier666.doubt(2 * go, 2 * go, false, Entier666.Content.NOT_VIDEO))
+    }
+
+    @Test fun `vrai film sur le disque ou simple adresse - lu dans le fichier, sans le toucher`() {
+        val d = java.nio.file.Files.createTempDirectory("lieu").toFile()
+        fun f(n: String, b: ByteArray) = java.io.File(d, n).apply { writeBytes(b) }
+        val mkv = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()) + ByteArray(2_000_000)
+        val cas = listOf(
+            f("film.mkv", mkv) to Entier666.Lieu.DISQUE,
+            f("gros.mkv", ByteArray(2_000_000) { 7 }) to Entier666.Lieu.DISQUE,          // format inconnu mais un vrai contenu
+            f("liste.mkv", "#EXTM3U\n#EXTINF:6,\nhttps://exemple.invalid/1.ts\n".repeat(3000).toByteArray()) to Entier666.Lieu.DISTANT,
+            f("adresse.mkv", "https://exemple.invalid/film.mkv".toByteArray()) to Entier666.Lieu.DISTANT,
+            f("court.mkv", "http://a.b".toByteArray()) to Entier666.Lieu.DISTANT,
+            f("page.mkv", "<html><body>expiré</body></html>".toByteArray()) to Entier666.Lieu.PAS_UN_FILM,
+            f("vide.mkv", ByteArray(0)) to Entier666.Lieu.PAS_UN_FILM,
+            java.io.File(d, "absent.mkv") to Entier666.Lieu.INCONNU
+        )
+        for ((x, attendu) in cas) {
+            val avant = if (x.exists()) x.readBytes() to x.lastModified() else null
+            assertEquals(x.name, attendu, Entier666.lieu(x))
+            if (avant != null) { assertArrayEquals(avant.first, x.readBytes()); assertEquals(avant.second, x.lastModified()) }
+        }
+        d.deleteRecursively()
     }
 }

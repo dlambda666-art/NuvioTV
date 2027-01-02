@@ -470,6 +470,18 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 "⚠ À vérifier : ${r.doubt}. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.",
                 color = Color(0xFFE8B04A), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)
             )
+            // 02/01/2027 : lu dans le fichier à l'ouverture du menu ; rien n'est modifié
+            var lieu666 by remember(r.id) { mutableStateOf<com.nuvio.tv.core.tools.Entier666.Lieu?>(null) }
+            LaunchedEffect(r.id) {
+                if (!far && r.status == Record666.Status.DONE) lieu666 = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nuvio.tv.core.tools.Entier666.lieu(r.file) }
+            }
+            when (lieu666) {
+                com.nuvio.tv.core.tools.Entier666.Lieu.DISQUE -> "💾 Le film est bien sur le disque" to RGrey
+                com.nuvio.tv.core.tools.Entier666.Lieu.DISTANT -> "🌐 Pas sur le disque : ce fichier ne contient qu'une adresse, lue par Internet" to Color(0xFFE8B04A)
+                com.nuvio.tv.core.tools.Entier666.Lieu.PAS_UN_FILM -> "⚠ Ce fichier ne contient pas de film" to Color(0xFFE8B04A)
+                com.nuvio.tv.core.tools.Entier666.Lieu.INCONNU -> "Fichier pas vérifiable (disque débranché ?)" to RGrey
+                null -> null
+            }?.let { (t, c) -> Text(t, color = c, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
             if (r.origin != null) Text("Fichier d'origine : ${r.origin}", color = RGrey, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             val ctx666 = LocalContext.current
             val tries666 = remember(r.id) { if (far) emptyList() else com.nuvio.tv.core.tools.Reessai666.traces(com.nuvio.tv.core.tools.AutoRecord666.suivi(ctx666, r.id)) }

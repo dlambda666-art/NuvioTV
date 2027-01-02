@@ -620,6 +620,7 @@ com.nuvio.tv.core.tools.Entier666Test | mp4 - index au debut ou a la fin, coupe 
 com.nuvio.tv.core.tools.Entier666Test | page d'erreur a la place du film
 com.nuvio.tv.core.tools.Entier666Test | petit clip a la place du film - a verifier
 com.nuvio.tv.core.tools.Entier666Test | termine seulement avec une preuve
+com.nuvio.tv.core.tools.Entier666Test | vrai film sur le disque ou simple adresse - lu dans le fichier, sans le toucher
 com.nuvio.tv.core.tools.FrankFree666Test | Frank via aiometadata (id prefixe) reconnu
 com.nuvio.tv.core.tools.FrankFree666Test | affiches de Frank remplacees, les autres gardees
 com.nuvio.tv.core.tools.FrankFree666Test | cannibal - liste Scary Only de Frank devient TMDB horreur + mot-cle cannibale, sortis en France
@@ -661,9 +662,11 @@ com.nuvio.tv.core.tools.LocalCatalogs666Test | un titre garde sa date de decouve
 com.nuvio.tv.core.tools.LocalCatalogs666Test | un titre trouve reste 30 jours meme s'il n'est plus dans les sources
 com.nuvio.tv.core.tools.Maj666Test | 13-12 numero de version lu dans dumpsys
 com.nuvio.tv.core.tools.Maj666Test | deja essaye il y a moins de 3 h - on attend
+com.nuvio.tv.core.tools.Maj666Test | enregistrement en cours la-bas - vu, et seulement lui
 com.nuvio.tv.core.tools.Maj666Test | film en cours la-haut, meme version ou plus recente - on n'envoie pas
 com.nuvio.tv.core.tools.Maj666Test | piege tube 32 bits - on envoie l'APK qui lui va
 com.nuvio.tv.core.tools.Maj666Test | plus recente ici, rien en cours la-haut - on envoie
+com.nuvio.tv.core.tools.Maj666Test | version d'essai, brouillon, introuvable ou GitHub muet - jamais envoyee
 com.nuvio.tv.core.tools.Memoire666Test | ce que la nouvelle copie doit savoir
 com.nuvio.tv.core.tools.Memoire666Test | copie lisible ou pas
 com.nuvio.tv.core.tools.Meteo666Test | pas de soleil quand il pleut ou que le ciel est couvert

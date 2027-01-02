@@ -32,6 +32,46 @@ object Maj666 {
     fun shouldPush(mine: Long, theirs: Long, theirPlaying: Boolean, lastTriedCode: Long, lastTriedAt: Long, now: Long): Boolean =
         mine > theirs && !theirPlaying && !(lastTriedCode == mine && now - lastTriedAt < 3 * 3600_000L)
 
+    /**
+     * 02/01/2027 (lot 4, David : « le déploiement automatique entre les deux Shield doit être bloqué avant tout essai ») —
+     * règle pure : cette version est-elle officiellement publiée ? [code] et [body] = réponse de GitHub pour sa publication.
+     * false : essai (« prerelease »), brouillon ou introuvable. null : GitHub n'a pas répondu, on ne sait pas.
+     * On n'envoie que sur un oui.
+     */
+    fun official(code: Int, body: String?): Boolean? = when (code) {
+        200 -> runCatching { org.json.JSONObject(body.orEmpty()).let { !it.getBoolean("draft") && !it.getBoolean("prerelease") } }.getOrNull()
+        404 -> false
+        else -> null
+    }
+
+    /** Règle pure (testée) : un enregistrement est-il en cours là-bas ? (« dumpsys activity services » du service d'enregistrement) */
+    fun recording(dumpsys: String): Boolean = Regex("""ServiceRecord\{[^}]*Record666Service""").containsMatchIn(dumpsys)
+
+    private const val ASK_MS = 10 * 60_000L
+
+    /** Un oui est retenu pour cette version ; un non ou un silence est redemandé au plus toutes les 10 min. */
+    private fun officialHere(context: Context, p: android.content.SharedPreferences, mine: Long, now: Long): Boolean {
+        if (p.getLong("official", 0L) == mine) return true
+        if (now - p.getLong("official_at", 0L) in 0 until ASK_MS) return false
+        p.edit().putLong("official_at", now).apply()
+        val answer = runCatching {
+            val url = java.net.URL("https://api.github.com/repos/${com.nuvio.tv.BuildConfig.GITHUB_OWNER}/${com.nuvio.tv.BuildConfig.GITHUB_REPO}/releases/tags/v${myName(context)}")
+            (url.openConnection() as java.net.HttpURLConnection).run {
+                connectTimeout = 15_000; readTimeout = 15_000
+                try { official(responseCode, if (responseCode == 200) inputStream.bufferedReader().readText() else null) } finally { disconnect() }
+            }
+        }.getOrNull()
+        if (answer == true) p.edit().putLong("official", mine).apply()
+        return answer == true
+    }
+
+    /** Dit une seule fois par version et par raison (le journal serait rempli chaque minute). */
+    private fun once(p: android.content.SharedPreferences, mine: Long, line: String): String? {
+        if (p.getString("held", null) == "$mine|$line") return null
+        p.edit().putString("held", "$mine|$line").putString("last", line).apply()
+        return line
+    }
+
     /** Règle pure (testée) : l'APK qui convient à l'autre Shield (64 bits si elle sait, sinon 32 bits). */
     fun pickAbi(theirAbis: List<String>): String? = when {
         "arm64-v8a" in theirAbis -> "arm64-v8a"
@@ -188,6 +228,9 @@ object Maj666 {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         if (!shouldPush(mine, theirs.code, theirs.playing, p.getLong("code", 0L), p.getLong("at", 0L), now)) return@withContext null
+        // version d'essai : jamais envoyée toute seule à l'autre Shield
+        if (!officialHere(context, p, mine, now)) return@withContext once(p, mine, "⏸ La ${myName(context)} n'est pas encore officielle : pas envoyée à l'autre Shield")
+        var busyRecording = false
         p.edit().putLong("code", mine).putLong("at", now).apply()
         val result = runCatching {
             Dadb.create(peer.host, ADB_PORT, keyPair(context)).use { d ->
@@ -198,8 +241,14 @@ object Maj666 {
                 val want = pickAbi(theirAbis) ?: myAbi(context)
                 val apk = if (want == myAbi(context)) File(context.applicationInfo.sourceDir)
                     else download(context, myName(context), want)
-                d.install(apk)
+                // 02/01/2027 : un enregistrement en cours là-bas n'est jamais interrompu (vérifié juste avant d'installer)
+                busyRecording = recording(d.shell("dumpsys activity services ${context.packageName}/com.nuvio.tv.core.tools.Record666Service").output)
+                if (!busyRecording) d.install(apk)
             }
+        }
+        if (busyRecording) {
+            p.edit().putLong("at", now - 3 * 3600_000L + 5 * 60_000L).apply()   // de nouveau dans 5 min
+            return@withContext once(p, mine, "⏸ L'autre Shield enregistre : la ${myName(context)} attend la fin")
         }
         val name = myName(context)
         // 12/12 (Rapports : « Broken pipe » alors que l'autre Shield s'ouvrait bien sur la nouvelle version) : la

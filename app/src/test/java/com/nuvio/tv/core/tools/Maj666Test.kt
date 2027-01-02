@@ -30,6 +30,25 @@ class Maj666Test {
         org.junit.Assert.assertNull(Maj666.pickAbi(emptyList()))
     }
 
+    // 02/01/2027 (lot 4) : réponses de GitHub pour la publication de cette version
+    private fun rel(draft: Boolean, pre: Boolean) = """{"tag_name":"v2.0.187","draft":$draft,"prerelease":$pre}"""
+
+    @Test fun `version d'essai, brouillon, introuvable ou GitHub muet - jamais envoyee`() {
+        assertTrue(Maj666.official(200, rel(false, false)) == true)
+        assertTrue(Maj666.official(200, rel(false, true)) == false)
+        assertTrue(Maj666.official(200, rel(true, false)) == false)
+        assertTrue(Maj666.official(404, null) == false)
+        for (c in listOf(403, 429, 500, 0)) org.junit.Assert.assertNull(Maj666.official(c, null))
+        for (b in listOf(null, "", "<html>", "{}", """{"draft":false}""")) org.junit.Assert.assertNull(Maj666.official(200, b))
+    }
+
+    @Test fun `enregistrement en cours la-bas - vu, et seulement lui`() {
+        assertTrue(Maj666.recording("ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  * ServiceRecord{9c1 u0 com.nuvio.tv/.core.tools.Record666Service}\n    isForeground=true"))
+        assertFalse(Maj666.recording("ACTIVITY MANAGER SERVICES (dumpsys activity services)\n  (nothing)"))
+        assertFalse(Maj666.recording("  * ServiceRecord{9c1 u0 com.nuvio.tv/.core.wake.GardeService}\n No services match: com.nuvio.tv/com.nuvio.tv.core.tools.Record666Service"))
+        assertFalse(Maj666.recording(""))
+    }
+
     @Test
     fun `13-12 numero de version lu dans dumpsys`() {
         org.junit.Assert.assertEquals(1291L, Maj666.parseVersionCode("    versionCode=1291 minSdk=24 targetSdk=35"))
