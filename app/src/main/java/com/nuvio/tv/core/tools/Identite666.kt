@@ -22,6 +22,10 @@ object Identite666 {
     /** Ce qui suit le titre quand le fichier ne porte pas d'année. */
     private val TECH = Regex("""\d{3,4}p|4k|uhd|multi|vff|vfq|vf2|vfi|vf|vof|vostfr|truefrench|french|web|webrip|webdl|bluray|bdrip|brrip|hdlight|x26[45]|h26[45]|hevc|proper|repack|imax|extended|unrated|custom""")
     private val HARD = Regex("""\d{3,4}p|4k|uhd|web|webrip|webdl|bluray|bdrip|brrip|hdlight|x26[45]|h26[45]|hevc""")
+    private val LANG = Regex("""multi|vff|vfq|vf2|vfi|vf|vof|vostfr|truefrench|french""")
+    private val ARTICLES = setOf("the", "a", "an", "le", "la", "les", "un", "une", "l")
+    /** Les galas (WWE, UFC) : TMDB et les fichiers ne les nomment jamais pareil ; ils gardent leurs propres règles. */
+    private val GALA = Regex("""(?i)\b(WWE|NXT|UFC|AEW)\b""")
     /** Petits mots et marques d'édition qui ne changent pas le film. */
     private val EDITION = setOf("extended", "unrated", "uncut", "remastered", "imax", "theatrical", "director", "directors", "cut", "version", "longue", "proper", "repack", "custom") +
         setOf("multi", "vff", "vfq", "vf2", "vfi", "vf", "vof", "vostfr", "truefrench", "french")
@@ -37,7 +41,9 @@ object Identite666 {
     fun fileTitles(name: String): List<Pair<List<String>, Int?>> {
         val w = words(clean(name))
         fun title(end: Int): List<List<String>> = w.take(end).let { t ->
-            listOf(t.dropLastWhile { it in EDITION }.ifEmpty { t }, t, t.indexOfFirst { HARD.matches(it) }.let { k -> if (k > 0) t.take(k).dropLastWhile { it in EDITION }.ifEmpty { t } else t }).distinct()
+            listOf(t.dropLastWhile { it in EDITION }.ifEmpty { t }, t, t.indexOfFirst { HARD.matches(it) }.let { k -> if (k > 0) t.take(k).dropLastWhile { it in EDITION }.ifEmpty { t } else t },
+                // la langue écrite avant l'année : « Film.FRENCH.HDR.2026 » (le dernier mot de langue, pas le « French » d'un titre)
+                t.indexOfLast { LANG.matches(it) }.let { k -> if (k > 0) t.take(k).dropLastWhile { it in EDITION }.ifEmpty { t } else t }).filterNot { it.size == 1 && it[0] in ARTICLES }.distinct()
         }
         val byYear = w.indices.filter { it > 0 && YEAR.matches(w[it]) }.flatMap { y -> title(y).map { it to w[y].toInt() } }
         if (byYear.isNotEmpty()) return byYear
@@ -74,6 +80,7 @@ object Identite666 {
 
     /** Garde l'ordre ; retire les autres films ; les noms inconnus passent en dernier, signalés. */
     suspend fun sort(list: List<Stream>, imdbId: String?, titles: Collection<String>, ask: suspend (String) -> Pair<Int, List<Fiche>>? = { tmdb(imdbId, it) }): List<Choix> {
+        if (titles.any { GALA.containsMatchIn(it) }) return list.map { Choix(it, null) }
         val good = ArrayList<Choix>(); val last = ArrayList<Choix>()
         val seen = HashMap<String, Avis>()
         for (s in list) {

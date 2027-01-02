@@ -38,7 +38,7 @@ class Identite666Test {
         val t = setOf("Runner", "Le Transport", "L'Été & la mer", "Mission: Impossible - The Final Reckoning", "1984", "The Cut")
         for (f in listOf("Runner.2026.VFQ.1080p.WEB", "Le.Transport.2026.FRENCH.1080p.WEB.mkv", "Le Transport (2026) MULTi VF 1080p", "L.Ete.et.la.mer.2026.VFF.1080p",
             "Mission.Impossible.The.Final.Reckoning.2025.MULTi.VFQ.1080p", "Runner.EXTENDED.2026.VFF.1080p", "Runner.FRENCH.1080p.WEB.2026", "Runner.TRUEFRENCH.1080p.WEB",
-            "1984.1984.FRENCH.1080p", "The.Cut.2026.VFQ.1080p", "[ www.site.com ] Runner.2026.FRENCH.1080p"))
+            "1984.1984.FRENCH.1080p", "Runner.FRENCH.HDR.2026.1080p.WEB", "Runner.MULTi.VFQ.AMZN.2026.1080p.WEB", "The.Cut.2026.VFQ.1080p", "[ www.site.com ] Runner.2026.FRENCH.1080p"))
             assertEquals(f, listOf(f to null), run(9, t, f, tmdb = emptyList()))
     }
 
@@ -52,6 +52,11 @@ class Identite666Test {
         assertEquals(listOf(rare to null), run(9, setOf("Runner"), rare, tmdb = listOf(Identite666.Fiche(9, listOf("La Course folle"), 2026))))
         // même nom, mais vingt ans plus tôt : ce n'est pas une preuve contre lui
         assertEquals(1, run(9, setOf("Runner"), rare, tmdb = listOf(Identite666.Fiche(3, listOf("La Course folle"), 2006))).size)
+    }
+
+    @Test fun `galas WWE et UFC - rien ne change`() {
+        for ((t, f) in listOf("WWE Survivor Series: WarGames 2026" to "WWE.Survivor.Series.2026.FRENCH.1080p.WEB-HEEL", "UFC 300: Pereira vs Hill" to "UFC.300.2026.12.20.FRENCH.1080p.WEB"))
+            assertEquals(listOf(f to null), run(9, setOf(t), f, tmdb = listOf(Identite666.Fiche(3, listOf("WWE Survivor Series"), 2025))))
     }
 
     @Test fun `origine - nom et cavalier, jamais de lien ni de cle`() {
