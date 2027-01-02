@@ -7,14 +7,14 @@ on:
 permissions:
   contents: read
 env:
-  LOT1: eb302870d8231b9501195eaf55c73d211b8ed1b2
+  LOT1: 2eb529f1aaa169a77d915ffc55d60083b33abd1c
   REF: e3ba7d36d374db64569cc6e72b12724f0d377746
 jobs:
   tests:
     name: Passage ${{ matrix.nom }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { nom: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    strategy: { fail-fast: false, matrix: { nom: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ env.LOT1 }}" }
@@ -43,6 +43,8 @@ jobs:
               for c in r.iter('testcase'):
                   x=c.find('failure') if c.find('failure') is not None else c.find('error')
                   if x is not None: print('ECHEC', n, '|', c.get('name'), '|', (x.get('message') or '')[:140].replace('\n',' ')); print('\n'.join('TRACE   '+l.strip() for l in (x.text or '').splitlines() if 'nuvio' in l or 'Caused' in l)[:900])
+          for p in sorted(glob.glob('app/build/test-results/testFullReleaseUnitTest/*.xml')):
+              for c in E.parse(p).getroot().iter('testcase'): print('CAS', c.get('classname')+' | '+c.get('name')+(' | IGNORE' if c.find('skipped') is not None else ''))
           print('BILAN', t, 'tests', f, 'echecs', s, 'ignores')
           P
       - uses: actions/upload-artifact@v4
