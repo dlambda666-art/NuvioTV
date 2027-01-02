@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         v:
-          - { nom: c185, ref: 8fdd53302aa90d5340393df680affea21d604a4c, sortes: "v185:2.0.185:9001 recul185:2.0.187:9003 recul185b:2.0.189:9005" }
-          - { nom: c186, ref: e3ba7d36d374db64569cc6e72b12724f0d377746, sortes: "v186:2.0.186:9002 avant186:2.0.188:9004" }
-          - { nom: c184, ref: ad7274a58af80ad56cac9a7ab12b10cbadd4117e, sortes: "recul184:2.0.187:9003 recul184b:2.0.189:9005" }
+          - { nom: c5, ref: 5c0a44b1b0f21d61354114474b12a13ce5721c78, sortes: "v5:2.0.187:9003 v5b:2.0.189:9005" }
+          - { nom: c186, ref: e3ba7d36d374db64569cc6e72b12724f0d377746, sortes: "v186:2.0.186:9002 recul186:2.0.188:9004 recul186b:2.0.190:9006" }
+          - { nom: c185, ref: 8fdd53302aa90d5340393df680affea21d604a4c, sortes: "recul185:2.0.188:9004 recul185b:2.0.190:9006" }
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.v.ref }}" }
@@ -38,7 +38,7 @@ jobs:
   shield:
     name: Retour arrière ${{ matrix.g }}
     needs: appli
-    strategy: { fail-fast: false, matrix: { g: [recul185, recul184] } }
+    strategy: { fail-fast: false, matrix: { g: [recul186, recul185] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { ANDROID_AVD_HOME: /home/runner/avd, ANDROID_USER_HOME: /home/runner/.android }
@@ -57,9 +57,9 @@ jobs:
           mkdir -p $HOME/.android; [ -f $HOME/.android/adbkey ] || $ANDROID_HOME/platform-tools/adb keygen $HOME/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server; ls -l $HOME/.android /dev/kvm; $ANDROID_HOME/emulator/emulator -list-avds; $ANDROID_HOME/emulator/emulator -accel-check || true
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30
-          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in v185 v186 ${{ matrix.g }} avant186 ${{ matrix.g }}b; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); for a in v186 v5 v5b ${{ matrix.g }} ${{ matrix.g }}b; do python3 essai/diagnostic.py $a.apk d.apk; $B/zipalign -f -p 4 d.apk $a.apk; $B/aapt2 dump badging $a.apk | grep -i 'debuggable\|^package'; $B/apksigner sign --ks k.jks --ks-pass pass:android $a.apk; done; rm k.jks; ls -l *.apk
       - name: Essai
-        run: python3 -u essai/shield.py recul ${{ matrix.g }}
+        run: python3 -u essai/shield.py recul5 ${{ matrix.g }}
       - name: Journal du simulateur
         if: always()
         run: tail -60 resultats/emulateur.txt || true

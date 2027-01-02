@@ -441,6 +441,61 @@ def s_recul():
         key(k)
     key('DPAD_CENTER',25); ok('une sauvegarde de la 2.0.186 se restaure avec l’ancien code',marked()); b=disque(); ok('films intacts après cette restauration',all(b.get(k)==v for k,v in films(a).items())); stop()
 
+def s_recul5():
+    """N° 13 : 2.0.186 -> future version (lot 5) -> ancien code sous un numéro supérieur -> future version. Frank est l'écran d'accueil."""
+    global U
+    import struct
+    vieux=sys.argv[2]; bx=lambda t,n: struct.pack('>I',n)+t+bytes(n-8)
+    def maj(a): r=adb('install','-r',f'{a}.apk',t=300); info(f'installation {a} : {r.splitlines()[-1][:200] if r else "?"}'); return 'Success' in r
+    def ver(): return ' '.join(re.findall(r'version(?:Name|Code)=\S+',sh(f'dumpsys package {P}'))[:2])
+    MAISON=lambda:sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').splitlines()[-1]
+    DEVANT=lambda:sh('dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"')
+    def maison(q): m=MAISON(); ok(f'{q} : Frank est toujours l’écran d’accueil',m.startswith(P+'/'),m)
+    def bouton(q):
+        sh('am start -a android.settings.SETTINGS'); time.sleep(5); avant=DEVANT(); key('HOME',8); d=DEVANT(); ok(f'{q} : le bouton Accueil ouvre Frank',P+'/' in d,(avant,d))
+    info(f'=== 21. Retour arrière depuis la future version vers {vieux}'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); info('accueil d’origine : '+MAISON()); maj('v186'); start(15); accueil()
+    info('accueil choisi : '+sh(f'cmd package set-home-activity {P}/.MainActivity')); time.sleep(3); maison('2.0.186'); stop(); mark(); F=usbfiles(); R=random.Random(21); RATE[0]=15_000_000
+    noms=('Jamais vu.mkv','Garde.mkv','Vu il y a 2 h.mkv','Élite S01E05.mkv')
+    for i,n in enumerate(noms): FILMS[f'm{i}']=R.randbytes((6+i)*1_000_000+R.randint(1,9999))
+    FILMS['clip']=bx(b'ftyp',32)+bx(b'moov',2000)+bx(b'mdat',3_000_000); FILMS['vieux']=R.randbytes(5_000_000)
+    def r(i,n,film,**k): x=rec(i,n.rsplit('.',1)[0],film,k.pop('status','QUEUED')); x.update(k); return x
+    setindex([r(f'tt{10+i}',n,f'm{i}') for i,n in enumerate(noms)]+[r('tt20','Clip louche.mkv','clip',announced=4*1024**3,safeBytes=0),r('tt30','Ancien.mkv','vieux')]); start(5); ok('6 fichiers enregistrés par la 2.0.186',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    setlong({'last_backup':now()-30*3600000}); start(40); stop()
+    ok('passage à la future version',maj('v5')); info(ver()); maison('future version'); start(40); accueil(); bouton('future version'); stop()
+    RATE[0]=2_000_000; setindex((index() or [])+[r('tt21','Coupé.mkv','B')]); start(5); ok('un enregistrement coupé en route',waitfor(lambda:fsize(f'{F}/Coupé.mkv.part')>12_000_000,60)); stop(); part=fsize(f'{F}/Coupé.mkv.part')
+    t=now(); l=index()
+    for x in l:
+        if x['id']=='tt10': x['origin']='Jamais.vu.2026.TRUEFRENCH.1080p.mkv · Lumio666'
+        if x['id']=='tt11': x['keep']=True
+        if x['id']=='tt12': x['watchedAt']=t-2*3600000
+        if x['id']=='tt13': x['nameDoubt']='le fichier s’appelle « autre nom »'; x['doubt']='le fichier s’appelle « autre nom »'; x['checked']=True; x['watchedAt']=t-60*3600000
+        if x['id']=='tt20': x['watchedAt']=t-60*3600000
+        # l'ancien fichier incomplet mis de côté par un nouvel essai automatique
+        if x['id']=='tt30': x.update(id='tt30_averifier_1',status='FAILED',error='Fichier incomplet',auto=True,watchedAt=t-60*3600000)
+    l.append(r('tt31','Film en échec.mkv','m0',status='FAILED',error='Lien expiré',auto=True,addedAt=t-3600000)); setindex(l)
+    suivi=json.dumps([dict(id='tt31',name='Film en échec',first=t,next=t+36*3600000,tries=3,pannes=0,launched=False,ended='',bad=['x.mkv · Lumio666'],log=[dict(at=t,w='essai 3/28 : aucun lien trouvé')])],ensure_ascii=False)
+    import xml.sax.saxutils as su
+    x=cat(f'{D}/shared_prefs/666tv_auto_rec.xml').decode(errors='replace') or "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>"; x=x.replace('<map />','<map>\n</map>'); x=re.sub(r'\s*<string name="films_retry">.*?</string>','',x,flags=re.S); push(x.replace('</map>','    <string name="films_retry">'+su.escape(suivi,{'"':'&quot;'})+'</string>\n</map>'),f'{D}/shared_prefs/666tv_auto_rec.xml')
+    SUIVI=lambda:prefs('666tv_auto_rec').get('films_retry','')
+    for j in range(3): older(25); RATE[0]=1000; start(40); stop()
+    places('état sous la future version'); L=lambda:{x['id']:(x['contentName'],x['status'],x['keep'],x.get('watchedAt',0)) for x in (index() or [])}
+    a=disque(); g=reglages(); n0=L(); s0=SUIVI(); info(f'{len(a)} fichiers, {len(g)} réglages, {len(n0)} fiches : {n0}'); ok('suivi des nouveaux essais bien posé','essai 3/28' in s0,s0[:200])
+    films=lambda d:{k:v for k,v in d.items() if k.endswith('.mkv')}; sauv=lambda d:{k:v for k,v in d.items() if 'Sauvegardes' in k}
+    def compare(q):
+        b=disque(); fa=films(a); sa,sb=sauv(a),sauv(b); ok(f'{q} : tous les films intacts, louches et ancien fichier incomplet compris ({len(fa)})',all(b.get(k)==v for k,v in fa.items()),[k for k,v in fa.items() if b.get(k)!=v]); ok(f'{q} : sauvegardes intactes ({len(sa)})',all(sb.get(k)==v for k,v in sa.items()),[k for k in sa if sb.get(k)!=sa[k]])
+        h=reglages(); perdu=sorted(k for k in g if k not in h); change=sorted(k for k in g if k in h and h[k]!=g[k]); ok(f'{q} : réglages d’essai présents',marked()); info(f'{q} : réglages disparus {perdu[:25]} ({len(perdu)}) · changés {change[:25]} ({len(change)})'); m=L(); man=[i for i in n0 if i not in m]; ok(f'{q} : aucune fiche perdue',not man,(man,m)); ok(f'{q} : titres, « Garder » et « Vu » inchangés',all((m[i][0],m[i][2],m[i][3])==(n0[i][0],n0[i][2],n0[i][3]) for i in n0 if i in m),m); info(f'{q} : états changés {[(i,n0[i][1],m[i][1]) for i in n0 if i in m and m[i][1]!=n0[i][1]]} · à vérifier {[(x["id"],x["doubt"]) for x in (index() or []) if x.get("doubt")]} · suivi des essais {"gardé" if SUIVI()==s0 else "changé"}'); maison(q)
+    ok('ancien code installé par-dessus, sous un numéro supérieur',maj(vieux)); info(ver()); b=disque(); ok('juste après l’installation : disque identique',b==a,[k for k in a if b.get(k)!=a[k]]); ok('juste après l’installation : réglages identiques',reglages()==g); maison('juste après l’installation')
+    start(90); ok('Frank s’ouvre, sans fenêtre de restauration',pid() and not dialog(),texts()[:6]); accueil(); compare('ancien code, 1re ouverture'); bouton('ancien code')
+    time.sleep(330); ok('Frank toujours ouvert après 7 min',pid()); compare('ancien code, 7 min'); stop(); RATE[0]=15_000_000
+    HITS.clear(); start(5); fini=waitfor(lambda:(L().get('tt21') or (0,0))[1]=='DONE',150); ok('l’enregistrement coupé se termine avec l’ancien code, sans repartir de zéro',fini and fsha(f'{F}/Coupé.mkv')==sha(FILMS['B']) and min([h[1] for h in HITS if '/B' in h[0]] or [0])>0,(L().get('tt21'),[h for h in HITS if '/B' in h[0]][:5],part)); stop()
+    adb('reboot'); time.sleep(20); ready(); U=usb(); time.sleep(45); info('devant après le redémarrage, sans rien toucher : '+DEVANT()); ok('après redémarrage, Frank s’ouvre tout seul',P+'/' in DEVANT(),DEVANT()); start(30); accueil(); compare('ancien code, après redémarrage'); stop()
+    info('— une installation pendant un enregistrement'); FILMS['D']=R.randbytes(60_000_000); RATE[0]=1_500_000; setindex((index() or [])+[r('tt22','En cours.mkv','D')]); start(5); ok('enregistrement en cours',waitfor(lambda:fsize(f'{F}/En cours.mkv.part')>10_000_000,60)); ok('future version installée en plein enregistrement',maj('v5b')); info(ver()); RATE[0]=15_000_000; maison('installation en plein enregistrement'); time.sleep(20); info('devant, sans rien toucher : '+DEVANT()); start(10); ok('l’enregistrement interrompu par l’installation se termine, fichier exact',waitfor(lambda:(L().get('tt22') or (0,0))[1]=='DONE',150) and fsha(f'{F}/En cours.mkv')==sha(FILMS['D']),L().get('tt22')); accueil(); compare('de nouveau la future version'); stop()
+    ok('remise de l’ancien code, encore au-dessus',maj(vieux+'b')); stop(); usine(); maison('réglages effacés'); ok('réglages vides',not marked()); start(5); ok('l’ancien code propose la sauvegarde',waitdialog())
+    for k in ('DPAD_RIGHT','DPAD_LEFT','DPAD_UP'):
+        if any(x.lower()=='restaurer' and f=='true' for x,f in texts()): break
+        key(k)
+    key('DPAD_CENTER',25); ok('une sauvegarde de la future version se restaure avec l’ancien code',marked()); b=disque(); ok('films intacts après cette restauration',all(b.get(k)==v for k,v in films(a).items())); maison('après restauration'); stop()
+
 def s_faux():
     """02/01/2027 : une liste de lecture à la place du film ; fiches d'avant gardées ; origine écrite."""
     for app in ('reference-2.0.183','lot1'):
