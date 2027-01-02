@@ -104,15 +104,7 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
 """.trim()
 
     /** Règle pure (testée) : lit la réponse de Claude (tolère un bloc ```json). Null si illisible. */
-    fun parseAnswer(text: String): Answer? = if (sansDiagnostic(text)) null else strictAnswer(text) ?: looseAnswer(text)
-
-    /** 02/01/2027 : réponse bien formée mais au diagnostic vide : pas de réponse, et surtout pas un bout de code à l'écran. */
-    private fun sansDiagnostic(text: String): Boolean {
-        val clean = text.replace(Regex("""```[a-zA-Z]*"""), "").trim()
-        if (Regex("""\W*diagnostic\W*""").matches(clean)) return true
-        if (!clean.startsWith("{") || !clean.endsWith("}")) return false
-        return runCatching { JSONObject(clean) }.getOrNull()?.let { it.isNull("diagnostic") || it.optString("diagnostic").isBlank() } ?: false
-    }
+    fun parseAnswer(text: String): Answer? = strictAnswer(text) ?: looseAnswer(text)
 
     private fun strictAnswer(text: String): Answer? = runCatching {
         val start = text.indexOf('{'); val end = text.lastIndexOf('}')
