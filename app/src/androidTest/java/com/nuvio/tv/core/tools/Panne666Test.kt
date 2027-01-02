@@ -393,7 +393,7 @@ class Panne666Test {
         fun intacts(q: String) { assertTrue("$q : ancien fichier", ancien.readBytes().contentEquals(a0)); assertTrue("$q : fichier à vérifier", douteux.readBytes().contentEquals(d0)); assertEquals("$q : sa fiche", "0 Mo au lieu de 8,7 Go", items.value.single { it.id == "tt7000001" }.doubt) }
         suspend fun fini(): Record666.Rec { repeat(120) { val r = items.value.firstOrNull { it.id == film }; if (r != null && r.status != Record666.Status.QUEUED && r.status != Record666.Status.RUNNING) return r; kotlinx.coroutines.delay(1_000) }; error("pas fini : ${items.value}") }
 
-        AutoRecord666::class.java.getDeclaredField("essaiDroit")   // existe toujours
+        try {
         auto.essaiDroit = { AutoRecord666.Droit.OUI }
         essai("panne", t0); assertEquals("une panne ne compte pas", 0, suivi().tries); assertTrue(suivi().nextAt <= t0 + h)
         essai("vide", t0 + h); assertEquals("une vraie réponse compte", 1, suivi().tries); intacts("sans lien")
@@ -408,10 +408,12 @@ class Panne666Test {
         essai("vide", t0 + 28 * h); assertTrue(suivi().log.last().what, suivi().log.last().what.startsWith("échec")); assertEquals(2, suivi().tries)
         // le MÊME lien donne maintenant le vrai film
         essai("film", t0 + 40 * h); val r2 = fini(); say("film → ${r2.status} · ${File(r2.path).name} · ${File(r2.path).length()} octets · ${r2.origin}")
-        assertEquals(Record666.Status.DONE, r2.status); assertTrue("entier", File(r2.path).readBytes().contentEquals(vraiFilm)); assertEquals(null, r2.doubt); intacts("film récupéré")
+        assertEquals(Record666.Status.DONE, r2.status); assertTrue("entier", File(r2.path).readBytes().contentEquals(vraiFilm)); assertEquals("3 Mo seulement : signalé, c'est voulu", "tout petit fichier (2 Mo)", r2.doubt); intacts("film récupéré")
         essai("film", t0 + 60 * h); assertEquals("plus rien après la réussite", 0, asked.size); assertEquals(3, suivi().tries)
         assertEquals("un seul bon enregistrement", 1, items.value.count { it.status == Record666.Status.DONE && it.contentId == film })
         suivi().log.forEach { say("trace : ${it.what}") }; items.value.forEach { say("fiche : ${it.id} ${it.status} ${File(it.path).name}") }
-        auto.essaiDroit = null; p.edit().remove("films_retry").commit(); File(r2.path).delete(); ancien.delete(); douteux.delete(); items.value = emptyList()
+        } finally {
+            auto.essaiDroit = null; p.edit().remove("films_retry").commit(); items.value.forEach { File(it.path).delete() }; ancien.delete(); douteux.delete(); items.value = emptyList()
+        }
     }
 }
