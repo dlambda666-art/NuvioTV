@@ -1575,7 +1575,7 @@ open class MainActivity : ComponentActivity() {
                                                             .filter { com.nuvio.tv.core.tools.LocalCatalogs666.isRecordableFilm(com.nuvio.tv.core.tools.LocalCatalogs666.releaseDate(it.id), today666) }
                                                             .map { com.nuvio.tv.core.tools.VfWatcher666.Found(it.id, it.name, it.poster) }
                                                     }
-                                                    if (fresh.isNotEmpty()) autoRecord666.offerFilms(fresh)
+                                                    if (fresh.isNotEmpty()) autoRecord666.offerWeek(fresh)
                                                     // et ce qui attend déjà mais date d'avant 2025 sort de la file
                                                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                         autoRecord666.filmsPending().forEach { f ->

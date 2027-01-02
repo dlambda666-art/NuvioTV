@@ -63,7 +63,7 @@ object Entier666 {
                     val size = (0..3).fold(0L) { a, i -> a or ((head[4 + i].toLong() and 0xFF) shl (8 * i)) }
                     if (size + 8 > len) Content.CUT else Content.UNKNOWN
                 }
-                isText(head) || isArchive(head) -> Content.NOT_VIDEO
+                isPlaylist(head) || isText(head) || isArchive(head) -> Content.NOT_VIDEO
                 else -> Content.UNKNOWN
             }
         }
@@ -74,6 +74,18 @@ object Entier666 {
     /** rar, zip, 7z, gz : jamais une vidéo. */
     private fun isArchive(b: ByteArray) = starts(b, 0x52, 0x61, 0x72, 0x21, 0x1A, 0x07) || starts(b, 0x50, 0x4B, 0x03, 0x04) ||
         starts(b, 0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C) || starts(b, 0x1F, 0x8B, 0x08)
+
+    /**
+     * 02/01/2027 (Avengers : « 0 Mo au lieu de 8,7 Go », lu par internet) : une liste de lecture ou un fichier qui ne
+     * contient qu'une adresse. Le lecteur sait l'ouvrir, mais le film n'est pas sur le disque.
+     */
+    private fun isPlaylist(b: ByteArray): Boolean {
+        val t = String(b, Charsets.ISO_8859_1).removePrefix("\u00EF\u00BB\u00BF").trimStart().lowercase()
+        return listOf("#extm3u", "#extinf", "#ext-x-", "[playlist]", "[internetshortcut]", "[reference]", "http://", "https://", "magnet:", "rtsp://").any { t.startsWith(it) }
+    }
+
+    /** Règle pure (testée) : moins de 1 Mo et aucun en-tête de vidéo → ce n'est pas un film, même si le serveur dit que c'est tout. */
+    fun nothing(size: Long, content: Content): Boolean = content == Content.UNKNOWN && size < 1024L * 1024
 
     private fun isText(b: ByteArray): Boolean {
         val first = b.firstOrNull { it.toInt() !in setOf(9, 10, 13, 32) }?.toInt()?.toChar() ?: return false

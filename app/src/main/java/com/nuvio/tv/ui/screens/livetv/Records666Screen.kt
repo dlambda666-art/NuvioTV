@@ -464,6 +464,7 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 "⚠ À vérifier : ${r.doubt}. Regarde si c'est le bon. Sinon, relance depuis la liste des liens : celui-ci reste à côté.",
                 color = Color(0xFFE8B04A), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)
             )
+            if (r.origin != null) Text("Fichier d'origine : ${r.origin}", color = RGrey, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(16.dp))
             var firstUsed = false
             fun Modifier.firstOnce(): Modifier = if (!firstUsed) { firstUsed = true; this.focusRequester(first) } else this

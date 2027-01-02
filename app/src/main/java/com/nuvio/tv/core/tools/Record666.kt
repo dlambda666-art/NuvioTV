@@ -91,7 +91,11 @@ object Record666 {
         /** 01/01 (lot 2) : pourquoi ce fichier est « à vérifier » (null = rien à signaler). Jamais effacé tout seul. */
         val doubt: String? = null,
         /** 01/01 (lot 2) : le contenu du fichier a été contrôlé. */
-        val checked: Boolean = false
+        val checked: Boolean = false,
+        /** 02/01/2027 : nom d'origine du fichier et cavalier (jamais de lien ni de clé). */
+        val origin: String? = null,
+        /** 02/01/2027 : le nom du fichier n'est pas un nom connu du film → « à vérifier » une fois fini. */
+        val nameDoubt: String? = null
     ) {
         val file: File get() = File(path)
         val partFile: File get() = File("$path.part")
@@ -348,7 +352,9 @@ object Record666 {
         val size: Long?,
         val poster: String?,
         val backdrop: String?,
-        val logo: String?
+        val logo: String?,
+        val origin: String? = null,
+        val nameDoubt: String? = null
     )
 
     /** Ajoute à la file et démarre. Renvoie un message à afficher. */
@@ -393,7 +399,7 @@ object Record666 {
             posterUrl = r.poster, backdropUrl = r.backdrop, logoUrl = r.logo, total = r.size ?: -1,
             status = Status.QUEUED, error = null, addedAt = System.currentTimeMillis(), usb = place.usb, auto = auto,
             serverTotal = if (same) old?.serverTotal ?: 0L else 0L, fromZero = !same, safeBytes = if (same) old?.safeBytes ?: 0L else 0L,
-            announced = r.size?.coerceAtLeast(0) ?: 0L
+            announced = r.size?.coerceAtLeast(0) ?: 0L, origin = r.origin?.ifBlank { null }, nameDoubt = r.nameDoubt
         )
         if (old != null && old.path != path) eraseLater(listOf(old.partFile))   // autre extension : l'ancien morceau ne sert plus
         update(context) { list ->
@@ -557,7 +563,8 @@ object Record666 {
      * lien neuf (1080p VF sûre, en cache ⚡), au lieu de demander de relancer à la main. Branché par
      * l'enregistrement auto au démarrage. Renvoie l'url et les en-têtes, ou null.
      */
-    @Volatile var relinker: (suspend (Rec) -> Pair<String, Map<String, String>>?)? = null
+    class Lien(val url: String, val headers: Map<String, String>, val origin: String? = null, val nameDoubt: String? = null)
+    @Volatile var relinker: (suspend (Rec) -> Lien?)? = null
     private const val MAX_RELINKS = 3
     private const val RELINK_TIMEOUT_MS = 240_000L
     private const val MAX_DEFERS = 3
@@ -707,9 +714,9 @@ object Record666 {
                     return Status.QUEUED to DEFER_666
                 }
                 if (fresh == null) note(rec.id, rec.partFile.length(), total, "Pas de lien neuf pour l'instant : nouvel essai…")
-                if (fresh != null && fresh.first != rec.url) {
-                    val newRec = rec.copy(url = fresh.first, headers = fresh.second, total = 0L, serverTotal = 0L, fromZero = true, safeBytes = 0L, announced = 0L)
-                    update(context) { l -> l.map { if (it.id == newRec.id) it.copy(url = newRec.url, headers = newRec.headers, total = 0L, serverTotal = 0L, fromZero = true, announced = 0L) else it } }
+                if (fresh != null && fresh.url != rec.url) {
+                    val newRec = rec.copy(url = fresh.url, headers = fresh.headers, total = 0L, serverTotal = 0L, fromZero = true, safeBytes = 0L, announced = 0L, origin = fresh.origin, nameDoubt = fresh.nameDoubt)
+                    update(context) { l -> l.map { if (it.id == newRec.id) it.copy(url = newRec.url, headers = newRec.headers, total = 0L, serverTotal = 0L, fromZero = true, announced = 0L, origin = newRec.origin, nameDoubt = newRec.nameDoubt) else it } }
                     // autre fichier : on repart de zéro
                     rec = fromZero(context, newRec) ?: return Status.FAILED to OLD_PART
                     total = 0L
@@ -828,10 +835,10 @@ object Record666 {
             Entier666.Verdict.INCOMPLETE, Entier666.Verdict.CONFIRM -> return null
             Entier666.Verdict.CUT -> return Status.FAILED to CUT_VIDEO
             Entier666.Verdict.NOT_VIDEO -> return Status.FAILED to NOT_VIDEO
-            Entier666.Verdict.DONE -> Unit
+            Entier666.Verdict.DONE -> if (Entier666.nothing(size, content)) return Status.FAILED to NOT_VIDEO
         }
         // 01/01 (lot 2) : entier mais louche (petit clip à la place du film…) → gardé, signalé « à vérifier »
-        val doubt = Entier666.doubt(size, rec.announced, rec.episode != null, content)
+        val doubt = listOfNotNull(Entier666.doubt(size, rec.announced, rec.episode != null, content), rec.nameDoubt).joinToString(" ; ").ifBlank { null }
         // la taille est retenue avant de renommer : au démarrage suivant, le fichier est recontrôlé
         update(context) { l -> l.map { if (it.id == rec.id && it.addedAt == rec.addedAt) it.copy(serverTotal = size, total = size, safeBytes = size, doubt = doubt, checked = true) else it } }
         return if (rec.partFile.renameTo(rec.file)) Status.DONE to null else Status.FAILED to "Impossible de finir le fichier"
@@ -891,6 +898,7 @@ object Record666 {
                 if (r.announced > 0) put("announced", r.announced)
                 r.doubt?.let { put("doubt", it) }
                 if (r.checked) put("checked", true)
+                r.origin?.let { put("origin", it) }; r.nameDoubt?.let { put("nameDoubt", it) }
             })
         }
     }
@@ -914,7 +922,8 @@ object Record666 {
                 watchedAt = o.optLong("watchedAt"), keep = o.optBoolean("keep"), auto = o.optBoolean("auto"),
                 serverTotal = o.optLong("serverTotal"), fromZero = o.optBoolean("fromZero"),
                 safeBytes = o.optLong("safeBytes", -1),
-                announced = o.optLong("announced"), doubt = s("doubt"), checked = o.optBoolean("checked")
+                announced = o.optLong("announced"), doubt = s("doubt"), checked = o.optBoolean("checked"),
+                origin = s("origin"), nameDoubt = s("nameDoubt")
             )
         }.getOrNull()
     }

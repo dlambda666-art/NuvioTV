@@ -642,6 +642,12 @@ com.nuvio.tv.core.tools.Groups666Test | groupe lu dans le nom du fichier
 com.nuvio.tv.core.tools.Groups666Test | la lecture l'emporte, sinon il faut une vraie majorite
 com.nuvio.tv.core.tools.Hibernate666NoFrenchTest | AHS - Frank recoit le vrai nom de release, pas la ligne drapeau
 com.nuvio.tv.core.tools.Hibernate666NoFrenchTest | fichier menteur garde 180 jours puis oublie
+com.nuvio.tv.core.tools.Identite666Test | Scrooge - le film de Depp ne va plus sous la fiche du film d'horreur, ni l'inverse
+com.nuvio.tv.core.tools.Identite666Test | liste de lecture ou simple adresse - jamais un film termine
+com.nuvio.tv.core.tools.Identite666Test | origine - nom et cavalier, jamais de lien ni de cle
+com.nuvio.tv.core.tools.Identite666Test | titre inattendu ou TMDB en panne - garde, en dernier, et signale
+com.nuvio.tv.core.tools.Identite666Test | un autre film de l'annee d'a cote ne passe plus
+com.nuvio.tv.core.tools.Identite666Test | vraies VF, VFQ et MULTi VF - jamais refusees
 com.nuvio.tv.core.tools.Lien666Test | Shield muettes - cloche apres 3 jours sans echange, une fois
 com.nuvio.tv.core.tools.Lien666Test | groupes partages - pas de double compte si on echange deux fois
 com.nuvio.tv.core.tools.Lien666Test | lecture a distance - les morceaux demandes par le lecteur

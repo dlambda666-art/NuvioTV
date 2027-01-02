@@ -579,7 +579,8 @@ fun StreamScreen(
                                     size = info.videoSize ?: st.behaviorHints?.videoSize,
                                     poster = info.poster,
                                     backdrop = info.backdrop,
-                                    logo = info.logo
+                                    logo = info.logo,
+                                    origin = com.nuvio.tv.core.tools.Identite666.origin(st)
                                 )
                             )
                         }

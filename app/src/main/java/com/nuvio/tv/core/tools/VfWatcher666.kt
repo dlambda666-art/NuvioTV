@@ -748,14 +748,17 @@ class VfWatcher666 @Inject constructor(
         }
 
         /** 23/12 : le film (id IMDb) est-il encore seulement au cinéma ? Pour l'écran des liens (⚠ Autre film ?). */
-        suspend fun stillInCinemaImdb(imdb: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        suspend fun stillInCinemaImdb(imdb: String): Boolean = cinemaState(imdb) ?: false
+
+        /** 02/01/2027 : pareil, mais null quand TMDB n'a pas répondu (on ne conclut rien). */
+        suspend fun cinemaState(imdb: String): Boolean? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val key = BuildConfig.TMDB_API_KEY
-            if (!imdb.startsWith("tt") || key.isBlank()) return@withContext false
+            if (!imdb.startsWith("tt") || key.isBlank()) return@withContext null
             runCatching {
-                val find = Http666.get("https://api.themoviedb.org/3/find/$imdb?external_source=imdb_id&api_key=$key", 8_000) ?: return@withContext false
+                val find = Http666.get("https://api.themoviedb.org/3/find/$imdb?external_source=imdb_id&api_key=$key", 8_000) ?: return@withContext null
                 val id = JSONObject(find).optJSONArray("movie_results")?.optJSONObject(0)?.optInt("id") ?: 0
                 if (id <= 0) return@withContext false
-                val raw = Http666.get("https://api.themoviedb.org/3/movie/$id?api_key=$key&append_to_response=release_dates", 8_000) ?: return@withContext false
+                val raw = Http666.get("https://api.themoviedb.org/3/movie/$id?api_key=$key&append_to_response=release_dates", 8_000) ?: return@withContext null
                 val o = JSONObject(raw)
                 val dates = mutableListOf<RelDate>()
                 val arr = o.optJSONObject("release_dates")?.optJSONArray("results") ?: JSONArray()
@@ -769,7 +772,7 @@ class VfWatcher666 @Inject constructor(
                     }
                 }
                 isCinemaOnly(o.optString("original_language"), dates, LocalDate.now())
-            }.getOrDefault(false)
+            }.getOrNull()
         }
 
         const val SERIES_WINDOW_DAYS = 45L

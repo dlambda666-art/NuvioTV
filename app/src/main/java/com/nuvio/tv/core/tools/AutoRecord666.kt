@@ -43,7 +43,7 @@ class AutoRecord666 @Inject constructor(
     init { Record666.relinker = { r -> freshLink(r) } }
 
     /** Un lien neuf pour un enregistrement (film ou épisode) : 1080p VF sûre, en cache, qui tient sur le disque. */
-    private suspend fun freshLink(r: Record666.Rec): Pair<String, Map<String, String>>? {
+    private suspend fun freshLink(r: Record666.Rec): Record666.Lien? {
         val id = r.contentId?.substringBefore(':')?.takeIf { it.startsWith("tt") } ?: return null
         val series = r.season != null && r.episode != null
         val place = Record666.place(context) ?: return null
@@ -54,15 +54,17 @@ class AutoRecord666 @Inject constructor(
             flow.collect { res -> if (res is NetworkResult.Success) last = res.data.flatMap { it.streams } }
         }
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes() + r.total.coerceAtLeast(0L))
-        val candidates = if (series) pickAll(last, r.season, r.episode, room, vfTitles = listOfNotNull(r.contentName, r.episodeTitle)) else pickFilm(last, room, r.year?.take(4)?.toIntOrNull(), setOf(r.contentName) + Titres666.of(r.contentId))
-        for (s in candidates.take(5)) {
+        val names = if (series) emptySet() else setOf(r.contentName) + Titres666.of(r.contentId)
+        val candidates = if (series) pickAll(last, r.season, r.episode, room, vfTitles = listOfNotNull(r.contentName, r.episodeTitle)).map { Identite666.Choix(it, null) }
+            else Identite666.sort(pickFilm(last, room, r.year?.take(4)?.toIntOrNull() ?: filmYear(id), names), id, names)
+        for ((s, strange) in candidates.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 // 28/12 : un débrideur qui ne répond pas ne bloque plus tout (45 s par lien)
                 (kotlinx.coroutines.withTimeoutOrNull(45_000) { directDebridResolver.resolve(s, r.season, r.episode) } as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
             if (url.isNullOrBlank() || !url.startsWith("http") || url == r.url) continue
             Announce666.log(context, "↻ Lien neuf trouvé pour ${r.label}", "enregistrement")
-            return url to (s.behaviorHints?.proxyHeaders?.request ?: emptyMap())
+            return Record666.Lien(url, s.behaviorHints?.proxyHeaders?.request ?: emptyMap(), Identite666.origin(s), strange)
         }
         return null
     }
@@ -242,6 +244,26 @@ class AutoRecord666 @Inject constructor(
         }
     }
 
+    private suspend fun filmYear(imdbId: String): Int? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { LocalCatalogs666.releaseDate(imdbId)?.year }.getOrNull() }
+
+    /**
+     * 02/01/2027 (Avengers) : les films de « En VF cette semaine » passent la même règle que le guetteur : encore
+     * seulement au cinéma → pas d'enregistrement auto. TMDB ne répond pas → on redemande au prochain tour (rien n'est perdu).
+     */
+    suspend fun offerWeek(films: List<VfWatcher666.Found>) {
+        if (!enabled || !Record666.enabledHere()) return
+        val seen = prefs.getStringSet("films_seen", emptySet()).orEmpty()
+        val now = System.currentTimeMillis()
+        offerFilms(films.filter { f ->
+            f.imdbId !in seen && now - (cinemaAt[f.imdbId] ?: 0L) > CINEMA_RECHECK_MS && when (VfWatcher666.cinemaState(f.imdbId)) {
+                false -> true
+                true -> { cinemaAt[f.imdbId] = now; false }
+                null -> false
+            }
+        })
+    }
+    private val cinemaAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     private fun dropFilm(f: FilmPending) = saveFilms(filmsPending().filterNot { it.imdbId == f.imdbId })
 
     private suspend fun tryRecordFilm(f: FilmPending): String? {
@@ -256,10 +278,15 @@ class AutoRecord666 @Inject constructor(
         lastTrouble = Reponse666.trouble("movie", from)
         val room = minOf(place.maxFile, place.usable - Record666.queuedBytes())
         val title = f.name.replace(Regex("""\s*\((\d{4})\)\s*$"""), "")
-        val year = Regex("""\((\d{4})\)\s*$""").find(f.name)?.groupValues?.get(1)
+        // 02/01/2027 : « En VF cette semaine » donne le nom sans l'année → tout passait (voir yearOk) ; elle vient alors de la fiche
+        val year = Regex("""\((\d{4})\)\s*$""").find(f.name)?.groupValues?.get(1) ?: filmYear(f.imdbId)?.toString()
         val titles = setOf(title) + Titres666.of(f.imdbId)
         lastWhy = whyNone(last, room, true, year?.toIntOrNull(), titles)
-        for (s in pickFilm(last, room, year?.toIntOrNull(), titles).take(5)) {
+        val picked = pickFilm(last, room, year?.toIntOrNull(), titles)
+        val choices = Identite666.sort(picked, f.imdbId, titles)
+        // 02/01/2027 : rien que des fichiers d'un autre film (Scrooge) → on attend le bon, et on dit pourquoi
+        if (picked.isNotEmpty() && choices.isEmpty()) lastWhy = "${picked.size} lien(s) d'un autre film : ${com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(picked.first()).lineSequence().first().take(60)}"
+        for ((s, strange) in choices.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
                 (directDebridResolver.resolve(s, null, null) as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
@@ -271,7 +298,7 @@ class AutoRecord666 @Inject constructor(
                     videoId = f.imdbId, season = null, episode = null, episodeTitle = null, year = year,
                     quality = Record666.qualityOf(textOf(s)), url = url, headers = s.behaviorHints?.proxyHeaders?.request ?: emptyMap(),
                     filename = s.behaviorHints?.filename, size = s.behaviorHints?.videoSize,
-                    poster = f.poster, backdrop = null, logo = null
+                    poster = f.poster, backdrop = null, logo = null, origin = Identite666.origin(s), nameDoubt = strange
                 ),
                 auto = true
             )
@@ -330,7 +357,7 @@ class AutoRecord666 @Inject constructor(
                     videoId = videoId, season = p.season, episode = p.episode, episodeTitle = p.title, year = null,
                     quality = Record666.qualityOf(c.text), url = c.url, headers = c.headers,
                     filename = null, size = null,
-                    poster = p.poster, backdrop = null, logo = null
+                    poster = p.poster, backdrop = null, logo = null, origin = Identite666.origin(c.text, "lien du cri")
                 ),
                 auto = true
             )
@@ -370,7 +397,7 @@ class AutoRecord666 @Inject constructor(
                     videoId = videoId, season = p.season, episode = p.episode, episodeTitle = p.title, year = null,
                     quality = Record666.qualityOf(textOf(s)), url = url, headers = s.behaviorHints?.proxyHeaders?.request ?: emptyMap(),
                     filename = s.behaviorHints?.filename, size = s.behaviorHints?.videoSize,
-                    poster = p.poster, backdrop = null, logo = null
+                    poster = p.poster, backdrop = null, logo = null, origin = Identite666.origin(s)
                 ),
                 auto = true
             )
@@ -514,6 +541,7 @@ class AutoRecord666 @Inject constructor(
         }
 
         const val MAX_TRIES = 8
+        const val CINEMA_RECHECK_MS = 6L * 3600 * 1000
         /** 01/01 (lot 2) : au plus 24 essais « gratuits » pour panne (environ 3 jours), ensuite ils comptent. */
         const val MAX_PANNES = 24
         /** 20/12 : un abandonné reste 14 jours à l'écran (le temps de le relancer), puis s'efface. */
