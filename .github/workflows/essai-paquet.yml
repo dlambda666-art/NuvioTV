@@ -1,0 +1,35 @@
+name: Essai du contrôle du paquet (sans publication)
+on:
+  push:
+    branches: ["essai-paquet-**"]
+permissions: { contents: read, actions: read }
+jobs:
+  faux:
+    name: Les fichiers 2.0.186 joués comme nouveaux
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download v2.0.186 -R "$GITHUB_REPOSITORY" -p '*.apk' -D dist && ls -l dist
+      - uses: actions/upload-artifact@v4
+        with: { name: paquet-2.0.186, path: dist, retention-days: 3 }
+  paquet:
+    needs: faux
+    uses: ./.github/workflows/paquet-666.yml
+    with: { version: "2.0.186", code: "1417", officielle: "v2.0.185" }
+  refus:
+    name: Mauvais paquets refusés
+    needs: faux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v2.0.186 -p '*.apk' -D neuf; gh release download v2.0.185 -p '*.apk' -D vieux; cp -r neuf autre; B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          keytool -genkeypair -keystore k.jks -storepass android -alias e -keypass android -dname CN=Essai -keyalg RSA -validity 30; for f in autre/*.apk; do $B/apksigner sign --ks k.jks --ks-pass pass:android "$f"; done; rm -f autre/*.idsig
+          non() { echo "== $1"; shift; if python3 securite/paquet.py fiche "$@"; then echo "ACCEPTÉ À TORT"; exit 1; else echo "refusé, c'est voulu"; fi; }
+          python3 securite/paquet.py fiche 2.0.186 1417 neuf vieux
+          non "autre clé" 2.0.186 1417 autre vieux
+          non "version plus ancienne" 2.0.185 1416 vieux neuf
+          non "même version" 2.0.186 1417 neuf neuf
+          non "mauvais numéro annoncé" 2.0.187 1418 neuf vieux
+          rm neuf/*armeabi*; non "fichier du haut absent" 2.0.186 1417 neuf vieux
