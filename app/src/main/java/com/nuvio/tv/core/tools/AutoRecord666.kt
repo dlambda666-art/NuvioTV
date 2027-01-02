@@ -264,9 +264,60 @@ class AutoRecord666 @Inject constructor(
     }
     private val cinemaAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    // ---------- Films en échec, retentés 2 fois par jour (02/01/2027, règles dans Reessai666) ----------
+
+    enum class Droit { OUI, CINEMA, EXCLU, INCONNU }
+    /** Pour les essais sur simulateur seulement (toujours null dans l'appli). */
+    internal var essaiDroit: ((String) -> Droit)? = null
+
+    /** Mêmes règles que pour un nouveau film : 2025 et après, déjà sorti, et plus seulement au cinéma. */
+    private suspend fun droit(imdbId: String, name: String, year: Int?): Droit {
+        essaiDroit?.let { return it(imdbId) }
+        val gala = Regex("""(?i)\b(WWE|NXT|UFC|AEW)\b""").containsMatchIn(name)
+        val date = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { LocalCatalogs666.releaseDate(imdbId) }.getOrNull() }
+        if (!Anciennete666.filmOk(date?.year ?: year)) return Droit.EXCLU
+        if (gala) return Droit.OUI
+        if (date == null || date.isAfter(java.time.LocalDate.now())) return Droit.INCONNU
+        return when (VfWatcher666.cinemaState(imdbId)) { true -> Droit.CINEMA; false -> Droit.OUI; null -> Droit.INCONNU }
+    }
+
+    /** Un tour, au plus un film. [now] : pour les essais. */
+    internal suspend fun retryFailed(busy: () -> Boolean, now: Long = System.currentTimeMillis()) {
+        if (!enabled || !Record666.enabledHere()) return
+        val before = Reessai666.fromJson(prefs.getString(RETRY_KEY, null))
+        val after = Reessai666.tour(before, { Record666.items.value }, filmsPending().map { it.imdbId }.toSet(), now, busy,
+            save = { prefs.edit().putString(RETRY_KEY, Reessai666.toJson(it)).apply() }) { r, s ->
+            val id = r.contentId!!.substringBefore(':')
+            when (droit(id, r.contentName, r.year?.take(4)?.toIntOrNull())) {
+                Droit.EXCLU -> return@tour Reessai666.Resultat.Exclu("film sorti avant ${Anciennete666.MIN_YEAR}")
+                Droit.CINEMA -> return@tour Reessai666.Resultat.Cinema
+                Droit.INCONNU -> return@tour Reessai666.Resultat.PlusTard("date de sortie pas vérifiable (TMDB)")
+                Droit.OUI -> Unit
+            }
+            val place = Record666.place(context) ?: return@tour Reessai666.Resultat.PlusTard("disque absent")
+            if (place.usable < MIN_ROOM) return@tour Reessai666.Resultat.PlusTard("plus de place sur le disque")
+            lastWhy = null; lastTrouble = null
+            val f = FilmPending(id, r.contentName + (r.year?.let { " ($it)" } ?: ""), r.posterUrl, 0, 0)
+            // supprimé par David pendant la recherche : on ne le remet pas
+            val msg = tryRecordFilm(f, s.bad) { Record666.items.value.any { it.id == r.id && Reessai666.concerns(it) } }
+            when {
+                msg?.startsWith("⬇") == true -> Reessai666.Resultat.Lance(Record666.items.value.firstOrNull { it.id == r.id }?.origin)
+                msg != null -> Reessai666.Resultat.Deja
+                lastTrouble != null -> Reessai666.Resultat.Panne(lastTrouble!!)
+                else -> Reessai666.Resultat.Rien(lastWhy ?: NO_LINK)
+            }
+        }
+        // au journal : seulement ce qui vient d'être décidé
+        after.forEach { s ->
+            val t = s.log.lastOrNull() ?: return@forEach
+            if (t != before.firstOrNull { it.id == s.id }?.log?.lastOrNull() && t.at == now) Announce666.log(context, "🔁 ${s.name} : ${t.what}", "enregistrement")
+        }
+    }
+
     private fun dropFilm(f: FilmPending) = saveFilms(filmsPending().filterNot { it.imdbId == f.imdbId })
 
-    private suspend fun tryRecordFilm(f: FilmPending): String? {
+    /** [bad] : fichiers qui ont déjà échoué. Ils restent possibles (un lien mort peut revivre), mais après les autres. */
+    private suspend fun tryRecordFilm(f: FilmPending, bad: Collection<String> = emptyList(), still: () -> Boolean = { true }): String? {
         val place = Record666.place(context) ?: return null
         var last: List<Stream> = emptyList()
         val from = System.currentTimeMillis()
@@ -283,14 +334,18 @@ class AutoRecord666 @Inject constructor(
         val titles = setOf(title) + Titres666.of(f.imdbId)
         lastWhy = whyNone(last, room, true, year?.toIntOrNull(), titles)
         val picked = pickFilm(last, room, year?.toIntOrNull(), titles)
-        val choices = Identite666.sort(picked, f.imdbId, titles)
+        val choices = Identite666.sort(picked, f.imdbId, titles).sortedBy { if (Identite666.origin(it.stream) in bad) 1 else 0 }
         // 02/01/2027 : rien que des fichiers d'un autre film (Scrooge) → on attend le bon, et on dit pourquoi
         if (picked.isNotEmpty() && choices.isEmpty()) lastWhy = "${picked.size} lien(s) d'un autre film : ${com.nuvio.tv.core.player.StreamAutoPlaySelector.streamText666(picked.first()).lineSequence().first().take(60)}"
         for ((s, strange) in choices.take(5)) {
             val url = if (directDebridResolver.shouldResolveToPlayableStream(s)) {
-                (directDebridResolver.resolve(s, null, null) as? DirectDebridResolveResult.Success)?.url
+                val got = directDebridResolver.resolve(s, null, null)
+                // 02/01/2027 : débrideur en panne (pas « lien mort ») → l'essai ne comptera pas
+                if (got is DirectDebridResolveResult.Error && lastTrouble == null) lastTrouble = "débrideur en panne"
+                (got as? DirectDebridResolveResult.Success)?.url
             } else s.getStreamUrl()
             if (url.isNullOrBlank() || !url.startsWith("http")) continue
+            if (!still()) return null
             val msg = Record666.enqueue(
                 context,
                 Record666.Request666(
@@ -312,6 +367,7 @@ class AutoRecord666 @Inject constructor(
         if (!Record666.enabledHere()) return
         Record666.init(context)
         runCatching { runFilms(busy) }
+        runCatching { retryFailed(busy) }.onFailure { Log.w(TAG, "nouveaux essais", it) }
         val now = System.currentTimeMillis()
         for (p0 in pending()) {
             if (busy()) return
@@ -423,6 +479,11 @@ class AutoRecord666 @Inject constructor(
 
     companion object {
         private const val TAG = "AutoRecord666"
+        internal const val RETRY_KEY = "films_retry"
+        private const val MIN_ROOM = 1024L * 1024 * 1024
+        /** Pour l'écran Enregistrements : le suivi d'un film en échec (ou récupéré). */
+        fun suivi(context: Context, id: String): Reessai666.Suivi? =
+            Reessai666.fromJson(context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE).getString(RETRY_KEY, null)).firstOrNull { it.id == id }
 
         /** 31/12 — règle pure (testée) : « lancé » seulement si c'est vraiment lancé ; refusé, le journal dit pourquoi. */
         fun journal(answer: String, name: String): String =

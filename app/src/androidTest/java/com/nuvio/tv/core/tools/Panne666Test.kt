@@ -66,7 +66,7 @@ class Panne666Test {
         mode == "un" && "tt9000001" in path -> 502 to "Bad gateway"
         mode == "panne" -> 502 to "Bad gateway"
         mode == "maintenance" -> 200 to "<!DOCTYPE html><html>Maintenance</html>"
-        mode == "vf" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/v.mkv"}]}"""
+        mode == "vf" || mode == "liste" || mode == "film" -> 200 to """{"streams":[{"name":"Lumio 1080p","title":"Essai.Panne.2026.TRUEFRENCH.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/v.mkv"}]}"""
         mode == "quotidienne" -> 200 to Regex("tt7100001[:%3A]+1[:%3A]+(\\d+)").find(path)?.groupValues?.get(1)?.toInt().let { n ->
             if (n == null || n !in dispo) """{"streams":[]}""" else """{"streams":[{"name":"Lumio 1080p","title":"Quotidienne.S01E0$n.${listOf("VFF", "VFQ", "FRENCH", "MULTi.VF")[n % 4]}.1080p.WEB.x264-FW.mkv","url":"http://127.0.0.1:${server.localPort}/q$n.mkv"}]}"""
         }
@@ -85,7 +85,8 @@ class Panne666Test {
                             val path = it.getInputStream().bufferedReader().readLine().orEmpty().split(" ").getOrElse(1) { "" }
                             if ("/stream/" in path) asked += path
                             if (mode == "lent" && "/stream/" in path) Thread.sleep(90_000)
-                            val (code, body) = answer(path); val b = body.toByteArray()
+                            val (code, body) = if (path == "/v.mkv") 200 to "" else answer(path)
+                            val b = if (path != "/v.mkv") body.toByteArray() else if (mode == "film") vraiFilm else ("#EXTM3U\n" + "#EXTINF:6,\nhttp://exemple.invalid/1.ts\n".repeat(1490)).toByteArray()
                             it.getOutputStream().apply { write("HTTP/1.1 $code X\r\nContent-Type: application/json\r\nContent-Length: ${b.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(b); flush() }
                         }
                     }
@@ -365,5 +366,52 @@ class Panne666Test {
         key("DPAD_DOWN"); key("DPAD_DOWN"); Thread.sleep(3000); key("DPAD_CENTER", 3000)
         assertEquals("alerte enlevée", null, Record666.items.value.single().doubt); assertTrue("fichier toujours là", f.length() == 3_000_000L)
         assertFalse("⚠ à vérifier" in all()); f.delete()
+    }
+
+    // ---------- 02/01/2027 : films en échec retentés ----------
+
+    /** Un vrai petit MKV de 3 Mo, entier. */
+    private val vraiFilm: ByteArray by lazy {
+        fun h(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+        val n = 3_000_000
+        h(0x1A, 0x45, 0xDF, 0xA3, 0x85, 1, 2, 3, 4, 5) + h(0x18, 0x53, 0x80, 0x67, 0x01) + ByteArray(7) { (n.toLong() shr (8 * (6 - it))).toByte() } + ByteArray(n) { (it * 31).toByte() }
+    }
+
+    @Test fun m_film_en_echec_retente_jusqu_au_bon_lien() = runBlocking {
+        assumeTrue(Record666.place(context)?.usb == true)
+        val auto: AutoRecord666 = field(activity, "autoRecord666"); val p = context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE)
+        val items: kotlinx.coroutines.flow.MutableStateFlow<List<Record666.Rec>> = field(Record666, "_items")
+        val dir = Record666.place(context)!!.dir.apply { mkdirs() }; val h = 3_600_000L; val t0 = System.currentTimeMillis()
+        fun rec(id: String, name: String, st: Record666.Status, doubt: String? = null) = Record666.Rec(id, name, name, id, "movie", id, null, null, null, "2026", "1080p", "", emptyMap(),
+            File(dir, "$name (2026).mkv").path, null, null, null, -1, st, if (st == Record666.Status.FAILED) "Fichier incomplet" else null, t0 - 13 * h, true, auto = true, doubt = doubt, checked = true)
+        val ancien = File(dir, "Essai Panne (2026).mkv").apply { writeBytes(ByteArray(1_500_000) { 7 }) }; val douteux = File(dir, "Douteux (2026).mkv").apply { writeBytes(ByteArray(90_000) { 9 }) }
+        val a0 = ancien.readBytes(); val d0 = douteux.readBytes()
+        p.edit().remove("films").remove("films_retry").putBoolean("on", true).commit()
+        items.value = listOf(rec(film, "Essai Panne", Record666.Status.FAILED), rec("tt7000001", "Douteux", Record666.Status.DONE, "0 Mo au lieu de 8,7 Go"))
+        fun suivi() = AutoRecord666.suivi(context, film)!!
+        suspend fun essai(m: String, at: Long) { mode = m; asked.clear(); auto.retryFailed({ false }, at); say("$m → ${suivi().tries}/28 · demandes ${asked.size} · ${suivi().log.last().what}") }
+        fun intacts(q: String) { assertTrue("$q : ancien fichier", ancien.readBytes().contentEquals(a0)); assertTrue("$q : fichier à vérifier", douteux.readBytes().contentEquals(d0)); assertEquals("$q : sa fiche", "0 Mo au lieu de 8,7 Go", items.value.single { it.id == "tt7000001" }.doubt) }
+        suspend fun fini(): Record666.Rec { repeat(120) { val r = items.value.firstOrNull { it.id == film }; if (r != null && r.status != Record666.Status.QUEUED && r.status != Record666.Status.RUNNING) return r; kotlinx.coroutines.delay(1_000) }; error("pas fini : ${items.value}") }
+
+        AutoRecord666::class.java.getDeclaredField("essaiDroit")   // existe toujours
+        auto.essaiDroit = { AutoRecord666.Droit.OUI }
+        essai("panne", t0); assertEquals("une panne ne compte pas", 0, suivi().tries); assertTrue(suivi().nextAt <= t0 + h)
+        essai("vide", t0 + h); assertEquals("une vraie réponse compte", 1, suivi().tries); intacts("sans lien")
+        essai("vide", t0 + 2 * h); assertEquals("pas avant 12 h", 0, asked.size)
+        auto.essaiDroit = { AutoRecord666.Droit.CINEMA }; essai("film", t0 + 14 * h); assertEquals("cinéma : rien demandé", 0, asked.size); assertEquals(1, suivi().tries)
+        auto.essaiDroit = { AutoRecord666.Droit.OUI }
+        val autre = rec("tt7000002", "Autre", Record666.Status.RUNNING); items.value = items.value + autre
+        essai("film", t0 + 27 * h); assertEquals("un enregistrement en cours : rien demandé", 0, asked.size); assertEquals(autre, items.value.single { it.id == "tt7000002" }); items.value = items.value - autre
+        // le lien donne une liste de lecture : échec noté, rien d'écrasé
+        essai("liste", t0 + 27 * h); val r1 = fini(); say("liste → ${r1.status} ${r1.error} · ${File(r1.path).name}"); assertEquals(Record666.Status.FAILED, r1.status); intacts("liste de lecture")
+        assertFalse("autre nom que l'ancien fichier", r1.path == ancien.path)
+        essai("vide", t0 + 28 * h); assertTrue(suivi().log.last().what, suivi().log.last().what.startsWith("échec")); assertEquals(2, suivi().tries)
+        // le MÊME lien donne maintenant le vrai film
+        essai("film", t0 + 40 * h); val r2 = fini(); say("film → ${r2.status} · ${File(r2.path).name} · ${File(r2.path).length()} octets · ${r2.origin}")
+        assertEquals(Record666.Status.DONE, r2.status); assertTrue("entier", File(r2.path).readBytes().contentEquals(vraiFilm)); assertEquals(null, r2.doubt); intacts("film récupéré")
+        essai("film", t0 + 60 * h); assertEquals("plus rien après la réussite", 0, asked.size); assertEquals(3, suivi().tries)
+        assertEquals("un seul bon enregistrement", 1, items.value.count { it.status == Record666.Status.DONE && it.contentId == film })
+        suivi().log.forEach { say("trace : ${it.what}") }; items.value.forEach { say("fiche : ${it.id} ${it.status} ${File(it.path).name}") }
+        auto.essaiDroit = null; p.edit().remove("films_retry").commit(); File(r2.path).delete(); ancien.delete(); douteux.delete(); items.value = emptyList()
     }
 }

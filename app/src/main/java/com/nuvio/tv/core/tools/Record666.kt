@@ -363,7 +363,9 @@ object Record666 {
         val place = place(context) ?: return "Pas de stockage disponible"
         val id = idFor(r.contentId, r.videoId, r.season, r.episode)
         // 01/01 (lot 2) : le fichier « à vérifier » reste à sa place ; un nouvel essai (lancé à la main) s'enregistre à côté
-        val held = if (auto) null else _items.value.firstOrNull { it.id == id && it.status == Status.DONE && it.doubt != null && it.file.exists() }
+        // 02/01/2027 : un nouvel essai automatique d'un film n'écrase pas non plus un ancien fichier, même incomplet
+        val held = if (auto) _items.value.firstOrNull { it.id == id && it.status == Status.FAILED && r.season == null && it.file.isFile }
+            else _items.value.firstOrNull { it.id == id && it.status == Status.DONE && it.doubt != null && it.file.exists() }
         _items.value.firstOrNull { it.id == id && it.status != Status.FAILED && it !== held }?.let {
             return if (it.status == Status.DONE) "Déjà enregistré" else "Déjà en cours d'enregistrement"
         }
@@ -380,7 +382,7 @@ object Record666 {
         val path = fileNames(name, key).map { File(place.dir, it).absolutePath }.first { p ->
             val here = _items.value.filter { (it.id != id || it.id == held?.id) && it.path == p && (it.status != Status.DONE || it.file.exists()) }
             val twin = here.firstOrNull { o ->
-                (auto || o.doubt == null) && Oeuvre666.decide(Oeuvre666.same(key, Oeuvre666.key(o.contentId, o.videoId)) { vf.getString("imdb:$it", null)?.takeIf { v -> v.startsWith("tt") } }, r.season != null, r.year)
+                !(auto && r.season == null && o.status == Status.FAILED && o.file.isFile) && (auto || o.doubt == null) && Oeuvre666.decide(Oeuvre666.same(key, Oeuvre666.key(o.contentId, o.videoId)) { vf.getString("imdb:$it", null)?.takeIf { v -> v.startsWith("tt") } }, r.season != null, r.year)
             }
             if (twin != null && twin.status == Status.DONE) {
                 if (twin.id.startsWith(Registre666.FOUND_ID)) adopt(context, twin, id, r)
@@ -403,7 +405,7 @@ object Record666 {
         )
         if (old != null && old.path != path) eraseLater(listOf(old.partFile))   // autre extension : l'ancien morceau ne sert plus
         update(context) { list ->
-            list.map { if (held != null && it.id == id) it.copy(id = "${id}_averifier_${it.addedAt}") else it }.filterNot { it.id == id || it.id == replaced?.id } + rec
+            list.map { if (held != null && it.id == id) it.copy(id = "${id}${Reessai666.ASIDE}${it.addedAt}") else it }.filterNot { it.id == id || it.id == replaced?.id } + rec
         }
         Record666Service.start(context)
         return "⬇ Enregistrement lancé · menu Enregistrements"

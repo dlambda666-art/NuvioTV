@@ -337,7 +337,13 @@ private fun OngoingCard(r: Record666.Rec, l: Record666.Live?, modifier: Modifier
                 if (total > 0) Bar(bytes.toFloat() / total, Modifier.width(560.dp).padding(top = 10.dp))
                 when {
                     r.status == Record666.Status.FAILED ->
+                    {
                         Text("${r.error ?: "Échec"} · OK pour réessayer", color = Color(0xFFE05A5A), fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
+                        // 02/01/2027 : quand Frank réessaiera tout seul
+                        val ctx666 = LocalContext.current
+                        val next666 = remember(r) { com.nuvio.tv.core.tools.Reessai666.line(com.nuvio.tv.core.tools.AutoRecord666.suivi(ctx666, r.id), System.currentTimeMillis()) }
+                        if (next666 != null) Text("🔁 $next666", color = Color(0xFFE8B04A), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
                     l?.note != null ->
                         Text(l.note, color = RMauveLight, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
                     else ->
@@ -465,6 +471,9 @@ private fun RecordMenu(r: Record666.Rec, onPlayFromStart: () -> Unit, onOpenDeta
                 color = Color(0xFFE8B04A), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp)
             )
             if (r.origin != null) Text("Fichier d'origine : ${r.origin}", color = RGrey, fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+            val ctx666 = LocalContext.current
+            val tries666 = remember(r.id) { if (far) emptyList() else com.nuvio.tv.core.tools.Reessai666.traces(com.nuvio.tv.core.tools.AutoRecord666.suivi(ctx666, r.id)) }
+            if (tries666.isNotEmpty()) Text("Essais automatiques :\n" + tries666.joinToString("\n"), color = RGrey, fontSize = 12.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(16.dp))
             var firstUsed = false
             fun Modifier.firstOnce(): Modifier = if (!firstUsed) { firstUsed = true; this.focusRequester(first) } else this

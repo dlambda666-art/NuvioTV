@@ -724,6 +724,15 @@ com.nuvio.tv.core.tools.Record666Test | place - 4K refusee sur cle FAT32, 1080p 
 com.nuvio.tv.core.tools.Record666Test | place - ce qui est deja en file compte
 com.nuvio.tv.core.tools.Record666Test | qualite lue dans le nom du lien
 com.nuvio.tv.core.tools.Record666Test | reponses HTTP - reprise, redemarrage, lien expire
+com.nuvio.tv.core.tools.Reessai666Test | cinema - attend sans compter, puis reprend a la sortie
+com.nuvio.tv.core.tools.Reessai666Test | deux fois par jour, 28 essais en 14 jours, puis arret - la fiche n'est jamais touchee
+com.nuvio.tv.core.tools.Reessai666Test | doublons - deja en file, deja enregistre, supprime
+com.nuvio.tv.core.tools.Reessai666Test | echec d'avant la mise a jour repris, suivi garde apres redemarrage, texte a l'ecran
+com.nuvio.tv.core.tools.Reessai666Test | jamais pendant un enregistrement, un film regarde, ni deux films a la fois
+com.nuvio.tv.core.tools.Reessai666Test | jamais un fichier a verifier, un episode, un lien choisi a la main, ni une ancienne fiche mise de cote
+com.nuvio.tv.core.tools.Reessai666Test | lien mort qui revit - recupere tout seul, puis plus rien
+com.nuvio.tv.core.tools.Reessai666Test | panne - ne compte pas, revient vite, et le film garde tous ses essais
+com.nuvio.tv.core.tools.Reessai666Test | panne sans fin - arret apres 30 jours
 com.nuvio.tv.core.tools.Registre666Test | avec la copie du disque - la vraie fiche revient, meme si le film etait marque Vu
 com.nuvio.tv.core.tools.Registre666Test | copie du disque et sauvegarde - aucun lien, aucun en-tete
 com.nuvio.tv.core.tools.Registre666Test | coupure a chaque etape de l'ecriture - l'ancienne liste ou la nouvelle, jamais vide
