@@ -524,25 +524,28 @@ def s_repete():
     global U
     vieux=sys.argv[2]; G='com.google.android.tvlauncher'
     def maj(a): r=adb('install','-r',f'{a}.apk',t=300); info(f'installation {a} : {r.splitlines()[-1][:200] if r else "?"}'); return 'Success' in r
-    info('=== 23. Répétition : mises à jour et interruptions avec les films présents'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); maj('v186'); start(15); accueil(); info(sh(f'pm disable-user --user 0 {G}')); stop(); mark(); F=usbfiles(); R=random.Random(23); RATE[0]=15_000_000
+    def pose(f):
+        # Frank est l'accueil : Android le rouvre aussitôt fermé. L'accueil Google revient juste le temps de poser les fiches.
+        sh(f'pm enable {G}'); time.sleep(3); stop(); time.sleep(3); setindex(f()); sh(f'pm disable-user --user 0 {G}'); start(5)
+    info('=== 23. Répétition : mises à jour et interruptions avec les films présents'); formate(); sh(f'pm uninstall {P}'); sh('rm -f /sdcard/Download/666tv*'); maj('v186'); start(15); accueil(); stop(); mark(); F=usbfiles(); R=random.Random(23); RATE[0]=15_000_000
     noms=('Pas vu 1.mkv','Pas vu 2.mkv','Pas vu 3.mkv','Vu il y a 2 h.mkv','Louche.mkv','Incomplet.mkv')
     for i,n in enumerate(noms): FILMS[f'p{i}']=R.randbytes((5+i)*1_000_000+R.randint(1,9999))
-    setindex([rec(f'tt{40+i}',n.rsplit('.',1)[0],f'p{i}','QUEUED') for i,n in enumerate(noms)]); start(5); ok('6 fichiers déjà sur le disque',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index()); stop()
+    pose(lambda:[rec(f'tt{40+i}',n.rsplit('.',1)[0],f'p{i}','QUEUED') for i,n in enumerate(noms)]); ok('6 fichiers déjà sur le disque',waitfor(lambda:all(x['status']=='DONE' for x in (index() or [{'status':''}])),240),index())
     l=index()
     for x in l:
         x.pop('doubt',None); x['checked']=True
         if x['id']=='tt43': x['watchedAt']=now()-2*3600000
         if x['id']=='tt44': x['doubt']='0 Mo au lieu de 8,7 Go'
         if x['id']=='tt45': x.update(status='FAILED',error='Fichier incomplet',auto=True)
-    setindex(l); setlong({'last_backup':now()-30*3600000}); start(40); stop()
-    L=lambda:{x['id']:(x['contentName'],x['status'],x['keep'],x.get('watchedAt',0)) for x in (index() or [])}; E=lambda i:(L().get(i) or ('',''))[1]
+    pose(lambda:l); time.sleep(10); sh(f'pm enable {G}'); time.sleep(3); stop(); setlong({'last_backup':now()-30*3600000}); sh(f'pm disable-user --user 0 {G}'); start(50)
+    L=lambda:{x['id']:(x['contentName'],x['status'],x.get('keep',False),x.get('watchedAt',0)) for x in (index() or [])}; E=lambda i:(L().get(i) or ('',''))[1]
     a=disque(); n0=L(); films={k:v for k,v in a.items() if k.endswith('.mkv')}; sauv={k:v for k,v in a.items() if 'Sauvegardes' in k}; info(f'{len(films)} films, {len(sauv)} sauvegarde(s), fiches : {n0}')
     def intact(q):
         b=disque(); m=L(); ok(f'{q} : les {len(films)} fichiers présents n’ont pas changé d’un octet',all(b.get(k)==v for k,v in films.items()),[k for k in films if b.get(k)!=films[k]]); ok(f'{q} : leurs fiches et les sauvegardes aussi',all(m.get(i)==n0[i] for i in n0) and all(b.get(k)==v for k,v in sauv.items()),(m,[k for k in sauv if b.get(k)!=sauv[k]])); ok(f'{q} : réglages et accueil',marked() and sh('cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME').splitlines()[-1].startswith(P+'/'))
     def essai(n,q,coupe,auto=True):
         """Lance un enregistrement d'essai, l'interrompt, et attend qu'il finisse. auto : sans rouvrir Frank à la main."""
         global U
-        f=f'e{n}'; FILMS[f]=R.randbytes(40_000_000+n); RATE[0]=1_500_000; stop(); setindex((index() or [])+[rec(f'tt9{n}',f'Essai {n}',f,'QUEUED')]); start(5); p=f'{F}/Essai {n}.mkv'
+        f=f'e{n}'; FILMS[f]=R.randbytes(40_000_000+n); RATE[0]=1_500_000; pose(lambda:[x for x in (index() or []) if not x['id'].startswith('tt9')]+[rec(f'tt9{n}',f'Essai {n}',f,'QUEUED')]); p=f'{F}/Essai {n}.mkv'
         ok(f'{q} : enregistrement d’essai en cours',waitfor(lambda:fsize(p+'.part')>12_000_000,60,1)); av=fsize(p+'.part'); HITS.clear(); coupe(); RATE[0]=15_000_000
         r=waitfor(lambda:E(f'tt9{n}')=='DONE',300,3); reprise=min([h[1] for h in HITS if f in h[0]] or [-1]); info(f'{q} : interrompu à {av//1000000} Mo, repris à {reprise//1000000 if reprise>0 else reprise} Mo, sans toucher à rien : {r}')
         if not r: start(20); r=waitfor(lambda:E(f'tt9{n}')=='DONE',200,3); info(f'{q} : après avoir rouvert Frank : {r}')
@@ -554,7 +557,7 @@ def s_repete():
         adb('reboot'); time.sleep(20); ready(); U=usb()
     intact('avant'); essai(1,'internet coupé',internet); essai(2,'Frank fermé brutalement',lambda:(sh(f'am crash {P}'),time.sleep(5))); essai(3,'redémarrage normal',redem)
     essai(4,'mise à jour pendant l’enregistrement',lambda:ok('mise à jour installée',maj('v5'))); essai(5,'retour arrière pendant l’enregistrement',lambda:ok('retour arrière installé',maj(vieux))); essai(6,'de nouveau la mise à jour',lambda:ok('installée',maj('v5b')))
-    start(20); time.sleep(330); intact('après 6 min de repos'); stop()
+    start(20); time.sleep(330); intact('après 6 min de repos')
 
 def s_faux():
     """02/01/2027 : une liste de lecture à la place du film ; fiches d'avant gardées ; origine écrite."""
