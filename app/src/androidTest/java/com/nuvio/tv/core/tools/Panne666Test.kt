@@ -413,7 +413,7 @@ class Panne666Test {
         assertEquals("un seul bon enregistrement", 1, items.value.count { it.status == Record666.Status.DONE && it.contentId == film })
         suivi().log.forEach { say("trace : ${it.what}") }; items.value.forEach { say("fiche : ${it.id} ${it.status} ${File(it.path).name}") }
         } finally {
-            auto.essaiDroit = null; p.edit().remove("films_retry").commit(); items.value.forEach { File(it.path).delete() }; ancien.delete(); douteux.delete(); items.value = emptyList()
+            auto.essaiDroit = null; p.edit().remove("films_retry").commit(); items.value.forEach { Record666.delete(context, it.id) }; kotlinx.coroutines.delay(4_000); ancien.delete(); douteux.delete()
         }
     }
 }
