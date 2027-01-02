@@ -1,0 +1,75 @@
+name: Contrôle avant publication
+
+# Lot 4, problème 12 : appelé par « Publier 666TV ». S'il échoue, rien n'est construit ni publié.
+# Aucune clé, aucun secret, lecture seule. Aucune option pour passer outre.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tests:
+    name: Tous les tests de Frank
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Le code exact à publier
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Le contrôle se contrôle lui-même
+        run: python3 securite/test_controle.py
+
+      - name: Pas de retour sous la 2.0.185
+        run: python3 securite/controle.py retour
+
+      - name: Pas de relance après un refus
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 securite/controle.py relance
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Réglages vides
+        run: |
+          printf '%s\n' NUVIO_SUPABASE_URL=https://api.nuvio.tv NUVIO_SUPABASE_ANON_KEY=essai NUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space TMDB_API_KEY=essai INTRODB_API_URL=https://api.introdb.app/ TRAKT_CLIENT_ID=essai > local.properties
+
+      # Trois essais possibles pour une panne d'internet : ici on prépare tout, mais aucun test ne tourne.
+      - name: Compiler les tests
+        run: |
+          for i in 1 2 3; do
+            ./gradlew :app:testFullReleaseUnitTest --test-dry-run && exit 0
+            [ $i = 3 ] || sleep 60
+          done; exit 1
+
+      # Une seule fois. Les échecs sont notés ; toute autre panne arrête tout ici.
+      - name: Lancer tous les tests
+        run: |
+          rm -rf app/build/test-results
+          cat > "$RUNNER_TEMP/noter.gradle" <<'G'
+          allprojects { tasks.withType(Test).configureEach { ignoreFailures = true; outputs.upToDateWhen { false } } }
+          G
+          ./gradlew -I "$RUNNER_TEMP/noter.gradle" --no-build-cache :app:testFullReleaseUnitTest
+
+      - name: Verdict
+        run: python3 securite/controle.py tests app/build/test-results/testFullReleaseUnitTest
+
+      - name: Garder le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: controle-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            app/build/test-results/testFullReleaseUnitTest/*.xml
+            app/build/reports/tests/testFullReleaseUnitTest
+          retention-days: 90
+          if-no-files-found: warn

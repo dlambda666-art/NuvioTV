@@ -16,8 +16,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 02/01/2027 (lot 4) : tous les tests d'abord. Un seul échec nouveau, et rien n'est construit ni publié.
+  controle:
+    name: Contrôle
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/controle-666.yml
+
   release:
     name: Construire et publier 666TV
+    needs: controle
+    if: ${{ needs.controle.result == 'success' && github.ref == 'refs/heads/stable-1.0.0-fr' }}
     runs-on: ubuntu-latest
 
     env:
@@ -39,6 +49,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Set up Java

@@ -1,0 +1,19 @@
+{
+  "explication": "Seuls ces échecs, exactement, n'empêchent pas une publication. Tout le reste la bloque. Ajouter une ligne ici demande l'accord de David.",
+  "connus": [
+    {
+      "test": "androidx.media3.exoplayer.upstream.DefaultAllocatorTest | testLateReleasedAllocationsMemoryLeak",
+      "message": "java.lang.AssertionError: expected:<0> but was:<196608>",
+      "titre": "Mémoire d'ExoPlayer pas toujours rendue après l'arrêt d'un film",
+      "detail": "Vient du moteur fourni par Nuvio (lib-exoplayer-release.aar, mise à jour b9172d13f du 16/08/2026), surtout avec le réglage « Mémoire native ExoPlayer ». Moteur non remplacé : la version actuelle corrige aussi des plantages.",
+      "accepte": "David, 02/01/2027"
+    }
+  ],
+  "repares": [
+    {
+      "test": "com.nuvio.tv.core.tools.Docteur666Test | un diagnostic vide n est pas une reponse",
+      "titre": "Docteur Frank affichait un bout de code quand le diagnostic était vide",
+      "detail": "Corrigé le 02/01/2027 : s'il revient, la publication est bloquée."
+    }
+  ]
+}
