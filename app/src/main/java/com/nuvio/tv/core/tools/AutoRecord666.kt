@@ -480,7 +480,7 @@ class AutoRecord666 @Inject constructor(
     companion object {
         private const val TAG = "AutoRecord666"
         internal const val RETRY_KEY = "films_retry"
-        private const val MIN_ROOM = 1024L * 1024 * 1024
+        private const val MIN_ROOM = 300L * 1024 * 1024   // la plus petite taille acceptée pour un film (pickAll)
         /** Pour l'écran Enregistrements : le suivi d'un film en échec (ou récupéré). */
         fun suivi(context: Context, id: String): Reessai666.Suivi? =
             Reessai666.fromJson(context.getSharedPreferences("666tv_auto_rec", Context.MODE_PRIVATE).getString(RETRY_KEY, null)).firstOrNull { it.id == id }
