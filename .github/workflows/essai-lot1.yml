@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 env:
-  LOT1: ae58f67800ac162881314fd9a1bd4df21814f9df
+  LOT1: dd3e967c85a9c47cce8584e0f5e69753b10b8971
   REF: e3ba7d36d374db64569cc6e72b12724f0d377746
 jobs:
   tests:
