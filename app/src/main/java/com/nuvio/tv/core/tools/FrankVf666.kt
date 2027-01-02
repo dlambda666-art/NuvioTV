@@ -17,43 +17,9 @@ object FrankVf666 {
     private val SURE_VF = Regex("""(?i)(?<![a-z0-9])(TRUE[ ._-]?FRENCH|FRENCH|VFF|VFQ|VF2|VFI)(?![a-z0-9])""")
     private val UNSURE = Regex("""(?i)VF ?\?|(?<![a-z0-9])(VOST(FR)?|STFR|SUB[ ._-]?FRENCH|FRENCH[ ._-]?(SUBS?|SUBBED|SUBTITLES?))(?![a-z0-9])""")
 
-    /**
-     * Vrai si le nom de la release annonce une VF sûre (pas un MULTi incertain).
-     * 01/01 (lot 3) : [titles] = les noms connus du titre ; le « French » du titre ne compte pas.
-     */
-    fun isSureVfRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
-        !text.isNullOrBlank() && SURE_VF.containsMatchIn(text) && !UNSURE.containsMatchIn(text) && !TitreVf666.fooled(text, titles)
-
-    private val STRONG = Regex("""(?i)(?<![a-z0-9])(TRUE[ ._-]?FRENCH|VFF|VFQ|VF2|VFI)(?![a-z0-9])""")
-    private val MAYBE = Regex("""(?i)VF ?\?""")
-    private val PLAIN_VF = Regex("""(?i)(?<![a-z0-9])(VF|VOF)(?![a-z0-9])(?! ?\?)""")
-
-    /** Une vraie piste VFF / VFQ / VF2 / VFI / TRUEFRENCH écrite à côté d'un VOSTFR reste une VF. */
-    fun strongVf(text: String): Boolean = STRONG.containsMatchIn(text) && !MAYBE.containsMatchIn(text)
-
-    /**
-     * 01/01 (lot 3) — David : « toute sortie en VF, VFF, VFQ ou MULTi VF doit s'enregistrer ». Règle pure (testée) :
-     * comme [isSureVfRelease], plus « VF » et « MULTi VF » tout court (nom du fichier ou étiquette du cavalier).
-     * Un « VF ? », un VOSTFR seul et le « French » du titre ne comptent toujours pas.
-     */
-    fun announcesVf(text: String?, titles: Collection<String> = emptyList()): Boolean {
-        if (text.isNullOrBlank()) return false
-        if (strongVf(text)) return true
-        return (SURE_VF.containsMatchIn(text) || PLAIN_VF.containsMatchIn(text)) &&
-            !UNSURE.containsMatchIn(text) && !TitreVf666.fooled(text, titles)
-    }
-
-    /**
-     * 01/01 (lot 3, problème 4) — règle pure (testée) : ce fichier d'épisode peut-il s'enregistrer tout seul ?
-     * Une VF annoncée, un drapeau 🇫🇷, ou un MULTi d'une équipe dont la Shield sait qu'elle met la VF.
-     * Un fichier sans langue, ou ENGLISH, attend : la VF est recherchée de nouveau.
-     */
-    fun episodeVf(text: String?, titles: Collection<String> = emptyList()): Boolean {
-        if (announcesVf(text, titles)) return true
-        if (text.isNullOrBlank() || UNSURE.containsMatchIn(text) || TitreVf666.fooled(text, titles)) return false
-        return "🇫🇷" in text || (MULTI.containsMatchIn(text) && text.lines().any { Groups666.isFrench(it) })
-    }
-    private val MULTI = Regex("""(?i)(?<![a-z0-9])MULTI(?![a-z0-9])""")
+    /** Vrai si le nom de la release annonce une VF sûre (pas un MULTi incertain). */
+    fun isSureVfRelease(text: String?): Boolean =
+        !text.isNullOrBlank() && SURE_VF.containsMatchIn(text) && !UNSURE.containsMatchIn(text)
 
     /** Identifiant que Frank comprend : tt… (IMDb) seulement. */
     fun frankId(contentId: String?): String? =
