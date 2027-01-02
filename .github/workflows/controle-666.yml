@@ -27,6 +27,9 @@ jobs:
       - name: Pas de retour sous la 2.0.185
         run: python3 securite/controle.py retour
 
+      - name: Ce code peut recevoir un nouveau numéro
+        run: python3 securite/controle.py numero
+
       - name: Pas de relance après un refus
         env:
           GH_TOKEN: ${{ github.token }}

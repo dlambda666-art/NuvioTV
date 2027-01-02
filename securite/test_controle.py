@@ -63,4 +63,60 @@ class Controle(unittest.TestCase):
         for d in l['connus'] + l['repares']: self.assertIn(d['test'], t)
 
 
+class Numero(unittest.TestCase):
+    """Faux dépôt complet : une « stable » distante, des versions publiées, des retours arrière."""
+    def setUp(self):
+        self.d = tempfile.mkdtemp(); self.la = os.getcwd(); self.avant = (C.ICI, C.retours)
+        g = self.g = lambda *a: self.assertEqual(0, C.git(*a)[0], a)
+        os.makedirs(self.d + '/r'); os.chdir(self.d + '/r'); g('init', '-q', '-b', C.STABLE); g('config', 'user.name', 'x'); g('config', 'user.email', 'x@x')
+        C.ICI = self.d + '/r/securite'; self.v185 = self.pose('a', '185'); g('tag', 'v2.0.185'); self.v186 = self.pose('a', '186'); g('tag', 'v2.0.186')
+        g('init', '-q', '--bare', self.d + '/o.git'); g('remote', 'add', 'origin', self.d + '/o.git'); g('push', '-q', 'origin', C.STABLE)
+        v = {n: {'commit': c, 'tests': C.git('rev-parse', c + ':app/src/test')[1]} for n, c in (('2.0.185', self.v185), ('2.0.186', self.v186))}
+        C.retours = lambda: v
+    def tearDown(self): os.chdir(self.la); C.ICI, C.retours = self.avant; shutil.rmtree(self.d)
+    def pose(self, f, t, chemin='app/src/main/'):
+        for x, y in [(chemin + f, t)] + ([('app/src/test/t', 'tests ' + t)] if f == 'a' else []):
+            os.makedirs(os.path.dirname(x), exist_ok=True)
+            with open(x, 'w') as o: o.write(y)
+        self.g('add', '-A'); self.g('commit', '-q', '-m', t); return C.git('rev-parse', 'HEAD')[1]
+    def envoie(self, *a): self.g('push', '-q', *a, 'origin', 'HEAD:' + C.STABLE)
+    def dit(self):
+        s = io.StringIO()
+        with contextlib.redirect_stdout(s): r = C.numero()
+        return r, s.getvalue()
+
+    def test_suite_sans_trou(self):
+        self.assertEqual(([], 187), C.numero_suivant(['v2.0.9', 'v2.0.186', 'v1.0.169', 'v2.0.185'])); self.assertEqual(1417, C.ECART + 186)
+    def test_versions_introuvables(self): self.assertIsNone(C.numero_suivant([])[1]); self.assertTrue(C.numero_suivant(['v2.0.99'])[0])
+    def test_nouveau_code(self):
+        self.pose('b', 'neuf'); self.envoie(); r, t = self.dit(); self.assertEqual(0, r, t); self.assertIn('2.0.187 (code 1418)', t)
+    def test_deja_publie(self): r, t = self.dit(); self.assertEqual(1, r); self.assertIn('déjà publié', t)
+    def test_envoi_force_d_un_ancien_code(self):
+        self.g('reset', '-q', '--hard', self.v185); self.envoie('-f'); r, t = self.dit(); self.assertEqual(1, r); self.assertIn('envoi forcé', t)
+    def test_ancien_passage_relance(self):
+        self.pose('b', 'un'); un = C.git('rev-parse', 'HEAD')[1]; self.pose('b', 'deux'); self.envoie(); self.g('checkout', '-q', un); r, t = self.dit(); self.assertEqual(1, r); self.assertIn('bout de la stable', t)
+    def test_autre_branche(self): self.pose('b', 'neuf'); self.assertEqual(1, self.dit()[0])
+    def test_ancien_fichier_revenu(self):
+        self.pose('release-666tv.yml', 'x', '.github/workflows/'); self.envoie(); r, t = self.dit(); self.assertEqual(1, r); self.assertIn('est revenu', t)
+
+    def test_retour_reconnu_seulement_si_identique(self):
+        self.assertEqual('2.0.186', C.version_de_retour('HEAD'))
+        self.pose('x', 'contrôle', 'securite/'); self.assertEqual('2.0.186', C.version_de_retour('HEAD'))
+        self.pose('b', 'une ligne'); self.assertIsNone(C.version_de_retour('HEAD'))
+    def test_retour_avec_un_test_change(self):
+        self.pose('t', 'test affaibli', 'app/src/test/'); self.assertIsNone(C.version_de_retour('HEAD'))
+
+
+class Retours(unittest.TestCase):
+    def test_listes_de_retour(self):
+        """Seulement 2.0.185 et au-dessus ; chaque ancien échec est nommé, et jamais un test de moins sans le dire."""
+        import json
+        self.assertEqual({'2.0.185', '2.0.186'}, set(C.retours()))
+        for v in C.retours():
+            d = os.path.join(C.ICI, 'retours', v)
+            with open(d + '/defauts-connus.json', encoding='utf-8') as f: l = json.load(f)
+            t = {x for x, _ in C.attendus(d)}; self.assertGreater(len(t), 1700)
+            for x in l['connus']: self.assertIn(x['test'], t); self.assertTrue(x['message'] and x['accepte'])
+
+
 if __name__ == '__main__': unittest.main()

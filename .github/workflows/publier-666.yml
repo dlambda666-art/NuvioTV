@@ -3,10 +3,11 @@ name: Publier 666TV (mise à jour dans l'appli)
 # 666TV : à chaque mise sur la branche principale, on construit l'APK signé et on le
 # publie comme « release » GitHub. L'appli 666TV (Paramètres → À propos → Mises à jour)
 # la voit et propose de l'installer directement sur la Shield.
+# 02/01/2027 (lot 4, problème 13) : nouveau nom de fichier, pour pouvoir éteindre l'ancien (release-666tv.yml) dans GitHub :
+# environ cent vieilles branches le contiennent encore, sans aucun contrôle. Plus de lancement à la main.
 on:
   push:
     branches: [stable-1.0.0-fr]
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -100,10 +101,9 @@ jobs:
         id: version
         shell: bash
         run: |
-          # 22/11 : FrankenStream v2 (ère Frankhorreur) : 2.0.1 = le run qui suit la 1.0.169.
-          # Le code (versionCode) continue de monter : mises à jour et envoi vers l'autre Shield inchangés.
-          echo "name=2.0.$((GITHUB_RUN_NUMBER - 169))" >> "$GITHUB_OUTPUT"
-          echo "code=$((1062 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          # 02/01/2027 : le numéro suit la dernière version publiée (2.0.186 = code 1417), plus le compteur de GitHub.
+          # Refusé si ce code est déjà publié, plus ancien, ou plus au bout de la stable.
+          python3 securite/controle.py numero
 
       - name: Build fullRelease
         run: |

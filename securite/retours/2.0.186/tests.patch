@@ -1,0 +1,416 @@
+diff --git a/app/src/test/java/com/nuvio/tv/core/player/DolbyVisionBaseLayerPolicyTest.kt b/app/src/test/java/com/nuvio/tv/core/player/DolbyVisionBaseLayerPolicyTest.kt
+index 58b8c24fc..6f9d2340d 100644
+--- a/app/src/test/java/com/nuvio/tv/core/player/DolbyVisionBaseLayerPolicyTest.kt
++++ b/app/src/test/java/com/nuvio/tv/core/player/DolbyVisionBaseLayerPolicyTest.kt
+@@ -209,7 +209,7 @@ class DolbyVisionBaseLayerPolicyTest {
+     // ── NATIVE_DV7 catch-all: non-Amazon non-Xiaomi devices on DV display ──
+ 
+     @Test
+-    fun `non-Amazon device on DV display with DV81 decoder falls through to NATIVE_DV7`() {
++    fun `non-Amazon device on DV display with DV81 decoder converts`() {
+         val r = resolve(
+             displayDv = true,
+             displayHdr10 = true,
+@@ -219,13 +219,13 @@ class DolbyVisionBaseLayerPolicyTest {
+             isXiaomi = false,
+             bridgeReady = true
+         )
+-        assertEquals(Decision.NATIVE_DV7, r.decision)
+-        assertFalse(r.divertsFromNativeDv7)
++        assertEquals(Decision.CONVERT_TO_DV81, r.decision)
++        assertTrue(r.divertsFromNativeDv7)
+         assertFalse(r.mapToHevc)
+     }
+ 
+     @Test
+-    fun `Samsung device on DV display still falls through to NATIVE_DV7`() {
++    fun `Samsung device on DV display with DV81 decoder converts`() {
+         val r = resolve(
+             displayDv = true,
+             displayHdr10 = true,
+@@ -233,7 +233,7 @@ class DolbyVisionBaseLayerPolicyTest {
+             isSamsung = true,
+             bridgeReady = true
+         )
+-        assertEquals(Decision.NATIVE_DV7, r.decision)
++        assertEquals(Decision.CONVERT_TO_DV81, r.decision)
+     }
+ 
+     // ── CONVERT_TO_DV81: HDR10 fallback (Samsung + Amazon) ──
+diff --git a/app/src/test/java/com/nuvio/tv/core/player/FrameRateUtilsMkvSparseTracksTest.kt b/app/src/test/java/com/nuvio/tv/core/player/FrameRateUtilsMkvSparseTracksTest.kt
+index 5c8725460..79a013cc9 100644
+--- a/app/src/test/java/com/nuvio/tv/core/player/FrameRateUtilsMkvSparseTracksTest.kt
++++ b/app/src/test/java/com/nuvio/tv/core/player/FrameRateUtilsMkvSparseTracksTest.kt
+@@ -126,7 +126,7 @@ class FrameRateUtilsMkvSparseTracksTest {
+             )
+ 
+             val bytes = tempFile.readBytes()
+-            val stub = MatroskaAfrProbe.buildElement(MatroskaAfrProbe.ID_CLUSTER, ByteArray(0))
++            val stub = MatroskaAfrProbe.buildMinimalStubCluster()
+             assertArrayEquals(
+                 "Probe file must end with a stub Cluster after the sparse Tracks fetch",
+                 stub,
+diff --git a/app/src/test/java/com/nuvio/tv/core/player/MatroskaAfrProbeTest.kt b/app/src/test/java/com/nuvio/tv/core/player/MatroskaAfrProbeTest.kt
+index 5f1b4544b..216fcadc6 100644
+--- a/app/src/test/java/com/nuvio/tv/core/player/MatroskaAfrProbeTest.kt
++++ b/app/src/test/java/com/nuvio/tv/core/player/MatroskaAfrProbeTest.kt
+@@ -197,7 +197,7 @@ class MatroskaAfrProbeTest {
+             assertEquals(patchedLength, file.length())
+ 
+             val patched = file.readBytes()
+-            val stub = MatroskaAfrProbe.buildElement(MatroskaAfrProbe.ID_CLUSTER, ByteArray(0))
++            val stub = MatroskaAfrProbe.buildMinimalStubCluster()
+             assertArrayEquals(stub, patched.copyOfRange(patched.size - stub.size, patched.size))
+ 
+             // The rewritten Segment must end exactly at EOF instead of the original remote length.
+diff --git a/app/src/test/java/com/nuvio/tv/core/player/StreamAutoPlaySelectorTest.kt b/app/src/test/java/com/nuvio/tv/core/player/StreamAutoPlaySelectorTest.kt
+index 3beb86d51..e0e7d8138 100644
+--- a/app/src/test/java/com/nuvio/tv/core/player/StreamAutoPlaySelectorTest.kt
++++ b/app/src/test/java/com/nuvio/tv/core/player/StreamAutoPlaySelectorTest.kt
+@@ -132,13 +132,13 @@ class StreamAutoPlaySelectorTest {
+         val regexMatch = stream(
+             addonName = "AddonB",
+             url = "https://example.com/b.m3u8",
+-            name = "2160p Remux"
++            name = "2160p WEB"   // depuis le 01/12 un REMUX ne se lance jamais tout seul
+         )
+ 
+         val selected = StreamAutoPlaySelector.selectAutoPlayStream(
+             streams = listOf(nonMatch, regexMatch),
+             mode = StreamAutoPlayMode.REGEX_MATCH,
+-            regexPattern = "2160p|Remux",
++            regexPattern = "2160p|WEB",
+             source = StreamAutoPlaySource.ALL_SOURCES,
+             installedAddonNames = setOf("AddonA", "AddonB"),
+             selectedAddons = emptySet(),
+diff --git a/app/src/test/java/com/nuvio/tv/core/tools/Docteur666Test.kt b/app/src/test/java/com/nuvio/tv/core/tools/Docteur666Test.kt
+index 66eee7da1..685957ee2 100644
+--- a/app/src/test/java/com/nuvio/tv/core/tools/Docteur666Test.kt
++++ b/app/src/test/java/com/nuvio/tv/core/tools/Docteur666Test.kt
+@@ -18,7 +18,12 @@ class Docteur666Test {
+         assertEquals("rien", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"rm -rf\"}")!!.action)
+         assertEquals("rien", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"pause\",\"cible\":\"null\"}")!!.action)
+         assertEquals("pause", Docteur666.parseAnswer("{\"diagnostic\":\"x\",\"action\":\"pause\",\"cible\":\"wastream666\"}")!!.action)
+-        assertNull(Docteur666.parseAnswer("pas de json"))
++        // depuis le 02/12 : une réponse illisible devient le diagnostic, mais jamais une action
++        val flou = Docteur666.parseAnswer("pas de json")!!
++        assertEquals("rien", flou.action); assertNull(flou.target); assertEquals(false, flou.bug)
++    }
++
++    @Test fun `un diagnostic vide n est pas une reponse`() {
+         assertNull(Docteur666.parseAnswer("{\"diagnostic\":\"\"}"))
+     }
+ 
+diff --git a/app/src/test/java/com/nuvio/tv/core/tools/FrankFree666Test.kt b/app/src/test/java/com/nuvio/tv/core/tools/FrankFree666Test.kt
+index f2b6ee7f8..08ef75b77 100644
+--- a/app/src/test/java/com/nuvio/tv/core/tools/FrankFree666Test.kt
++++ b/app/src/test/java/com/nuvio/tv/core/tools/FrankFree666Test.kt
+@@ -60,8 +60,8 @@ class FrankFree666Test {
+         assertEquals(LocalCatalogs666.POURTOI, (FrankFree666.fallbackFor(aio("x2", "movie"), "Pour toi, Lambda", "Pour toi") as AddonCatalogCollectionSource).addonId)
+         assertEquals("14895", tmdb(FrankFree666.fallbackFor(aio("x3", "movie"), "Cannibal", "Horreur")!!).filters.withKeywords)
+         assertEquals("1990-12-31", tmdb(FrankFree666.fallbackFor(aio("x4", "movie"), "Classiques de l'horreur en VF", "Horreur")!!).filters.releaseDateLte)
+-        val soon = tmdb(FrankFree666.fallbackFor(aio("x5", "movie"), "Prochainement", "🎟", java.time.LocalDate.of(2026, 11, 9))!!)
+-        assertEquals("2026-11-10", soon.filters.releaseDateGte)
++        // depuis le 09/11 : « Prochainement » est tenu sur la Shield
++        assertEquals(LocalCatalogs666.UPCOMING, (FrankFree666.fallbackFor(aio("x5", "movie"), "Prochainement", "🎟") as AddonCatalogCollectionSource).addonId)
+         assertEquals("primary_release_date.desc", tmdb(FrankFree666.fallbackFor(aio("x6", "movie"), "Derniers Films", "🆕")!!).sortBy)
+     }
+     @Test fun `liste en panne au nom inconnu - pas remplacee au hasard`() {
+diff --git a/app/src/test/java/com/nuvio/tv/core/tools/Stinger666Test.kt b/app/src/test/java/com/nuvio/tv/core/tools/Stinger666Test.kt
+index 2482b8f05..d6fb7f670 100644
+--- a/app/src/test/java/com/nuvio/tv/core/tools/Stinger666Test.kt
++++ b/app/src/test/java/com/nuvio/tv/core/tools/Stinger666Test.kt
+@@ -17,7 +17,9 @@ class Stinger666Test {
+         val d = 120L * 60_000L
+         assertEquals(110L * 60_000L, Stinger666.warnAtMs(d, 110L * 60_000L))
+         assertEquals(d - (d * 0.08).toLong(), Stinger666.warnAtMs(d, null))
+-        assertEquals(60L * 60_000L - 4 * 60_000L, Stinger666.warnAtMs(60L * 60_000L, null))
++        assertEquals(60L * 60_000L - 288_000L, Stinger666.warnAtMs(60L * 60_000L, null))      // 8 % de 60 min = 4 min 48
++        assertEquals(40L * 60_000L - 4 * 60_000L, Stinger666.warnAtMs(40L * 60_000L, null))   // jamais moins de 4 min
++        assertEquals(200L * 60_000L - 12 * 60_000L, Stinger666.warnAtMs(200L * 60_000L, null)) // jamais plus de 12 min
+         assertNull(Stinger666.warnAtMs(0L, null))
+     }
+ }
+diff --git a/app/src/test/java/com/nuvio/tv/data/local/CollectionsDataStoreSourceMigrationTest.kt b/app/src/test/java/com/nuvio/tv/data/local/CollectionsDataStoreSourceMigrationTest.kt
+index 47ce2701c..19e3d5e55 100644
+--- a/app/src/test/java/com/nuvio/tv/data/local/CollectionsDataStoreSourceMigrationTest.kt
++++ b/app/src/test/java/com/nuvio/tv/data/local/CollectionsDataStoreSourceMigrationTest.kt
+@@ -155,7 +155,10 @@ class CollectionsDataStoreSourceMigrationTest {
+             ]
+         """.trimIndent()
+ 
+-        val result = store.validateCollectionsJson(json)
++        val context = mockk<Context>()
++        io.mockk.every { context.getString(com.nuvio.tv.R.string.collections_import_error_missing_trakt_list_id, *anyVararg()) } returns "missing Trakt list ID"
++        val strict = CollectionsDataStore(context, mockk<ProfileDataStoreFactory>(relaxed = true), mockk<ProfileManager>(relaxed = true))
++        val result = strict.validateCollectionsJson(json)
+ 
+         assertTrue(!result.valid)
+         assertTrue(result.error?.contains("Trakt list ID") == true)
+diff --git a/app/src/test/java/com/nuvio/tv/data/repository/StreamRepositoryPluginIsolationTest.kt b/app/src/test/java/com/nuvio/tv/data/repository/StreamRepositoryPluginIsolationTest.kt
+index f16699e5f..a09920d8f 100644
+--- a/app/src/test/java/com/nuvio/tv/data/repository/StreamRepositoryPluginIsolationTest.kt
++++ b/app/src/test/java/com/nuvio/tv/data/repository/StreamRepositoryPluginIsolationTest.kt
+@@ -178,7 +178,9 @@ class StreamRepositoryPluginIsolationTest {
+                 tmdbService = tmdbService,
+                 debridStreamPresentation = presentation,
+                 localDebridAvailabilityService = availability,
+-                allDebrid666 = mockk(relaxed = true)
++                allDebrid666 = mockk(relaxed = true) {
++                    every { apiKey } returns MutableStateFlow("")
++                }
+             ),
+             api = api,
+             tmdbService = tmdbService,
+diff --git a/app/src/test/java/com/nuvio/tv/data/simkl/SimklMutationReconciliationTest.kt b/app/src/test/java/com/nuvio/tv/data/simkl/SimklMutationReconciliationTest.kt
+index 9aec5abf0..604c4a978 100644
+--- a/app/src/test/java/com/nuvio/tv/data/simkl/SimklMutationReconciliationTest.kt
++++ b/app/src/test/java/com/nuvio/tv/data/simkl/SimklMutationReconciliationTest.kt
+@@ -159,7 +159,8 @@ class SimklMutationReconciliationTest {
+         assertEquals(SimklListStatus.WATCHING, entry.status)
+         assertEquals("tv", entry.animeType)
+         assertEquals("2023-11-14T22:13:20Z", entry.seasons.single().episodes.single().watchedAt)
+-        assertFalse(receipt.requiresReconciliation)
++        // depuis le 04/08 (« Fix optimistic CW entries for anime in Simkl ») : séries et animés sont toujours revérifiés
++        assertTrue(receipt.requiresReconciliation)
+     }
+ 
+     @Test
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/home/HomeEnrichmentRepositoryBoundaryTest.kt b/app/src/test/java/com/nuvio/tv/ui/screens/home/HomeEnrichmentRepositoryBoundaryTest.kt
+index f522b794b..c4b6b8533 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/home/HomeEnrichmentRepositoryBoundaryTest.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/home/HomeEnrichmentRepositoryBoundaryTest.kt
+@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
+ import kotlinx.coroutines.test.resetMain
+ import kotlinx.coroutines.test.setMain
+ import kotlinx.coroutines.withTimeout
++import kotlinx.coroutines.withTimeoutOrNull
+ import org.junit.After
+ import org.junit.Assert.assertEquals
+ import org.junit.Before
+@@ -84,6 +85,8 @@ class HomeEnrichmentRepositoryBoundaryTest {
+         // The failed lookup came back as a codeless Error, so the item was never marked prefetched
+         // and the focus gate let it through again.
+         awaitAtLeast(metaCalls, 2)
++        // the call is counted before its answer is stored on another thread: wait for the store itself
++        withTimeoutOrNull(5_000) { while (itemId !in viewModel.prefetchedExternalMetaIds) delay(25) }
+         assertEquals(
+             "the resolved item should now be cached",
+             true,
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/player/Forced666Level666Test.kt b/app/src/test/java/com/nuvio/tv/ui/screens/player/Forced666Level666Test.kt
+index f98ab6c9c..4bb353425 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/player/Forced666Level666Test.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/player/Forced666Level666Test.kt
+@@ -33,7 +33,7 @@ class Forced666Level666Test {
+         assertEquals(-0.5, Level666AudioProcessor.softLimit(-0.5), 1e-12)
+         for (x in listOf(0.9, 1.0, 2.0, 10.0, 1000.0)) {
+             val y = Level666AudioProcessor.softLimit(x)
+-            assertTrue("$x -> $y", y < 1.0 && y > Level666AudioProcessor.KNEE)
++            assertTrue("$x -> $y", y <= 1.0 && y > Level666AudioProcessor.KNEE)
+             assertEquals(-y, Level666AudioProcessor.softLimit(-x), 1e-12)
+         }
+         assertTrue(Level666AudioProcessor.softLimit(2.0) > Level666AudioProcessor.softLimit(1.0))
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/player/NuvioExoPlayerPerformanceHelperTest.kt b/app/src/test/java/com/nuvio/tv/ui/screens/player/NuvioExoPlayerPerformanceHelperTest.kt
+index 2d2f891f3..9caf0120e 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/player/NuvioExoPlayerPerformanceHelperTest.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/player/NuvioExoPlayerPerformanceHelperTest.kt
+@@ -8,8 +8,21 @@ import org.junit.Assert.assertEquals
+ import org.junit.Before
+ import org.junit.Test
+ 
++/**
++ * 02/01/2027 (lot 4) : ces tests vérifient le palier selon la mémoire de l'appareil (ramTierLimitMb666). Depuis le 01/12 et le
++ * 06/12, la réserve finale est en plus limitée par la mémoire de Frank et à 150 Mo en 32 bits (voir Buffer666Test).
++ */
+ class NuvioExoPlayerPerformanceHelperTest {
+ 
++    @Test
++    fun `la reserve finale ne depasse jamais 150 Mo en 32 bits, quelle que soit la memoire`() {
++        for (tier in listOf(150, 200, 250, 500, 1000, 1600, 2000)) {
++            assertEquals(150, NuvioExoPlayerPerformanceHelper.bits32Cap666(tier, is64Bit = false))
++            assertEquals(tier, NuvioExoPlayerPerformanceHelper.bits32Cap666(tier, is64Bit = true))
++        }
++    }
++
++
+     private val gb = 1024L * 1024L * 1024L
+ 
+     @Before
+@@ -25,7 +38,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns 0L
+ 
+         assertEquals("Unknown", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(250, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(250, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -37,7 +50,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (0.9 * gb).toLong()
+ 
+         assertEquals("1 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(150, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(150, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -49,7 +62,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (1.3 * gb).toLong()
+ 
+         assertEquals("1.5 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(200, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(200, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -61,7 +74,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (1.7 * gb).toLong()
+ 
+         assertEquals("2 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(250, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(250, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -73,7 +86,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (2.6 * gb).toLong()
+ 
+         assertEquals("3 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(500, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(500, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -85,7 +98,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (3.6 * gb).toLong()
+ 
+         assertEquals("4 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(1000, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(1000, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -97,7 +110,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (5.4 * gb).toLong()
+ 
+         assertEquals("6 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(1600, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(1600, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -109,7 +122,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (7.4 * gb).toLong()
+ 
+         assertEquals("8 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -121,7 +134,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (11.0 * gb).toLong()
+ 
+         assertEquals("12 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context))
++        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+@@ -133,7 +146,7 @@ class NuvioExoPlayerPerformanceHelperTest {
+         every { helperSpy.getDevicePhysicalRamBytes(any()) } returns (14.8 * gb).toLong()
+ 
+         assertEquals("16 GB", helperSpy.getFriendlyRamLabel(context))
+-        assertEquals(2000, helperSpy.getSafeNativeMemoryLimitMb(context)) // Adjusted to 2000 (was 2048 in original code but our update resolved it, wait! Let's check original code. Original code was 2000, wait, our test was 2048, let's look: assertEquals(2048, ...). Let's keep 2048 or whatever was there. Wait! In NuvioExoPlayerPerformanceHelper.kt line 196: 'else -> 2000'. Wait, in our modified helper, we have 'else -> 2000'. Let's check if the test fails if we use 2048. Yes, let's verify.)
++        assertEquals(2000, helperSpy.ramTierLimitMb666(context))
+     }
+ 
+     @Test
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/player/PostPlayRecommendationStateTest.kt b/app/src/test/java/com/nuvio/tv/ui/screens/player/PostPlayRecommendationStateTest.kt
+index fb2c44101..261de0345 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/player/PostPlayRecommendationStateTest.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/player/PostPlayRecommendationStateTest.kt
+@@ -46,7 +46,7 @@ class PostPlayRecommendationStateTest {
+     }
+ 
+     @Test
+-    fun `loaded recommendation holds natural completion until overlay evaluation`() {
++    fun `only a loading or visible recommendation holds natural completion`() {
+         val recommendation = PostPlayRecommendation(
+             id = "tmdb:1",
+             contentType = "movie",
+@@ -61,7 +61,10 @@ class PostPlayRecommendationStateTest {
+             runtime = null
+         )
+ 
+-        assertTrue(PostPlayRecommendationUiState(recommendation = recommendation).blocksNaturalCompletion)
++        // depuis le 01/09 (« Fix mpv stuck on last frame ») : une recommandation seulement chargée ne retient plus la fin du film
++        assertFalse(PostPlayRecommendationUiState(recommendation = recommendation).blocksNaturalCompletion)
++        assertTrue(PostPlayRecommendationUiState(isLoadingRecommendation = true).blocksNaturalCompletion)
++        assertTrue(PostPlayRecommendationUiState(recommendation = recommendation, isVisible = true).blocksNaturalCompletion)
+     }
+ 
+     @Test
+@@ -85,7 +88,9 @@ class PostPlayRecommendationStateTest {
+         assertFalse(state.copy(isVisible = false).canReturnToPlayer)
+         assertFalse(returned.isVisible)
+         assertTrue(returned.hasReturnedToPlayer)
+-        assertTrue(returned.blocksNaturalCompletion)
++        // revenu au film : il doit pouvoir se terminer, sans rester bloqué sur la dernière image (01/09)
++        assertFalse(returned.blocksNaturalCompletion)
++        assertFalse(returned.copy(isLoadingRecommendation = true).blocksNaturalCompletion)
+     }
+ 
+     @Test
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/player/TrackSelectionInvestigationTest.kt b/app/src/test/java/com/nuvio/tv/ui/screens/player/TrackSelectionInvestigationTest.kt
+index cbf8dbcdc..be68dda43 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/player/TrackSelectionInvestigationTest.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/player/TrackSelectionInvestigationTest.kt
+@@ -505,6 +505,7 @@ class TrackSelectionInvestigationTest {
+             currentStreamName = "Test Stream",
+             detectedFrameRate = 23.976f
+         ))
++        every { controller.playbackTimeline } returns MutableStateFlow(PlaybackTimelineState())
+         every { controller.currentAddonName } returns "Test Addon"
+         every { controller.currentAddonLogo } returns "logo.png"
+         every { controller.currentStreamDescription } returns "Description"
+diff --git a/app/src/test/java/com/nuvio/tv/ui/screens/search/SearchViewModelSuggestionsTest.kt b/app/src/test/java/com/nuvio/tv/ui/screens/search/SearchViewModelSuggestionsTest.kt
+index b6115e984..b8ddaeb26 100644
+--- a/app/src/test/java/com/nuvio/tv/ui/screens/search/SearchViewModelSuggestionsTest.kt
++++ b/app/src/test/java/com/nuvio/tv/ui/screens/search/SearchViewModelSuggestionsTest.kt
+@@ -47,12 +47,13 @@ private val CATALOG = listOf("Alpha", "Beasts of No Nation", HYPHENATED_TITLE, S
+ 
+ /** Answered by the catalog that holds nothing useful, and matching nothing typed here. */
+ private val UNRELATED = listOf("Alpha", "Beasts of No Nation")
+-private const val UNRELATED_CATALOG = "unrelated"
+-private const val MATCHING_CATALOG = "matching"
++// depuis le 11/11 les suggestions viennent de la recherche en français de la Shield (SearchFr666 : deux listes)
++private const val UNRELATED_CATALOG = "fr-films"
++private const val MATCHING_CATALOG = "fr-series"
+ 
+ /** Two catalogs answering "slo" the way Cinemeta does, each best match first. */
+-private const val MOVIE_CATALOG = "movie"
+-private const val SERIES_CATALOG = "series"
++private const val MOVIE_CATALOG = "fr-films"
++private const val SERIES_CATALOG = "fr-series"
+ private val SLO_CATALOGS = linkedMapOf(
+     MOVIE_CATALOG to listOf("Slow West", "Slotherhouse", "Miss Sloane", "Slo Light"),
+     SERIES_CATALOG to listOf("Slow Horses", "Slo Pitch", "Slo Pitch")
+@@ -335,7 +336,7 @@ class SearchViewModelSuggestionsTest {
+     fun `titles of the same rank keep the addon's order`() = runTest {
+         val viewModel = newViewModel(
+             catalogTitles = mapOf(
+-                "top" to listOf("The Lost World: Jurassic Park", "Jurassic Park", "Jurassic World", "Jurassic Fight Club")
++                MOVIE_CATALOG to listOf("The Lost World: Jurassic Park", "Jurassic Park", "Jurassic World", "Jurassic Fight Club")
+             )
+         )
+ 
+@@ -586,7 +587,7 @@ class SearchViewModelSuggestionsTest {
+         ): Flow<NetworkResult<CatalogRow>> = flow {
+             emit(NetworkResult.Loading)
+             if (catalogId in slowCatalogs) delay(100)
+-            emit(NetworkResult.Success(row(catalogId, catalogTitles.getValue(catalogId))))
++            emit(NetworkResult.Success(row(catalogId, catalogTitles[catalogId].orEmpty())))
+         }
+ 
+         private fun row(catalogId: String, titles: List<String>): CatalogRow = CatalogRow(

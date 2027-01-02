@@ -6,6 +6,7 @@ Il ne fait que dire oui (sortie 0) ou non (sortie 1). Il n'existe aucune option 
   controle.py retour            : refuse tout retour sous la 2.0.185
   controle.py relance           : refuse de rejouer des tests déjà refusés pour ce même envoi
   controle.py tests <dossier>   : compare chaque test à la liste attendue et aux défauts connus
+  controle.py numero            : donne le numéro suivant, ou refuse (code déjà publié, ancien, ou pas au bout de la stable)
 """
 import glob, json, os, re, subprocess, sys
 import xml.etree.ElementTree as ET
@@ -79,23 +80,44 @@ def juger(cas, soucis, attendus, liste):
     return non, lignes
 
 
-def attendus():
-    with open(os.path.join(ICI, 'tests-attendus.txt'), encoding='utf-8') as f:
+def attendus(dossier=ICI):
+    with open(os.path.join(dossier, 'tests-attendus.txt'), encoding='utf-8') as f:
         l = [x.rstrip('\n') for x in f if x.strip() and not x.startswith('#')]
     return [(x[:-len(' | IGNORE')], 'IGNORE') if x.endswith(' | IGNORE') else (x, '') for x in l]
 
 
 def tests(dossier):
-    with open(os.path.join(ICI, 'defauts-connus.json'), encoding='utf-8') as f: liste = json.load(f)
+    # Un retour arrière préparé se juge sur la liste de CETTE ancienne version ; un seul octet de différence et c'est la liste normale.
+    version = version_de_retour('HEAD')
+    listes = os.path.join(ICI, 'retours', version) if version else ICI
+    with open(os.path.join(listes, 'defauts-connus.json'), encoding='utf-8') as f: liste = json.load(f)
     cas, soucis = lire(dossier)
-    return verdict(*juger(cas, soucis, attendus(), liste))
+    non, lignes = juger(cas, soucis, attendus(listes), liste)
+    return verdict(non, ([f'## Retour arrière : code exact de la {version}', ''] if version else []) + lignes)
 
 
 # ---------- le retour arrière ----------
 
+# Jamais repris d'une ancienne version : la publication et ses contrôles restent ceux d'aujourd'hui.
+GARDES = ('.github', 'securite')
+
+
 def git(*a, entree=None):
     r = subprocess.run(['git', *a], capture_output=True, text=True, input=entree)
     return r.returncode, r.stdout.strip()
+
+
+def retours():
+    """{version: {commit, tests}} : les seules versions vers lesquelles on peut revenir."""
+    with open(os.path.join(ICI, 'retours', 'versions.json'), encoding='utf-8') as f: return json.load(f)['versions']
+
+
+def version_de_retour(commit):
+    """« 2.0.185 » si ce commit est, octet pour octet, cette version (tests corrigés compris) ; sinon None."""
+    for version, v in retours().items():
+        code = git('diff', '--quiet', v['commit'], commit, '--', '.', ':(exclude)app/src/test', *[f':(exclude){g}' for g in GARDES])[0]
+        if code == 0 and git('rev-parse', f'{commit}:app/src/test')[1] == v['tests']: return version
+    return None
 
 
 def retour():
@@ -132,8 +154,38 @@ def relance():
     return verdict(non, [f'## Passage n° {n} de cet envoi'])
 
 
+# ---------- le numéro ----------
+
+STABLE = 'stable-1.0.0-fr'
+DERNIER_SUR, ECART = 186, 1231      # 2.0.186 = versionCode 1417 : la suite continue sans trou
+
+
+def numero_suivant(tags):
+    """Règle pure : ([raisons de bloquer], numéro). tags = ['v2.0.186', …]"""
+    n = max([int(m.group(1)) for m in (re.fullmatch(r'v2\.0\.(\d+)', t) for t in tags) if m], default=0)
+    if n < DERNIER_SUR: return [f'la v2.0.{DERNIER_SUR} est introuvable : impossible de choisir un numéro sûr'], None
+    return [], n + 1
+
+
+def numero():
+    """Un code n'est publié qu'une fois, seulement s'il suit la dernière version publiée et se trouve au bout de la stable."""
+    non, n = numero_suivant(git('tag', '--list', 'v2.0.*')[1].split())
+    ici = git('rev-parse', 'HEAD')[1]
+    if n:
+        dernier = git('rev-parse', f'v2.0.{n - 1}^{{commit}}')[1]
+        if ici == dernier: non.append(f'ce code est déjà publié (2.0.{n - 1})')
+        elif git('merge-base', '--is-ancestor', dernier, ici)[0] != 0: non.append(f'ce code ne suit pas la dernière version publiée (2.0.{n - 1}) : envoi forcé ou ancien code')
+    bout = git('ls-remote', 'origin', f'refs/heads/{STABLE}')[1].split()
+    if not bout or bout[0] != ici: non.append('ce code n’est pas au bout de la stable : ancien passage relancé, ou autre branche')
+    if os.path.exists(os.path.join(os.path.dirname(ICI), '.github/workflows/release-666tv.yml')): non.append('l’ancien fichier de publication release-666tv.yml est revenu')
+    if not non and os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write(f'name=2.0.{n}\ncode={ECART + n}\n')
+    return verdict(non, ['## Numéro' + (f' : 2.0.{n} (code {ECART + n})' if n else '')])
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if a == ['numero']: sys.exit(numero())
     if a == ['retour']: sys.exit(retour())
     if a == ['relance']: sys.exit(relance())
     if len(a) == 2 and a[0] == 'tests': sys.exit(tests(a[1]))

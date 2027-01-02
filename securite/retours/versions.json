@@ -1,0 +1,13 @@
+{
+  "explication": "Les seules versions vers lesquelles on peut revenir. « commit » = le code publié sous ce nom. « tests » = ses tests, avec les corrections du problème 15 (tests.patch). Toute ligne ajoutée demande l'accord de David.",
+  "versions": {
+    "2.0.185": {
+      "commit": "8fdd53302aa90d5340393df680affea21d604a4c",
+      "tests": "69e834c2c65c2182d608c2001ea30457fff7f5c3"
+    },
+    "2.0.186": {
+      "commit": "e3ba7d36d374db64569cc6e72b12724f0d377746",
+      "tests": "4494a49687dda6c8b46afc4a410f65693af68694"
+    }
+  }
+}
