@@ -1,0 +1,21 @@
+name: Essai du contrôle (fausse publication)
+on:
+  push:
+    branches: ["essai-controle-**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  controle:
+    name: Contrôle
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/controle-666.yml
+  release:
+    name: Fausse publication
+    needs: controle
+    if: ${{ needs.controle.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ici, la vraie publication aurait commencé (rien n'est construit ni publié)"
