@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        i: ["android-30;android-tv;x86", "android-30;google_apis;x86_64", "android-30;google_apis;x86", "android-34;android-tv;x86", "android-31;google-tv;x86"]
+        i: ["android-30;google_apis;x86_64", "android-34;android-tv;x86", "android-31;google-tv;x86"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env: { ANDROID_AVD_HOME: /home/runner/avd, GH_TOKEN: "${{ github.token }}" }
@@ -25,5 +25,6 @@ jobs:
           for v in 2.0.185 2.0.186; do gh release download v$v -R "$GITHUB_REPOSITORY" -p '*.apk'; done; ls -l *.apk
           $ANDROID_HOME/emulator/emulator -avd s -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -skip-adb-auth -memory 3072 > e.txt 2>&1 &
           export PATH=$ANDROID_HOME/platform-tools:$PATH; timeout 300 adb wait-for-device; for n in $(seq 100); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 10
+          set +e
           echo "ABIS $(adb shell getprop ro.product.cpu.abilist)"; P=com.nuvio.tv
           for a in arm64-v8a armeabi-v7a; do adb uninstall $P >/dev/null 2>&1; echo "INSTALL $a $(adb install 666TV-2.0.185-$a-release.apk 2>&1 | tail -1 | cut -c1-200)"; adb logcat -c; adb shell am start -n $P/.MainActivity >/dev/null; sleep 60; echo "PID $a 185 $(adb shell pidof $P)"; echo "MAJ $a $(adb install -r 666TV-2.0.186-$a-release.apk 2>&1 | tail -1 | cut -c1-200)"; adb shell am start -n $P/.MainActivity >/dev/null; sleep 60; echo "PID $a 186 $(adb shell pidof $P) $(adb shell dumpsys package $P | grep -m1 versionName)"; adb logcat -d -b crash | grep -m6 "Process: $P\|Fatal signal\|Exception" | sed 's/^/CRASH /' || true; done
