@@ -112,16 +112,12 @@ class VfWatcher666 @Inject constructor(
                 val year666 = names[id]?.released?.year
                 val texts = res.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
                     .filterNot { com.nuvio.tv.core.player.StreamAutoPlaySelector.otherYear666(it, year666) }
-                // 01/01 (lot 3) : les autres noms du film ne sont demandés que si « French » peut venir du titre
-                val titles666 = listOfNotNull(names[id]?.name) + if (texts.any { TitreVf666.doubtful(it) }) Titres666.of(id) else emptySet()
-                Groups666.observe(texts, titles666)
-                if (texts.any { FrankVf666.announcesVf(it, titles666) }) sure = true
-                texts.any { isCryRelease(it, titles666) }
+                Groups666.observe(texts)
+                if (texts.any { FrankVf666.isSureVfRelease(it) }) sure = true
+                texts.any { isCryRelease(it, listOfNotNull(names[id]?.name)) }
             }
             // 666TVF (13/11) : Clayface a crié en plein cinéma (French-Stream : VF en CAM). Un film étranger
             // encore en salle, sans aucune sortie VOD / Blu-ray : une « VF » en HD n'est qu'un son de salle ou un faux.
-            // 01/01/2027 : la vraie 1re sortie (TMDB), pas la date de ressortie → jamais un film d'avant 2025
-            if ((cry || sure) && !Anciennete666.filmOk(names[id]?.name, LocalCatalogs666.releaseDate(id))) { done += id; continue }
             if (cry && cinemaOnly(names[id]?.tmdbId ?: 0)) { done += id; continue }
             if ((sure || cry) && (names[id]?.name ?: id) !in found) found += names[id]?.name ?: id
             if (cry) {
@@ -233,72 +229,16 @@ class VfWatcher666 @Inject constructor(
             val answer = got ?: return
             if (!answer.complete && busy()) return
             val texts = answer.results.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
+            Groups666.observe(texts)
             // 30/12 (Cat Cam) : les noms du film ne sont demandés que si un « CAM » est vu
-            // 01/01 (lot 3) : ou si « French » peut venir du titre
-            val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) || TitreVf666.doubtful(it) }) Titres666.of(imdb) else emptySet()
-            Groups666.observe(texts, titles)
-            if (texts.any { FrankVf666.announcesVf(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
+            val titles = if (!tv && texts.any { VfCheck666.CAM_RELEASE.containsMatchIn(it) }) Titres666.of(imdb) else emptySet()
+            if (texts.any { FrankVf666.isSureVfRelease(it) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }) VfCheck666.confirm(imdb)
             // 22/11 : le cavalier a répondu sans aucune release VF → une VF « plateforme » à confirmer sort des listes
             // 01/01 (lot 2, problème 6) : … mais seulement s'il a VRAIMENT répondu ; sinon on revérifie plus tard
             else if (answer.complete) VfCheck666.refute(imdb)
             else { VfCheck666.streamPostponed(imdb, type); continue }
             VfCheck666.streamChecked(imdb, type)
         }
-    }
-
-    // ---------- 01/01/2027 (problème 17) : les VF confirmées, revérifiées tous les 30 jours ----------
-
-    /** Quelques titres par passage, en douce. Règles : [Perime666]. Ne touche à aucun enregistrement. */
-    suspend fun perimePass(busy: () -> Boolean) {
-        val day = LocalDate.now().toString()
-        var today = if (prefs.getString("perime_day", null) == day) prefs.getInt("perime_n", 0) else 0
-        for (imdb in VfCheck666.stale(Perime666.PER_PASS)) {
-            if (busy() || today >= Perime666.PER_DAY) return
-            today++
-            prefs.edit().putString("perime_day", day).putInt("perime_n", today).apply()
-            val verdict = if (LocalCatalogs666.isWatched(imdb)) Perime666.Verdict.VF else recheck(imdb, busy) ?: return
-            val done = VfCheck666.rechecked(imdb, verdict)
-            if (done == Perime666.Suite.RETIRER) {
-                LocalCatalogs666.removeVf(imdb)
-                if (AutoRecord666.reopenFilm(context, imdb))
-                    prefs.edit().putStringSet("vf_known", prefs.getStringSet("vf_known", emptySet()).orEmpty() - imdb).apply()
-                Announce666.log(context, "VF retirée ($imdb) : deux vérifications complètes sans VF, à 7 jours d'écart. Elle reviendra si une VF sort.", "guetteur des sorties")
-            }
-        }
-    }
-
-    /** Tous les cavaliers sur un titre. Null : interrompu (un film est lancé), on refera. */
-    private suspend fun recheck(imdb: String, busy: () -> Boolean): Perime666.Verdict? {
-        val f = VfCheck666.fiche(imdb) ?: return Perime666.Verdict.INCOMPLET
-        if (f.platform) return Perime666.Verdict.VF   // toujours sur une grande plateforme qui double
-        val type = if (f.series) "tv" else "movie"
-        val order = PluginOrder666.order.map { it.lowercase() }
-        fun mine(l: List<com.nuvio.tv.domain.model.ScraperInfo>) = l.filter { it.id.substringAfterLast(':').lowercase() in order && it.supportsType(type) }
-        // un cavalier mis en pause par le Docteur Frank compte comme « n'a pas répondu »
-        val installed = mine(runCatching { pluginManager.scrapers.first() }.getOrDefault(emptyList()))
-        if (installed.any { Docteur666.isPaused(context, it.id) }) return Perime666.Verdict.INCOMPLET
-        // StreamFusion en dernier : il n'accepte que de rares questions
-        val all = mine(runCatching { pluginManager.enabledScrapers.first() }.getOrDefault(emptyList())).sortedBy { if (Background666.allowed(it.id)) 0 else 1 }
-        // une série : le 1er épisode et le dernier diffusé, sans VF tous les deux
-        val eps: List<Pair<Int?, Int?>> = if (!f.series) listOf(null to null)
-            else listOfNotNull<Pair<Int?, Int?>>(1 to 1, f.lastSeason?.let { it to f.lastEpisode }).distinct()
-        val titles = if (f.series) emptySet() else Titres666.of(imdb)
-        val avis = ArrayList<Perime666.Avis>()
-        var expected = 0
-        for ((s, e) in eps) for (c in all) {
-            if (busy()) return null
-            // StreamFusion : une seule question par titre (le dernier épisode), il bloque si on insiste
-            if (!Background666.allowed(c.id) && (s to e) != eps.last()) continue
-            expected++
-            if (!Background666.allowed(c.id) && !Background666.takeRare(c.id, "perime:$imdb:$s:$e")) continue
-            val a = Background666.ask { pluginManager.executeScraperChecked(c, imdb, type, s, e) }
-            if (a.why == "pas réglé") { expected--; continue }   // jamais configuré : il ne compte pas
-            val texts = a.results.filterNot { it.name?.contains("diagnostic", ignoreCase = true) == true }.map { r -> listOfNotNull(r.name, r.title).joinToString(" ") }
-            val vf = texts.any { FrankVf666.episodeVf(it, titles) && !VfCheck666.CAM_RELEASE.containsMatchIn(TitreCam666.without(it, titles, VfCheck666.CAM_RELEASE)) }
-            avis += Perime666.Avis(vf, texts.any { it.contains("VF ?") }, a.complete)
-            if (vf) return Perime666.Verdict.VF   // un incomplet n'arrête rien : un autre peut encore montrer la VF
-        }
-        return Perime666.verdict(avis, expected)
     }
 
     // ---------- 666TVF (07/11) : le guetteur séries ----------
@@ -338,7 +278,7 @@ class VfWatcher666 @Inject constructor(
                 if (!down.note(scraper.id, answer)) complete = false
                 if (answer.complete) answered = true
                 val res = answer.results
-                res.any { r -> isSeriesCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), c.season, listOf(c.name)) }
+                res.any { r -> isSeriesCryRelease(listOfNotNull(r.name, r.title).joinToString(" "), c.season) }
             }
             if (busy()) { prefs.edit().putStringSet("series_done", done).apply(); return }
             if (cry) {
@@ -501,7 +441,7 @@ class VfWatcher666 @Inject constructor(
 
     private fun remember(id: String) {
         val k = prefs.getStringSet("vf_known", emptySet()).orEmpty()
-        prefs.edit().putStringSet("vf_known", (k.toList() + id).takeLast(2000).toSet()).apply()
+        prefs.edit().putStringSet("vf_known", (k.toList() + id).takeLast(600).toSet()).apply()
     }
 
     /** 11/12 : les films (imdb) venus de la liste horreur au dernier passage. */
@@ -538,7 +478,7 @@ class VfWatcher666 @Inject constructor(
             for (yearPart in listOfNotNull(item.year?.let { "&year=$it" }, "").distinct()) {
                 val raw = Http666.get("https://api.themoviedb.org/3/search/movie?api_key=$key&language=fr-FR&query=$q$yearPart", 15_000) ?: continue
                 results = runCatching { JSONObject(raw).optJSONArray("results") }.getOrNull()
-                tmdbId = VfCheck666.pickTmdb(results, item.title, false, Anciennete666.MIN_YEAR, today.toString())
+                tmdbId = VfCheck666.pickTmdb(results, item.title, false, today.year - 1, today.toString())
                 if (tmdbId != null) break
             }
             val tid: Int = tmdbId ?: return@mapNotNull null
@@ -600,8 +540,9 @@ class VfWatcher666 @Inject constructor(
         val idCache = context.getSharedPreferences("666tv_guetteur_ids", Context.MODE_PRIVATE)
         val horrorTmdb = horror.values.take(MAX_HORROR).map { it.tmdbId }.toSet()
         // 16/12 (David : « The Game de 98 avec Michael Douglas qui crie VF ») : les ressorties (4K, nouvelle édition)
-        // de vieux films sont dans les sorties numériques / Blu-ray du mois → seulement les films de 2025 et après.
-        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).filter { isNewFilm666(it.year) }.mapNotNull { r ->
+        // de vieux films sont dans les sorties numériques / Blu-ray du mois → seulement les films de cette année
+        // et de l'an dernier.
+        (vod + horror.values.take(MAX_HORROR) + cinema.values.take(MAX_CINEMA)).filter { isNewFilm666(it.year, today) }.mapNotNull { r ->
             val imdb = idCache.getString(r.tmdbId.toString(), null) ?: Http666.get(
                 "https://api.themoviedb.org/3/movie/${r.tmdbId}/external_ids?api_key=$key", 15_000
             )?.let { runCatching { JSONObject(it).optString("imdb_id") }.getOrNull() }
@@ -690,13 +631,14 @@ class VfWatcher666 @Inject constructor(
 
         /** Règle pure (testée) : release qui fait crier — VF sûre, 1080p ou 4K (HDLight compris), pas de 720p ni de CAM. */
         fun isCryRelease(text: String?, titles: Collection<String> = emptyList()): Boolean =
-            FrankVf666.announcesVf(text, titles) && HD.containsMatchIn(text!!) &&
+            FrankVf666.isSureVfRelease(text) && HD.containsMatchIn(text!!) &&
                 // 30/12 (Cat Cam) : le « Cam » du titre n'est pas une version cinéma
                 !LOW.containsMatchIn(TitreCam666.without(text, titles, LOW))
 
         /** Lecture de /discover/movie (testée sans org.json réel : appelée seulement sur la Shield). */
-        /** Règle pure (testée) — 16/12 : film de 2025 ou après (année inconnue : gardé). */
-        fun isNewFilm666(year: String?): Boolean = Anciennete666.filmOk(year?.toIntOrNull())
+        /** Règle pure (testée) — 16/12 : film de cette année ou de l'an dernier (année inconnue : gardé). */
+        fun isNewFilm666(year: String?, today: LocalDate): Boolean =
+            year?.toIntOrNull()?.let { it >= today.year - 1 } ?: true
 
         fun parseDiscover(raw: String): List<TmdbRelease> = runCatching {
             val arr = JSONObject(raw).optJSONArray("results") ?: return emptyList()
@@ -781,9 +723,8 @@ class VfWatcher666 @Inject constructor(
          * Règle pure (testée) : release qui fait crier le guetteur séries — comme un film (VF sûre, 1080p/4K)
          * ET de la bonne saison (épisode 1 ou pack de la saison) : jamais la VF d'une vieille saison.
          */
-        fun isSeriesCryRelease(text: String?, season: Int, titles: Collection<String> = emptyList()): Boolean {
-            // 01/01 (lot 3) : le titre ne sert ici que pour « French » (les filtres CAM / 720p ne changent pas)
-            if (!isCryRelease(text) || TitreVf666.fooled(text, titles)) return false
+        fun isSeriesCryRelease(text: String?, season: Int): Boolean {
+            if (!isCryRelease(text)) return false
             val t = text!!
             SEASON_EP.find(t)?.let { m -> return m.groupValues[1].toInt() == season && m.groupValues[2].toInt() == 1 }
             SEASON_ONLY.find(t)?.let { m ->

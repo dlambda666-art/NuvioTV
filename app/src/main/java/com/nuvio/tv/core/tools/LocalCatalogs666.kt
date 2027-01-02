@@ -60,7 +60,7 @@ object LocalCatalogs666 {
     fun recordVf(id: String, type: String, name: String, poster: String?, now: Long = System.currentTimeMillis()) {
         val p = prefs() ?: return
         if (!id.startsWith("tt")) return
-        VfCheck666.confirm(id)   // trouvé en VF par le guetteur / la cloche (revérifié après 30 jours, voir Perime666)
+        VfCheck666.confirm(id)   // trouvé en VF par le guetteur / la cloche : VF pour de bon
         val t = if (type == "series" || type == "tv") "series" else "movie"
         synchronized(this) {
             val list = mergeWeek(readWeek(), Entry(id, t, name, poster, now), now)
@@ -104,9 +104,8 @@ object LocalCatalogs666 {
         val seed = readEntries(prefs()?.getString("vfweek_seed_$type", null))
         // 11/11 : + ce qui a été enregistré ces 30 jours (L'Odyssée enregistrée mais absente de la tuile)
         val recs = runCatching { Record666.ready() }.getOrDefault(emptyList())
-        val recorded = recordedEntries(recs.filter { type != "movie" || Anciennete666.filmOk(it.year?.take(4)?.toIntOrNull()) }.map { RecLite(it.contentId, it.contentType, it.contentName, it.posterUrl, it.addedAt, it.season) }, type, now)
-        // 01/01/2027 : un film d'avant 2025 gardé par une ancienne version ne revient pas non plus
-        return (found + recorded + seed).distinctBy { it.id }.filter { type != "movie" || Anciennete666.filmOk(it.name, knownDate(it.id)) }
+        val recorded = recordedEntries(recs.map { RecLite(it.contentId, it.contentType, it.contentName, it.posterUrl, it.addedAt, it.season) }, type, now)
+        return (found + recorded + seed).distinctBy { it.id }
     }
 
     /**
@@ -136,7 +135,7 @@ object LocalCatalogs666 {
             for (n in news.filter { type == "movie" }) {
                 val kind = if (type == "series") "tv" else "movie"
                 val res = tmdb("/search/$kind?language=fr-FR&query=${java.net.URLEncoder.encode(n.title, "UTF-8")}", key)?.optJSONArray("results")
-                val id = VfCheck666.pickTmdb(res, n.title, type == "series", Anciennete666.MIN_YEAR, today.toString()) ?: continue
+                val id = VfCheck666.pickTmdb(res, n.title, type == "series", today.year - 1, today.toString()) ?: continue
                 val o = (0 until (res?.length() ?: 0)).mapNotNull { res?.optJSONObject(it) }.firstOrNull { it.optInt("id") == id }
                 if (VfWatcher666.excludedGenres666(o?.optJSONArray("genre_ids"))) continue   // 19/12 : zéro romance
                 val poster = o?.optString("poster_path")?.takeIf { it.startsWith("/") }?.let { "https://image.tmdb.org/t/p/w342$it" }
@@ -162,7 +161,6 @@ object LocalCatalogs666 {
                 val tag = withTimeoutOrNull(60_000) { VfCheck666.check("tmdb:$id", type) } ?: continue
                 if (!VfCheck666.isVf(tag)) continue
                 val imdb = (if (type == "movie") VfCheck666.imdbForChecked("tmdb:$id", years[id]) else VfCheck666.imdbFor("tmdb:$id")) ?: continue
-                if (type == "movie" && !Anciennete666.filmOk(null, releaseDate(imdb))) continue   // 01/01/2027 : jamais avant 2025
                 kept += Entry(imdb, type, np.first, np.second, now)
             }
             // 11/11 : on garde aussi ce qui avait été trouvé avant (30 jours) — Malfaisante sortait du
@@ -191,14 +189,11 @@ object LocalCatalogs666 {
         val recorded = runCatching { Record666.items.value.filter { it.status != Record666.Status.FAILED } }.getOrDefault(emptyList())
             .mapNotNull { it.contentId?.substringBefore(':') }.toSet()
         val watched = prefs()?.getStringSet("watched_ids", emptySet()).orEmpty()
-        return aVoirEntries(readWeek(), seed, type, recorded, watched, now).filter { type != "movie" || Anciennete666.filmOk(it.name, knownDate(it.id)) }
+        return aVoirEntries(readWeek(), seed, type, recorded, watched, now)
     }
 
     /** 666TVF (13/11) : les films trouvés par le guetteur (pour les revérifier). */
     fun foundMovieIds(): List<String> = readWeek().filter { it.type == "movie" }.map { it.id }
-
-    /** 01/01/2027 : titre regardé jusqu'au bout (on ne regarde que de la VF) : sa VF n'est jamais remise en cause. */
-    fun isWatched(id: String): Boolean = prefs()?.getStringSet("watched_ids", emptySet()).orEmpty().contains(id)
 
     /** 666TVF (13/11) : retire un faux cri de « En VF cette semaine ». */
     fun removeVf(id: String) {
@@ -319,16 +314,9 @@ object LocalCatalogs666 {
         return runCatching { java.time.LocalDate.parse(d) }.getOrNull()
     }
 
-    /** La date déjà connue (aucune requête : utilisable à l'écran). */
-    private fun knownDate(imdbId: String): java.time.LocalDate? =
-        prefs()?.getString("rel_$imdbId", null)?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
-
-    /**
-     * Règle pure (testée) — 01/01/2027 (David) : plus de limite de 3 mois, seulement l'année de sortie (2025 et après) ;
-     * une VF qui arrive des mois après s'enregistre. Pas encore sorti ou date inconnue → pas encore.
-     */
-    fun isRecordableFilm(date: java.time.LocalDate?, today: java.time.LocalDate): Boolean =
-        date != null && !date.isAfter(today) && Anciennete666.filmOk(date.year)
+    /** Règle pure (testée) : une nouveauté = sortie depuis moins de 3 mois (date inconnue → non). */
+    fun isRecentRelease(date: java.time.LocalDate?, today: java.time.LocalDate): Boolean =
+        date != null && !date.isAfter(today) && !date.isBefore(today.minusMonths(3))
 
     private fun tmdb(path: String, key: String): JSONObject? {
         val sep = if ('?' in path) '&' else '?'
@@ -356,9 +344,6 @@ object LocalCatalogs666 {
                 val date = o.optString("release_date").ifBlank { o.optString("first_air_date") }
                 if (date.isBlank() || date <= today.toString()) return@mapNotNull null
                 val id = o.optInt("id").takeIf { it > 0 } ?: return@mapNotNull null
-                // 01/01/2027 : une ressortie au cinéma porte sa nouvelle date ; déjà noté par du public = vraie date vérifiée
-                if (t == "movie" && o.optInt("vote_count") >= 10 && !Anciennete666.filmOk(
-                        tmdb("/movie/$id", key)?.optString("release_date")?.take(4)?.toIntOrNull())) return@mapNotNull null
                 MetaPreview(
                     id = "tmdb:$id", type = ct, rawType = t,
                     name = o.optString("title").ifBlank { o.optString("name") },

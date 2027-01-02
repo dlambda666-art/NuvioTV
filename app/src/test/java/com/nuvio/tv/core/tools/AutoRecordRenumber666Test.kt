@@ -27,13 +27,4 @@ class AutoRecordRenumber666Test {
         val cal = listOf(ep(2026, 45, "2026-11-11T00:00:00Z"))
         assertNull(AutoRecord666.renumbered(pend(2026, 45, 0L), cal, now))
     }
-
-    // 01/01/2027 : série quotidienne, le numéro ne glisse jamais vers l'épisode voisin
-    @Test fun `quotidienne - pas de renumerotation vers le voisin`() {
-        fun q(e: Int, at: String) = CalendarEpisode("tt1", "Quotidienne", null, 1, e, null, Instant.parse(at), null)
-        val cal = listOf(q(1, "2026-11-09T19:00:00Z"), q(2, "2026-11-10T19:00:00Z"))
-        val p = AutoRecord666.Pending("tt1", "Quotidienne", null, 1, 9, null, 1, 0, Instant.parse("2026-11-11T19:00:00Z").toEpochMilli())
-        assertNull(AutoRecord666.renumbered(p, cal, now))
-        assertEquals(2, AutoRecord666.renumbered(p.copy(air = Instant.parse("2026-11-10T19:00:00Z").toEpochMilli()), cal, now)!!.episode)
-    }
 }

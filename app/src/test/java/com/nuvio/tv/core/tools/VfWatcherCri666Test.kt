@@ -95,10 +95,11 @@ class VfWatcherCri666Test {
 
     @Test
     fun `16-12 les vieux films ressortis ne crient plus`() {
-        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1998"))
-        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1968"))
-        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2026"))
-        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2025"))
-        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666(null))
+        val today = java.time.LocalDate.of(2026, 12, 16)
+        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1998", today))
+        org.junit.Assert.assertFalse(VfWatcher666.isNewFilm666("1968", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2026", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666("2025", today))
+        org.junit.Assert.assertTrue(VfWatcher666.isNewFilm666(null, today))
     }
 }
