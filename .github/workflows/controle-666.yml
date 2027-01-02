@@ -13,7 +13,7 @@ jobs:
   tests:
     name: Tous les tests de Frank
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Le code exact à publier
         uses: actions/checkout@v4
@@ -42,13 +42,18 @@ jobs:
         run: |
           printf '%s\n' NUVIO_SUPABASE_URL=https://api.nuvio.tv NUVIO_SUPABASE_ANON_KEY=essai NUVIO_SUPABASE_FALLBACK_URL=https://api-two.nuvioapp.space TMDB_API_KEY=essai INTRODB_API_URL=https://api.introdb.app/ TRAKT_CLIENT_ID=essai > local.properties
 
-      # Trois essais possibles pour une panne d'internet : ici on prépare tout, mais aucun test ne tourne.
-      - name: Compiler les tests
+      # Ici on prépare tout, mais aucun test ne tourne. Seule une panne d'internet est retentée (jusqu'à 30 min) ;
+      # une erreur dans le code arrête tout de suite.
+      - name: Préparer les tests
         run: |
-          for i in 1 2 3; do
-            ./gradlew :app:testFullReleaseUnitTest --test-dry-run && exit 0
-            [ $i = 3 ] || sleep 60
-          done; exit 1
+          set -o pipefail
+          for attente in 60 120 300 600 720 fin; do
+            ./gradlew :app:testFullReleaseUnitTest --test-dry-run 2>&1 | tee "$RUNNER_TEMP/preparer.txt" && exit 0
+            grep -q "Could not GET\|Could not HEAD\|Could not download\|status code 4[0-9][0-9]\|status code 5[0-9][0-9]\|timed out\|Connection reset\|UnknownHost" "$RUNNER_TEMP/preparer.txt" || break
+            [ "$attente" = fin ] && break
+            echo "Panne d'internet : nouvel essai dans $attente s"; sleep "$attente"
+          done
+          exit 1
 
       # Une seule fois. Les échecs sont notés ; toute autre panne arrête tout ici.
       - name: Lancer tous les tests
