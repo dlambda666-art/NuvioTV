@@ -104,15 +104,7 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
 """.trim()
 
     /** Règle pure (testée) : lit la réponse de Claude (tolère un bloc ```json). Null si illisible. */
-    fun parseAnswer(text: String): Answer? = if (sansDiagnostic(text)) null else strictAnswer(text) ?: looseAnswer(text)
-
-    /** 02/01/2027 : réponse bien formée mais au diagnostic vide : pas de réponse, et surtout pas un bout de code à l'écran. */
-    private fun sansDiagnostic(text: String): Boolean {
-        val clean = text.replace(Regex("""```[a-zA-Z]*"""), "").trim()
-        if (Regex("""\W*diagnostic\W*""").matches(clean)) return true
-        if (!clean.startsWith("{") || !clean.endsWith("}")) return false
-        return runCatching { JSONObject(clean) }.getOrNull()?.let { it.isNull("diagnostic") || it.optString("diagnostic").isBlank() } ?: false
-    }
+    fun parseAnswer(text: String): Answer? = strictAnswer(text) ?: looseAnswer(text)
 
     private fun strictAnswer(text: String): Answer? = runCatching {
         val start = text.indexOf('{'); val end = text.lastIndexOf('}')
@@ -297,10 +289,6 @@ Réponds UNIQUEMENT par un objet JSON, sans rien autour :
     fun notePause(context: Context, scraperId: String, now: Long = System.currentTimeMillis()) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("pause_$scraperId", now + 24 * 3_600_000L).apply()
     }
-
-    /** 01/01/2027 : ce cavalier est-il en pause (il ne peut pas répondre) ? */
-    fun isPaused(context: Context, scraperId: String): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("pause_$scraperId")
 
     /** Cavaliers dont la pause est finie (à remettre en marche). */
     fun duePauses(context: Context, now: Long = System.currentTimeMillis()): List<String> {

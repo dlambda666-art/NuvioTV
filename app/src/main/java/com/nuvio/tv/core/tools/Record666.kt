@@ -85,13 +85,7 @@ object Record666 {
         /** 31/12 (lot 1) : le morceau sur le disque vient d'un autre lien → à jeter avant de commencer (survit à une coupure). */
         val fromZero: Boolean = false,
         /** 31/12 (lot 1) : octets que le disque a confirmé avoir écrits (-1 = enregistrement d'une version d'avant). */
-        val safeBytes: Long = -1,
-        /** 01/01 (lot 2) : taille annoncée par le lien choisi dans la liste (0 = inconnue). */
-        val announced: Long = 0,
-        /** 01/01 (lot 2) : pourquoi ce fichier est « à vérifier » (null = rien à signaler). Jamais effacé tout seul. */
-        val doubt: String? = null,
-        /** 01/01 (lot 2) : le contenu du fichier a été contrôlé. */
-        val checked: Boolean = false
+        val safeBytes: Long = -1
     ) {
         val file: File get() = File(path)
         val partFile: File get() = File("$path.part")
@@ -255,7 +249,6 @@ object Record666 {
             seenDirs.add(p.dir.path)
             if (p.usb && saveError666 == null) restored.delete()
             checkDone(context, p.dir)
-            checkOld(context, p.dir)
             if (added > 0) Announce666.log(context, "💾 $added enregistrement(s) retrouvé(s) sur ${p.label.lowercase()}", "enregistrement")
         }
         if (!p.usb) return false
@@ -275,29 +268,6 @@ object Record666 {
         }
     }
 
-    /**
-     * 01/01 (lot 2) : les enregistrements d'avant la 2.0.184 n'ont jamais été contrôlés. Une seule fois, en lecture
-     * seule (les en-têtes) : un fichier louche est signalé « à vérifier », rien n'est modifié ni effacé.
-     */
-    private fun checkOld(context: Context, dir: File) {
-        val found = HashMap<String, String?>()
-        _items.value.filter { it.status == Status.DONE && !it.checked && it.file.parentFile == dir && it.path !in erasing && it.file.isFile }.forEach { r ->
-            val size = r.file.length()
-            // avant, « total » devenait la taille du fichier reçu : elle ne prouve alors rien (un petit clip passerait)
-            val announced = if (r.announced > 0) r.announced else r.total.takeIf { it > size } ?: 0L
-            found[r.id] = Entier666.doubt(size, announced, r.episode != null, Entier666.content(r.file))
-        }
-        if (found.isEmpty()) return
-        update(context) { l -> l.map { if (it.id in found && it.status == Status.DONE) it.copy(checked = true, doubt = found[it.id]) else it } }
-        found.values.count { it != null }.takeIf { it > 0 }?.let {
-            Announce666.log(context, "⚠ $it enregistrement(s) à vérifier (rien n'est effacé)", "enregistrement")
-        }
-    }
-
-    /** « C'est bon » : David a vérifié, l'alerte disparaît. */
-    fun clearDoubt(context: Context, id: String) =
-        update(context) { list -> list.map { if (it.id == id) it.copy(doubt = null, checked = true) else it } }
-
     /** Pour le Rapport. */
     fun stateLines(): List<String> = listOfNotNull(
         "Liste : ${_items.value.size} · " + when (origin666) {
@@ -305,7 +275,6 @@ object Record666 {
             Registre666.Origin.PREVIOUS -> "reprise de la version d'avant (la dernière était illisible)"
             Registre666.Origin.NONE -> "absente ou illisible au démarrage, refaite depuis le disque"
         },
-        _items.value.filter { it.doubt != null }.takeIf { it.isNotEmpty() }?.joinToString(" · ", "⚠ À vérifier : ") { "${it.label} (${it.doubt})" },
         if (seenDirs.isEmpty()) "Copie à côté des films : pas encore faite" else null,
         saveError666?.let { "✗ dernière écriture de la liste ratée : $it" }
     )
@@ -356,9 +325,7 @@ object Record666 {
         init(context)
         val place = place(context) ?: return "Pas de stockage disponible"
         val id = idFor(r.contentId, r.videoId, r.season, r.episode)
-        // 01/01 (lot 2) : le fichier « à vérifier » reste à sa place ; un nouvel essai (lancé à la main) s'enregistre à côté
-        val held = if (auto) null else _items.value.firstOrNull { it.id == id && it.status == Status.DONE && it.doubt != null && it.file.exists() }
-        _items.value.firstOrNull { it.id == id && it.status != Status.FAILED && it !== held }?.let {
+        _items.value.firstOrNull { it.id == id && it.status != Status.FAILED }?.let {
             return if (it.status == Status.DONE) "Déjà enregistré" else "Déjà en cours d'enregistrement"
         }
         when (fit(r.size, place.usable, place.maxFile, queuedBytes())) {
@@ -372,9 +339,9 @@ object Record666 {
         val key = Oeuvre666.key(r.contentId, r.videoId)
         var replaced: Rec? = null
         val path = fileNames(name, key).map { File(place.dir, it).absolutePath }.first { p ->
-            val here = _items.value.filter { (it.id != id || it.id == held?.id) && it.path == p && (it.status != Status.DONE || it.file.exists()) }
+            val here = _items.value.filter { it.id != id && it.path == p && (it.status != Status.DONE || it.file.exists()) }
             val twin = here.firstOrNull { o ->
-                (auto || o.doubt == null) && Oeuvre666.decide(Oeuvre666.same(key, Oeuvre666.key(o.contentId, o.videoId)) { vf.getString("imdb:$it", null)?.takeIf { v -> v.startsWith("tt") } }, r.season != null, r.year)
+                Oeuvre666.decide(Oeuvre666.same(key, Oeuvre666.key(o.contentId, o.videoId)) { vf.getString("imdb:$it", null)?.takeIf { v -> v.startsWith("tt") } }, r.season != null, r.year)
             }
             if (twin != null && twin.status == Status.DONE) {
                 if (twin.id.startsWith(Registre666.FOUND_ID)) adopt(context, twin, id, r)
@@ -382,9 +349,9 @@ object Record666 {
             }
             if (twin != null && twin.status != Status.FAILED) return "Déjà en cours d'enregistrement"
             replaced = twin
-            twin != null || (here.isEmpty() && (p in erasing || !File(p).exists() || (held == null && _items.value.any { it.id == id && it.path == p })))
+            twin != null || (here.isEmpty() && (p in erasing || !File(p).exists() || _items.value.any { it.id == id && it.path == p }))
         }
-        val old = _items.value.firstOrNull { it.id == id && held == null }
+        val old = _items.value.firstOrNull { it.id == id }
         val same = Reprise666.keepsPart(old, r.url, path)
         val rec = Rec(
             id = id, title = r.title, contentName = r.contentName, contentId = r.contentId, contentType = r.contentType,
@@ -392,13 +359,10 @@ object Record666 {
             quality = r.quality, url = r.url, headers = r.headers, path = path,
             posterUrl = r.poster, backdropUrl = r.backdrop, logoUrl = r.logo, total = r.size ?: -1,
             status = Status.QUEUED, error = null, addedAt = System.currentTimeMillis(), usb = place.usb, auto = auto,
-            serverTotal = if (same) old?.serverTotal ?: 0L else 0L, fromZero = !same, safeBytes = if (same) old?.safeBytes ?: 0L else 0L,
-            announced = r.size?.coerceAtLeast(0) ?: 0L
+            serverTotal = if (same) old?.serverTotal ?: 0L else 0L, fromZero = !same, safeBytes = if (same) old?.safeBytes ?: 0L else 0L
         )
         if (old != null && old.path != path) eraseLater(listOf(old.partFile))   // autre extension : l'ancien morceau ne sert plus
-        update(context) { list ->
-            list.map { if (held != null && it.id == id) it.copy(id = "${id}_averifier_${it.addedAt}") else it }.filterNot { it.id == id || it.id == replaced?.id } + rec
-        }
+        update(context) { list -> list.filterNot { it.id == id || it.id == replaced?.id } + rec }
         Record666Service.start(context)
         return "⬇ Enregistrement lancé · menu Enregistrements"
     }
@@ -456,9 +420,9 @@ object Record666 {
     // 13/12 (David : « on peut réduire le temps pour ceux visionnés, le lendemain par exemple ») : 1 jour
     const val AUTO_DELETE_AFTER_MS = 1L * 24 * 3600 * 1000
 
-    /** Règle pure (testée) : vu depuis plus de 3 jours, pas gardé → effacé tout seul. « À vérifier » : jamais. */
+    /** Règle pure (testée) : vu depuis plus de 3 jours, pas gardé → effacé tout seul. */
     fun shouldAutoDelete(r: Rec, now: Long): Boolean =
-        r.status == Status.DONE && !r.keep && r.doubt == null && r.watchedAt > 0 && now - r.watchedAt >= AUTO_DELETE_AFTER_MS
+        r.status == Status.DONE && !r.keep && r.watchedAt > 0 && now - r.watchedAt >= AUTO_DELETE_AFTER_MS
 
     /** 13/12 : l'enregistrement lu (fichier sur cette Shield) a été regardé jusqu'au bout → « Vu ». */
     fun markWatchedByUrl(context: Context, url: String) {
@@ -546,8 +510,7 @@ object Record666 {
             setStatus(context, next.id, status, error)
             _live.value = _live.value - next.id
             if (status == Status.DONE) {
-                val doubt = _items.value.firstOrNull { it.id == next.id }?.doubt
-                Announce666.log(context, if (doubt == null) "⬇ Enregistré : ${next.label}" else "⚠ Enregistré, à vérifier : ${next.label} ($doubt)", "enregistrement")
+                Announce666.log(context, "⬇ Enregistré : ${next.label}", "enregistrement")
             }
         }
     }
@@ -708,8 +671,8 @@ object Record666 {
                 }
                 if (fresh == null) note(rec.id, rec.partFile.length(), total, "Pas de lien neuf pour l'instant : nouvel essai…")
                 if (fresh != null && fresh.first != rec.url) {
-                    val newRec = rec.copy(url = fresh.first, headers = fresh.second, total = 0L, serverTotal = 0L, fromZero = true, safeBytes = 0L, announced = 0L)
-                    update(context) { l -> l.map { if (it.id == newRec.id) it.copy(url = newRec.url, headers = newRec.headers, total = 0L, serverTotal = 0L, fromZero = true, announced = 0L) else it } }
+                    val newRec = rec.copy(url = fresh.first, headers = fresh.second, total = 0L, serverTotal = 0L, fromZero = true, safeBytes = 0L)
+                    update(context) { l -> l.map { if (it.id == newRec.id) it.copy(url = newRec.url, headers = newRec.headers, total = 0L, serverTotal = 0L, fromZero = true) else it } }
                     // autre fichier : on repart de zéro
                     rec = fromZero(context, newRec) ?: return Status.FAILED to OLD_PART
                     total = 0L
@@ -823,17 +786,14 @@ object Record666 {
         if (alreadyWhole(rec)) return Status.DONE to null
         val size = rec.partFile.length()
         if (rec.safeBytes != size) return null
-        val content = Entier666.content(rec.partFile)
-        when (Entier666.verdict(size, rec.serverTotal, confirmed, content)) {
+        when (Entier666.verdict(size, rec.serverTotal, confirmed, Entier666.content(rec.partFile))) {
             Entier666.Verdict.INCOMPLETE, Entier666.Verdict.CONFIRM -> return null
             Entier666.Verdict.CUT -> return Status.FAILED to CUT_VIDEO
             Entier666.Verdict.NOT_VIDEO -> return Status.FAILED to NOT_VIDEO
             Entier666.Verdict.DONE -> Unit
         }
-        // 01/01 (lot 2) : entier mais louche (petit clip à la place du film…) → gardé, signalé « à vérifier »
-        val doubt = Entier666.doubt(size, rec.announced, rec.episode != null, content)
         // la taille est retenue avant de renommer : au démarrage suivant, le fichier est recontrôlé
-        update(context) { l -> l.map { if (it.id == rec.id && it.addedAt == rec.addedAt) it.copy(serverTotal = size, total = size, safeBytes = size, doubt = doubt, checked = true) else it } }
+        update(context) { l -> l.map { if (it.id == rec.id && it.addedAt == rec.addedAt) it.copy(serverTotal = size, total = size, safeBytes = size) else it } }
         return if (rec.partFile.renameTo(rec.file)) Status.DONE to null else Status.FAILED to "Impossible de finir le fichier"
     }
 
@@ -888,9 +848,6 @@ object Record666 {
                 if (r.serverTotal > 0) put("serverTotal", r.serverTotal)
                 if (r.fromZero) put("fromZero", true)
                 if (r.safeBytes >= 0) put("safeBytes", r.safeBytes)
-                if (r.announced > 0) put("announced", r.announced)
-                r.doubt?.let { put("doubt", it) }
-                if (r.checked) put("checked", true)
             })
         }
     }
@@ -913,8 +870,7 @@ object Record666 {
                 error = s("error"), addedAt = o.optLong("addedAt"), usb = o.optBoolean("usb"),
                 watchedAt = o.optLong("watchedAt"), keep = o.optBoolean("keep"), auto = o.optBoolean("auto"),
                 serverTotal = o.optLong("serverTotal"), fromZero = o.optBoolean("fromZero"),
-                safeBytes = o.optLong("safeBytes", -1),
-                announced = o.optLong("announced"), doubt = s("doubt"), checked = o.optBoolean("checked")
+                safeBytes = o.optLong("safeBytes", -1)
             )
         }.getOrNull()
     }

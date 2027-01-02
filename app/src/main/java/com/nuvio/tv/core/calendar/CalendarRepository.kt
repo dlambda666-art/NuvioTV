@@ -72,8 +72,7 @@ data class CalendarEpisode(
     fun hasAired(now: Instant = Instant.now()): Boolean = !airInstant.isAfter(now)
 }
 
-/** UNVERIFIED (01/01, lot 2) : un cavalier était en panne, on ne sait pas. Ce n'est PAS « pas encore de VF ». */
-enum class VfState { UNKNOWN, CHECKING, AVAILABLE, NOT_YET, NO_CHECKER, UNVERIFIED }
+enum class VfState { UNKNOWN, CHECKING, AVAILABLE, NOT_YET, NO_CHECKER }
 
 /**
  * 666TV : calendrier des sorties.
@@ -101,7 +100,7 @@ class CalendarRepository @Inject constructor(
         // 18/12 (Super Frank apprend) : « Pas le bon épisode » dans le lecteur → la VF de cet épisode est oubliée
         // (plus de « VF dispo », le guetteur recommence ; le mauvais lien est écarté pour lui)
         com.nuvio.tv.core.tools.Savoir666.forgetVf = { sid, s, e ->
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { forget666(setOf("$sid:$s:$e"), andDay = true) } }
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { forget666(setOf("$sid:$s:$e")) } }
         }
     }
 
@@ -111,8 +110,6 @@ class CalendarRepository @Inject constructor(
 
     private val episodeCache = ConcurrentHashMap<String, CachedEpisodes>()
     private val vfNegativeCache = ConcurrentHashMap<String, Long>()
-    /** 01/01 (lot 2) : épisodes dont la dernière vérification a buté sur une panne (même délai avant de redemander). */
-    private val vfTrouble = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val metaSemaphore = Semaphore(6)
     private val vfSemaphore = Semaphore(2)
 
@@ -392,7 +389,7 @@ class CalendarRepository @Inject constructor(
             return@withContext VfState.AVAILABLE
         }
         vfNegativeCache[episode.key]?.let { at ->
-            if (System.currentTimeMillis() - at < VF_NEGATIVE_TTL_MS) return@withContext if (episode.key in vfTrouble) VfState.UNVERIFIED else VfState.NOT_YET
+            if (System.currentTimeMillis() - at < VF_NEGATIVE_TTL_MS) return@withContext VfState.NOT_YET
         }
         val checkers = pluginManager.enabledScrapers.first()
             .mapNotNull { scraper ->
@@ -408,8 +405,6 @@ class CalendarRepository @Inject constructor(
             .filter { s -> s.id.substringAfterLast(':').lowercase() in VF_CHECKERS && !com.nuvio.tv.core.tools.Background666.allowed(s.id) }
         if (checkers.isEmpty() && rareCheckers666.isEmpty()) return@withContext VfState.NO_CHECKER
         val whyLines666 = ArrayList<String>()
-        var trouble = false
-        var answered = false   // au moins un cavalier a vraiment répondu
         val found = vfSemaphore.withPermit {
             // Même demande qu'à l'ouverture de l'épisode : id TMDB, sinon id IMDb (WWE, UFC…),
             // et la même numérotation saison/épisode.
@@ -423,9 +418,7 @@ class CalendarRepository @Inject constructor(
                 episode = episode.episode
             )
             val why666 = whyLines666
-            // 01/01/2027 : série quotidienne → le fichier daté de la veille est celui de l'épisode d'hier
-            val daily666 = Voisins666.daily(episode, episodeCache[episode.seriesId]?.episodes.orEmpty())
-            val airDates666 = if (daily666) setOf(Voisins666.nameDay(episode)) else setOf(
+            val airDates666 = setOf(
                 episode.airInstant.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate(),
                 episode.airInstant.atZone(java.time.ZoneId.of("Europe/Paris")).toLocalDate()
             )
@@ -436,13 +429,13 @@ class CalendarRepository @Inject constructor(
                     com.nuvio.tv.core.debrid.PluginKeys666.putAirDate(
                         ps, pe, episode.airInstant.atZone(java.time.ZoneId.of("America/New_York")).toLocalDate().toString()
                     )
-                    val answer666 = com.nuvio.tv.core.tools.Background666.ask {
-                        pluginManager.executeScraperChecked(scraper, requestId, "tv", ps, pe)
+                    val raw666 = withTimeoutOrNull(30_000) {
+                        com.nuvio.tv.core.tools.Background666.paced {
+                            pluginManager.executeScraper(scraper, requestId, "tv", ps, pe)
+                        }
                     }
-                    // 01/01 (lot 2, problème 6) : « rien » n'est cru que si le cavalier a vraiment répondu
-                    if (!answer666.sure) trouble = true
-                    if (answer666.complete) answered = true
-                    val results = answer666.results
+                    if (raw666 == null) why666 += VfWhy666.scraperLine(label666, 0, emptyMap(), "ne répond pas (30 s)", null)
+                    val results = raw666.orEmpty()
                     // 26/11 : on compte ce qui est écarté et pourquoi (pour le Rapport)
                     val rejected666 = LinkedHashMap<String, Int>()
                     val sure = results.filter { result ->
@@ -456,7 +449,7 @@ class CalendarRepository @Inject constructor(
                             // 18/12 : écarté par « Pas le bon épisode »
                             com.nuvio.tv.core.tools.Savoir666.wrongNow(episode.seriesId, ps, pe, result.title.lineSequence().firstOrNull()) -> "pas le bon épisode (dit par David)"
                             // 666TVF (07/11) : bon épisode, bonne date, pas de VOSTFR, pas de 720p
-                            else -> CalendarVfRule666.rejectReason(text666, result.quality, ps, pe, airDates666, listOfNotNull(episode.seriesName, episode.title), daily666)
+                            else -> CalendarVfRule666.rejectReason(text666, result.quality, ps, pe, airDates666)
                         }
                         if (reason != null) rejected666[reason] = (rejected666[reason] ?: 0) + 1
                         reason == null
@@ -469,7 +462,7 @@ class CalendarRepository @Inject constructor(
                     val proof = sure.firstOrNull { r ->
                         r.url.startsWith("http", ignoreCase = true) &&
                             CalendarVfRule666.namesEpisode(listOfNotNull(r.name, r.title).joinToString(" "), ps, pe, airDates666,
-                                dated = CalendarVfRule666.isDatedShow(episode.seriesName), daily = daily666)
+                                dated = CalendarVfRule666.isDatedShow(episode.seriesName))
                     }
                     if (proof != null) {
                         trace666(episode, scraper.id, listOfNotNull(proof.name, proof.title).joinToString(" "), "lien prêt")
@@ -482,16 +475,12 @@ class CalendarRepository @Inject constructor(
                         val hashes = sure.mapNotNull { r ->
                             r.infoHash?.lowercase() ?: Regex("btih:([0-9a-fA-F]{40})").find(r.url)?.groupValues?.get(1)?.lowercase()
                         }
-                        val check666 = anyCached666(hashes)
-                        if (check666 == null) trouble = true   // le débrideur n'a pas répondu : on ne sait pas
-                        val cached = check666 == true
+                        val cached = anyCached666(hashes)
                         if (cached) trace666(episode, scraper.id, sure.firstOrNull { !it.infoHash.isNullOrBlank() }?.let { listOfNotNull(it.name, it.title).joinToString(" ") }.orEmpty(), "torrent en cache")
-                        run {
+                        if (raw666 != null) {
                             val readyNoName = sure.count { it.url.startsWith("http", ignoreCase = true) }
                             val outcome = when {
                                 cached -> "✓ torrent en cache chez le débrideur"
-                                check666 == null -> "⚠ PAS PU VÉRIFIER : le débrideur ne répond pas"
-                                !answer666.sure -> "⚠ PAS PU VÉRIFIER : ${answer666.why ?: "pas de réponse"}"
                                 results.isEmpty() -> "rien trouvé"
                                 sure.isEmpty() -> "rien de valable"
                                 hashes.isNotEmpty() -> "${hashes.size} torrent(s) VF mais PAS ENCORE en cache chez le débrideur"
@@ -503,7 +492,6 @@ class CalendarRepository @Inject constructor(
                         cached
                     }
                 }.onFailure {
-                    trouble = true
                     Log.d(TAG, "VF check ${scraper.id} failed for ${episode.key}: ${it.message}")
                     why666 += VfWhy666.scraperLine(label666, 0, emptyMap(), "erreur (${it.javaClass.simpleName})", null)
                 }.getOrDefault(false)
@@ -524,13 +512,12 @@ class CalendarRepository @Inject constructor(
             if (rare.isEmpty() && rareCheckers666.isNotEmpty()) why666 += "StreamFusion : pas interrogé cette fois (une question toutes les 4 h par épisode, 10 min entre deux, pour éviter le blocage 429)"
             false
         }
-        if (!answered) trouble = true
         runCatching {
             val d = episode.airInstant.atZone(java.time.ZoneId.of("Europe/Paris")).toLocalDate()
             VfWhy666.record(
                 appContext,
                 "${episode.seriesName} S${episode.season}E${episode.episode} (${"%02d/%02d".format(d.dayOfMonth, d.monthValue)})",
-                if (found) "✓ cri : VF dispo" else if (trouble) "pas pu vérifier (cavalier en panne), nouvel essai dans 30 min" else "pas de cri (pas encore de VF sûre)",
+                if (found) "✓ cri : VF dispo" else "pas de cri (pas encore de VF sûre)",
                 whyLines666
             )
         }
@@ -538,9 +525,8 @@ class CalendarRepository @Inject constructor(
             rememberVf(episode)
             VfState.AVAILABLE
         } else {
-            if (trouble) vfTrouble.add(episode.key) else vfTrouble.remove(episode.key)
             vfNegativeCache[episode.key] = System.currentTimeMillis()
-            if (trouble) VfState.UNVERIFIED else VfState.NOT_YET
+            VfState.NOT_YET
         }
     }
 
@@ -555,11 +541,10 @@ class CalendarRepository @Inject constructor(
         }
     }
 
-    /** Null : le débrideur n'a pas répondu. */
-    private suspend fun anyCached666(hashes: List<String>): Boolean? {
+    private suspend fun anyCached666(hashes: List<String>): Boolean {
         if (hashes.isEmpty()) return false
         val account = runCatching { debridSettingsDataStore.settings.first().activeResolverCredential }.getOrNull() ?: return false
-        val cached = runCatching { localDebridService.checkCached(account, hashes.distinct().take(40)) }.getOrNull() ?: return null
+        val cached = runCatching { localDebridService.checkCached(account, hashes.distinct().take(40)) }.getOrNull() ?: return false
         return cached.isNotEmpty()
     }
 
@@ -575,15 +560,12 @@ class CalendarRepository @Inject constructor(
         // c'est du polonais, on arrête). Seul un épisode vu jusqu'au bout compte comme VF.
     }.getOrDefault(false)
 
-    /** [andDay] (« Pas le bon épisode ») : son jour aussi, sinon la vraie VF ne pourrait plus crier ni s'enregistrer. */
-    private suspend fun forget666(keys: Set<String>, andDay: Boolean = false) {
-        val days = if (!andDay) emptySet() else episodeCache.values.flatMap { it.episodes }.filter { it.key in keys }
-            .flatMap { listOf(it.dayKey666, it.dayKey666.substringBefore('#') + "#${it.episode}") }.toSet()
+    private suspend fun forget666(keys: Set<String>) {
         store().edit {
             it[vfFoundKey] = it[vfFoundKey].orEmpty() - keys
-            it[notifiedKey] = it[notifiedKey].orEmpty() - keys - days
+            it[notifiedKey] = it[notifiedKey].orEmpty() - keys
         }
-        com.nuvio.tv.core.tools.AutoRecord666.forget(appContext, keys, days)
+        com.nuvio.tv.core.tools.AutoRecord666.forget(appContext, keys)
     }
 
     private suspend fun rememberVf(episode: CalendarEpisode) {
@@ -591,88 +573,26 @@ class CalendarRepository @Inject constructor(
     }
 
     /**
-     * Pour la cloche : épisodes des séries suivies sortis ces 30 derniers jours (01/01/2027, avant : 10), dispo en VF
-     * et pas encore signalés. Les renvoie et les marque comme signalés. Après 10 jours : voir [Rythme666].
+     * Pour la cloche : épisodes des séries suivies sortis ces 10 derniers jours, dispo en VF
+     * et pas encore signalés. Les renvoie et les marque comme signalés.
      */
     suspend fun newVfEpisodesToAnnounce(): List<CalendarEpisode> = withContext(Dispatchers.IO) {
         val bellSet = store().data.first()[bellsKey].orEmpty()
         if (bellSet.isEmpty()) return@withContext emptyList()
         val notified = store().data.first()[notifiedKey].orEmpty()
-        val now = Instant.now()
-        // 01/01/2027 : la série entière autour, pour savoir à quel épisode appartient chaque jour déjà crié
-        val around = episodes(daysBack = Rythme666.MAX_DAYS + 15, daysAhead = 3).filter { it.seriesId in bellSet }
-        val already = Voisins666.already(around, notified)
-        val from = now.minusSeconds((Rythme666.MAX_DAYS + 1) * 86_400)
-        val (slow, recent) = around
-            .filter { it.hasAired() && !it.airInstant.isBefore(from) && it.key !in already }
-            .partition { Rythme666.slow(it.airInstant.toEpochMilli(), now.toEpochMilli()) }
-        val announce = recent.filter { checkVf(it) == VfState.AVAILABLE } + slowPass666(slow, bellSet, now.toEpochMilli())
+        val candidates = episodes(daysBack = 10, daysAhead = 0)
+            .filter { it.seriesId in bellSet && it.hasAired() && it.key !in notified && it.dayKeys666.none { d -> d in notified } }
+        val announce = candidates.filter { checkVf(it) == VfState.AVAILABLE }
         if (announce.isNotEmpty()) {
+            val now = Instant.now()
             val fast = announce.filter { isFastVf666(it.airInstant.toEpochMilli(), now.toEpochMilli()) }.map { it.seriesId }
             store().edit { prefs ->
                 if (fast.isNotEmpty()) prefs[fastVfKey] = (prefs[fastVfKey].orEmpty() + fast).takeLast(MAX_SERIES)
-                prefs[notifiedKey] = (prefs[notifiedKey].orEmpty() + announce.flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_NOTIFIED)
+                prefs[notifiedKey] = (prefs[notifiedKey].orEmpty() + announce.flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_REMEMBERED)
                 prefs[lastRefreshKey] = System.currentTimeMillis().toString()
             }
         }
         announce
-    }
-
-    /** VF déjà sorties avant que la surveillance à 30 jours commence sur une série : à enregistrer, sans crier. */
-    private val silent666 = java.util.concurrent.ConcurrentLinkedQueue<CalendarEpisode>()
-    fun takeSilent666(): List<CalendarEpisode> = generateSequence { silent666.poll() }.toList()
-
-    /**
-     * 01/01/2027 : séries quotidiennes dont un épisode a crié sans s'enregistrer (le voisin le bloquait), 30 derniers jours,
-     * pas regardés. Demandé une seule fois, après la mise à jour ; l'enregistrement écarte ce qu'il a déjà pris.
-     */
-    suspend fun missedDaily666(): List<CalendarEpisode> = withContext(Dispatchers.IO) {
-        val prefs = store().data.first()
-        val all = episodes(daysBack = Rythme666.MAX_DAYS, daysAhead = 3).filter { it.seriesId in prefs[bellsKey].orEmpty() }
-        all.filter { it.hasAired() && it.key in prefs[notifiedKey].orEmpty() && Voisins666.daily(it, all) && !isWatched(it) }
-    }
-
-    /** 01/01/2027 : les épisodes de 10 à 30 jours, une fois par jour. Renvoie ceux qui doivent crier. */
-    internal suspend fun slowPass666(slow: List<CalendarEpisode>, bells: Set<String>, now: Long): List<CalendarEpisode> {
-        val prefs = appContext.getSharedPreferences("666tv_rythme_${profileManager.activeProfileId.value}", android.content.Context.MODE_PRIVATE)
-        fun nextAt(e: CalendarEpisode) = if (prefs.contains("n:${e.key}")) prefs.getLong("n:${e.key}", 0L) else null
-        val known = knownVf()
-        val cry = ArrayList<CalendarEpisode>()
-        val quiet = ArrayList<CalendarEpisode>()
-        val seen = ArrayList<CalendarEpisode>()
-        var asked = 0
-        val start = System.currentTimeMillis()
-        // d'abord ceux qui viennent d'entrer dans la phase lente, puis les plus en retard
-        for (e in slow.sortedBy { nextAt(it) ?: 0L }) {
-            if (isWatched(e)) { seen += e; continue }   // déjà regardé : ni cri ni enregistrement
-            if (e.key !in known) {
-                if (!Rythme666.due(nextAt(e), now)) continue
-                // au tour suivant (20 min) ; et jamais plus de 5 min, pour ne pas retarder les cris des épisodes récents
-                if (asked >= Rythme666.PER_TURN || System.currentTimeMillis() - start > 5 * 60_000L) continue
-                asked++
-                vfNegativeCache.remove(e.key)   // une vraie question, pas la réponse d'il y a 30 min
-                val state = checkVf(e)
-                if (state != VfState.AVAILABLE) { prefs.edit().putLong("n:${e.key}", Rythme666.next(state, System.currentTimeMillis())).apply(); continue }
-            }
-            if (Rythme666.quiet(prefs.contains("s:${e.seriesId}"), e.airInstant.toEpochMilli(), now)) quiet += e else cry += e
-        }
-        val settled = (cry + quiet + seen).map { it.key }.toSet()
-        // série « connue » quand tous ses épisodes lents ont eu leur premier passage
-        val waiting = slow.filter { it.key !in settled && nextAt(it) == null }.map { it.seriesId }.toSet()
-        prefs.edit().apply {
-            (bells - waiting).forEach { if (!prefs.contains("s:$it")) putLong("s:$it", now) }
-            settled.forEach { remove("n:$it") }
-            prefs.all.forEach { (k, v) -> if (k.startsWith("n:") && v is Long && now - v > 40L * 86_400_000L) remove(k) }
-        }.apply()
-        if (quiet.isNotEmpty() || seen.isNotEmpty()) store().edit { p ->
-            p[notifiedKey] = (p[notifiedKey].orEmpty() + (quiet + seen).flatMap { listOf(it.key, it.dayKey666) }).takeLast(MAX_NOTIFIED)
-        }
-        if (quiet.isNotEmpty()) {
-            silent666 += quiet
-            com.nuvio.tv.core.tools.Announce666.log(appContext, "📺 VF déjà sorties, prises en compte sans cri : " +
-                quiet.joinToString(", ") { "${it.seriesName} S${it.season}E${it.episode}" }.take(400), "cloche")
-        }
-        return cry
     }
 
     /**
@@ -689,9 +609,8 @@ class CalendarRepository @Inject constructor(
         val notified = prefs[notifiedKey].orEmpty()
         val alerted = prefs[lateAlertedKey].orEmpty()
         val now = Instant.now().toEpochMilli()
-        val already = Voisins666.already(episodes(daysBack = 15, daysAhead = 3).filter { it.seriesId in fast }, notified)
         val late = episodes(daysBack = 3, daysAhead = 0)
-            .filter { it.seriesId in bellSet && it.seriesId in fast && it.key !in already && it.key !in alerted }
+            .filter { it.seriesId in bellSet && it.seriesId in fast && it.key !in notified && it.dayKeys666.none { d -> d in notified } && it.key !in alerted }
             .filter { isLateVf666(it.airInstant.toEpochMilli(), now) }
             .filter { checkVf(it) == VfState.NOT_YET }
         if (late.isNotEmpty()) {
@@ -722,8 +641,6 @@ class CalendarRepository @Inject constructor(
         val VF_CHECKERS: List<String> get() = com.nuvio.tv.core.tools.PluginOrder666.order.map { it.lowercase() }
         const val MAX_SERIES = 120
         const val MAX_REMEMBERED = 400
-        /** 01/01/2027 : 30 jours au lieu de 10 → la mémoire « déjà crié » suit, sinon un vieil épisode recrierait. */
-        const val MAX_NOTIFIED = 1500
         const val META_TTL_MS = 6L * 60 * 60 * 1000
         const val VF_NEGATIVE_TTL_MS = 30L * 60 * 1000
     }
@@ -761,9 +678,7 @@ fun markTwins666(list: List<CalendarEpisode>): List<CalendarEpisode> {
     groups.forEach { (k, g) ->
         g.map { it.episode }.distinct().sorted().forEachIndexed { i, e ->
             rank["${k.first}:${k.second}:$e"] = i
-            // 01/01/2027 : la date exigée dans le nom du fichier, seulement pour les émissions datées (WWE, UFC…). Une saison
-            // sortie d'un coup (S01E01 à E08 le même jour) bloquait l'enregistrement de TOUTES les séries à ces numéros.
-            if (CalendarVfRule666.isDatedShow(g.first().seriesName)) com.nuvio.tv.core.player.StreamAutoPlaySelector.rememberTwin666(k.second, e, k.third.minusDays(1).plusDays(i.toLong()).toString())
+            com.nuvio.tv.core.player.StreamAutoPlaySelector.rememberTwin666(k.second, e, k.third.minusDays(1).plusDays(i.toLong()).toString())
         }
     }
     return list.map { ep -> rank[ep.key]?.let { ep.copy(twinRank666 = it) } ?: ep }

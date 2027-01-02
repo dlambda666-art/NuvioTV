@@ -125,7 +125,6 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         com.nuvio.tv.core.tools.Groups666.init(this)
         com.nuvio.tv.core.tools.LocalCatalogs666.init(this)
         com.nuvio.tv.core.tools.VfCheck666.init(this)
-        com.nuvio.tv.core.tools.Reponse666.init(this)
         runCatching { com.nuvio.tv.core.tools.NoFrench666.hashes(this) }   // fichiers sans VF connus dès le départ
         // 26/11 (réparation) : le lien entre les deux Shield démarre avec l'appli elle-même, pas seulement avec
         // l'écran de Frank. Android relance l'appli en fond (service « toujours revenir ») sans ouvrir l'écran :
@@ -136,12 +135,11 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // 18/12 : les épisodes jumeaux (RAW 1751 / 1752) survivent aux redémarrages
         runCatching {
             val jp = getSharedPreferences("666tv_jumeaux", MODE_PRIVATE)
-            if (jp.contains("j")) jp.edit().remove("j").apply()   // 01/01/2027 : notés aussi pour des séries normales ; le calendrier les réapprend
             com.nuvio.tv.core.player.StreamAutoPlaySelector.loadTwins666(
-                (jp.getString("j2", "") ?: "").split(';').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+                (jp.getString("j", "") ?: "").split(';').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
             )
             com.nuvio.tv.core.player.StreamAutoPlaySelector.twinSaver666 = { m ->
-                jp.edit().putString("j2", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
+                jp.edit().putString("j", m.entries.joinToString(";") { "${it.key}=${it.value}" }).apply()
             }
         }
         runCatching { com.nuvio.tv.core.tools.Lien666.start(this) }

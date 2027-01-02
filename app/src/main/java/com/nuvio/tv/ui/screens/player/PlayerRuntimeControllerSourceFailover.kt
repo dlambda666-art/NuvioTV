@@ -338,7 +338,7 @@ internal fun PlayerRuntimeController.observeSourceFailover() {
                 if (release.isNotBlank()) reportReleaseVerdict666(release, hasFrench666)
             }
             // 666TVF (09/11) : piste française entendue → ce titre est confirmé en VF (listes VF)
-            if (hasFrench666) com.nuvio.tv.core.tools.VfCheck666.confirm(contentId, heard = true)   // 01/01/2027 : entendue = définitive
+            if (hasFrench666) com.nuvio.tv.core.tools.VfCheck666.confirm(contentId)
             // 23/12 (The Whisper Man : lien « VF ? » de Comet cru VF par le Juge, en anglais) : un lien dont le nom
             // ne garantit pas la VF, avec plusieurs pistes et aucune française, est un menteur aussi
             val releaseNow666 = releaseNameForVerdict666(currentRelease666, currentStreamDescription, _uiState.value.currentStreamName)
