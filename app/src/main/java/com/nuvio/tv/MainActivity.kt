@@ -1471,8 +1471,6 @@ open class MainActivity : ComponentActivity() {
                                             runCatching { vfWatcher666.seriesPass { com.nuvio.tv.core.tools.Announce666.watcherBusy() } }
                                             // 666TVF (09/11) : moteur VF de Frank, dernier recours (le 1er cavalier, en douce)
                                             runCatching { vfWatcher666.vfStreamPass { com.nuvio.tv.core.tools.Announce666.watcherBusy() } }
-                                            // 01/01/2027 (problème 17) : les VF confirmées il y a plus de 30 jours, revérifiées en douce
-                                            runCatching { vfWatcher666.perimePass { com.nuvio.tv.core.tools.Announce666.watcherBusy() } }
                                             // 666TVF : une ligne après chaque passage, avec le nom des films trouvés (29/10)
                                             if (run != null) com.nuvio.tv.core.tools.Announce666.log(
                                                 this@MainActivity, com.nuvio.tv.core.tools.VfWatcher666.summary(run), "guetteur des sorties"
@@ -1550,11 +1548,7 @@ open class MainActivity : ComponentActivity() {
                                     }
                                     // 666TVF : nouvel épisode VF annoncé → enregistré tout seul ; vus effacés après 3 jours
                                     if (com.nuvio.tv.core.tools.Record666.enabledHere()) {
-                                        // 01/01/2027 : une seule fois, les épisodes quotidiens criés mais jamais mis de côté (voisin bloquant)
-                                        val dailyOnce666 = getSharedPreferences("666tv_auto_rec", android.content.Context.MODE_PRIVATE)
-                                        val missed666 = if (dailyOnce666.getBoolean("daily_once", false)) emptyList()
-                                            else runCatching { calendarRepository.missedDaily666() }.getOrNull()?.also { if (calendarRepository.episodes().isNotEmpty()) dailyOnce666.edit().putBoolean("daily_once", true).apply() }.orEmpty()
-                                        runCatching { autoRecord666.offer(found + calendarRepository.takeSilent666() + missed666, calendarRepository.episodes(daysBack = 45, daysAhead = 3)) }
+                                        runCatching { autoRecord666.offer(found) }
                                         // 13/12 (David) : le gala UFC qui crie s'enregistre aussi
                                         found.filter { it.seriesId.startsWith("sport:") }.forEach { g ->
                                             runCatching { autoRecord666.offerGala(g.seriesName) }
@@ -1567,20 +1561,20 @@ open class MainActivity : ComponentActivity() {
                                                     // 666TVF (12/11) : toutes les nouveautés VF s'enregistrent — les films entrés
                                                     // dans « En VF cette semaine » ces 7 derniers jours, en plus de ceux du guetteur
                                                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600_000L
-                                                    // 01/01/2027 : films de 2025 et après, même si leur VF arrive des mois après la sortie
+                                                    // (12/11) seulement les vraies nouveautés : sorties depuis moins de 3 mois
                                                     val today666 = java.time.LocalDate.now()
                                                     val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                         runCatching { com.nuvio.tv.core.tools.LocalCatalogs666.week("movie") }.getOrDefault(emptyList())
                                                             .filter { it.at >= weekAgo && it.id.startsWith("tt") }
-                                                            .filter { com.nuvio.tv.core.tools.LocalCatalogs666.isRecordableFilm(com.nuvio.tv.core.tools.LocalCatalogs666.releaseDate(it.id), today666) }
+                                                            .filter { com.nuvio.tv.core.tools.LocalCatalogs666.isRecentRelease(com.nuvio.tv.core.tools.LocalCatalogs666.releaseDate(it.id), today666) }
                                                             .map { com.nuvio.tv.core.tools.VfWatcher666.Found(it.id, it.name, it.poster) }
                                                     }
                                                     if (fresh.isNotEmpty()) autoRecord666.offerFilms(fresh)
-                                                    // et ce qui attend déjà mais date d'avant 2025 sort de la file
+                                                    // et ce qui attend déjà mais n'est pas une nouveauté (Scream 7, Marty Supreme) sort de la file
                                                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                                                         autoRecord666.filmsPending().forEach { f ->
                                                             val d = com.nuvio.tv.core.tools.LocalCatalogs666.releaseDate(f.imdbId)
-                                                            if (d != null && !com.nuvio.tv.core.tools.LocalCatalogs666.isRecordableFilm(d, today666))
+                                                            if (d != null && !com.nuvio.tv.core.tools.LocalCatalogs666.isRecentRelease(d, today666))
                                                                 com.nuvio.tv.core.tools.AutoRecord666.removeFilm(applicationContext, f.imdbId)
                                                         }
                                                     }
@@ -1588,7 +1582,7 @@ open class MainActivity : ComponentActivity() {
                                                     autoRecord666.runOnce(
                                                         busy = { com.nuvio.tv.core.tools.Announce666.watcherBusy() },
                                                         recent = { sid ->
-                                                            val all = cal666 ?: runCatching { calendarRepository.episodes(daysBack = 45, daysAhead = 0) }.getOrDefault(emptyList()).also { cal666 = it }
+                                                            val all = cal666 ?: runCatching { calendarRepository.episodes(daysBack = 14, daysAhead = 0) }.getOrDefault(emptyList()).also { cal666 = it }
                                                             all.filter { it.seriesId == sid }
                                                         }
                                                     )

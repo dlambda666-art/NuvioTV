@@ -61,15 +61,14 @@ object Groups666 {
     private fun entry(g: String) = groups.getOrPut(g) { Entry() }
 
     /** Noms de releases vus dans une liste de liens. */
-    fun observe(titles: List<String?>, names: Collection<String> = emptyList()) {
+    fun observe(titles: List<String?>) {
         var changed = false
         synchronized(groups) {
             for (t in titles) {
                 val text = t.orEmpty()
                 val g = groupOf(text) ?: continue
                 if (SUB_ONLY.containsMatchIn(text) && !FR_TAG.containsMatchIn(text.replace(SUB_ONLY, ""))) continue
-                // 01/01 (lot 3) : « The.French.Dispatch…-SPARKS » en anglais ne fait pas de SPARKS un groupe français
-                if (FR_TAG.containsMatchIn(text) && !TitreVf666.fooled(text, names)) { entry(g).fr++; changed = true }
+                if (FR_TAG.containsMatchIn(text)) { entry(g).fr++; changed = true }
                 else if (OTHER_DUB.containsMatchIn(text)) { entry(g).other++; changed = true }
             }
         }
@@ -100,15 +99,6 @@ object Groups666 {
         groups.forEach { (g, e) -> when (classify(e)) { "fr" -> fr += g; "other" -> other += g } }
         fr.sorted() to other.sorted()
     }
-
-    /** 01/01 (lot 3) : ce nom de fichier vient-il d'une équipe qui met la VF (apprise sur la Shield) ? */
-    fun isFrench(release: String?): Boolean {
-        val g = groupOf(release) ?: return false
-        return when (synchronized(groups) { groups[g]?.let { classify(it) } }) { "fr" -> true; "other" -> false; else -> g in BASE }
-    }
-    /** La même base que les cavaliers (GROUPS_FR_SEED). */
-    private val BASE: Set<String> = ("0VERFLOW 2D ALN AMEN ARTEFAC ASUGAR BATGIRL BLL BOUBA BOUC BRAD BYOR CHRISJ72 FW HEEL SKY FTMVHD TFA QTZ " +
-            "LIBERTY NORRIS FRATERNITY EXTREME SUPPLY MYSTERIOUS LAZARUS TLUB REBIRTH HYPERION FAN2 TTK CHEW").split(' ').toSet()
 
     fun knownCount(): Int = synchronized(groups) { groups.size }
 
